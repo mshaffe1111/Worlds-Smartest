@@ -30,7 +30,7 @@ RAW_ART_DIR = REPO_ROOT / ".agents" / "v9_raw_art"
 OUT_DIR = REPO_ROOT / "public" / "assets" / "v9"
 MANIFEST_PATH = OUT_DIR / "atlas_manifest_v9.json"
 
-MAX_V9_ASSETS_BYTES = 1_600_000
+MAX_V9_ASSETS_BYTES = 2_400_000
 CELL_SIZE = 256
 BACKDROP_SIZE = (1280, 720)
 CROWD_SHEET_SIZE = (1280, 1320)

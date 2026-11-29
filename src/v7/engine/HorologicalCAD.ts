@@ -1147,81 +1147,156 @@ export function createAntiMoireFloorMaterial(
 // ----------------------------------------------------------------------------
 
 export function create24KGoldMaterial(envMap?: THREE.Texture | null): THREE.MeshStandardMaterial {
+  const brushed = getBrushedAnodizedTexture();
   return new THREE.MeshStandardMaterial({
-    color: 0xffd166,
-    metalness: 0.92,
-    roughness: 0.22,
+    color: 0xffcf5c,
+    map: brushed,
+    bumpMap: brushed,
+    bumpScale: 0.006,
+    metalness: 0.91,
+    roughness: 0.24,
     envMap: envMap ?? null,
-    envMapIntensity: 1.45,
+    envMapIntensity: 1.48,
   });
 }
 
 export function createBluedSteelMaterial(hex = 0x1e56c5, envMap?: THREE.Texture | null): THREE.MeshStandardMaterial {
+  const brushed = getBrushedAnodizedTexture();
   return new THREE.MeshStandardMaterial({
     color: hex,
-    metalness: 0.88,
-    roughness: 0.18,
-    envMap: envMap ?? null,
-    envMapIntensity: 1.55,
-  });
-}
-
-export function createGrandFeuEnamelMaterial(hex: number, envMap?: THREE.Texture | null): THREE.MeshPhysicalMaterial {
-  return new THREE.MeshPhysicalMaterial({
-    color: hex,
-    metalness: 0.08,
-    roughness: 0.11,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
-    reflectivity: 0.95,
+    bumpMap: brushed,
+    bumpScale: 0.004,
+    metalness: 0.86,
+    roughness: 0.20,
     envMap: envMap ?? null,
     envMapIntensity: 1.45,
   });
 }
 
+export function createGrandFeuEnamelMaterial(hex: number, envMap?: THREE.Texture | null): THREE.MeshPhysicalMaterial {
+  const brushed = getBrushedAnodizedTexture();
+  return new THREE.MeshPhysicalMaterial({
+    color: hex,
+    bumpMap: brushed,
+    bumpScale: 0.0025,
+    metalness: 0.10,
+    roughness: 0.16,
+    clearcoat: 0.94,
+    clearcoatRoughness: 0.07,
+    reflectivity: 0.92,
+    envMap: envMap ?? null,
+    envMapIntensity: 1.32,
+  });
+}
+
 export function createPlatinumMaterial(envMap?: THREE.Texture | null): THREE.MeshStandardMaterial {
+  const brushed = getBrushedAnodizedTexture();
   return new THREE.MeshStandardMaterial({
     color: 0xf2f6fc,
-    metalness: 0.95,
-    roughness: 0.14,
+    map: brushed,
+    bumpMap: brushed,
+    bumpScale: 0.005,
+    metalness: 0.94,
+    roughness: 0.16,
     envMap: envMap ?? null,
-    envMapIntensity: 1.75,
+    envMapIntensity: 1.68,
   });
 }
 
 export function createAnodizedAluminumMaterial(envMap?: THREE.Texture | null): THREE.MeshPhysicalMaterial {
+  const brushed = getBrushedAnodizedTexture();
   return new THREE.MeshPhysicalMaterial({
-    color: 0xe4ebf4,
-    metalness: 0.9,
-    roughness: 0.22,
-    clearcoat: 0.42,
+    color: 0xe6edf6,
+    map: brushed,
+    bumpMap: brushed,
+    bumpScale: 0.006,
+    metalness: 0.89,
+    roughness: 0.23,
+    clearcoat: 0.44,
     clearcoatRoughness: 0.16,
     envMap: envMap ?? null,
-    envMapIntensity: 1.55,
+    envMapIntensity: 1.52,
   });
 }
 
 export function createObsidianMaterial(envMap?: THREE.Texture | null): THREE.MeshPhysicalMaterial {
   return new THREE.MeshPhysicalMaterial({
-    color: 0x3d2418, // Warm Roasted 1966 Espresso-Walnut (zero dark-navy mud!)
-    metalness: 0.24,
-    roughness: 0.14,
-    clearcoat: 0.92,
-    clearcoatRoughness: 0.08,
+    color: 0x2b1910, // Deep oiled espresso lacquer cabinet bezel (zero dark-navy mud!)
+    metalness: 0.22,
+    roughness: 0.18,
+    clearcoat: 0.88,
+    clearcoatRoughness: 0.09,
     envMap: envMap ?? null,
-    envMapIntensity: 1.38,
+    envMapIntensity: 1.24,
   });
 }
 
 export function createWalnutMaterial(envMap?: THREE.Texture | null): THREE.MeshPhysicalMaterial {
+  const walnutTex = getAmericanWalnutVeneerTexture();
   return new THREE.MeshPhysicalMaterial({
-    color: 0x764124, // Sunlit 1966 American Teak/Walnut Veneer (never dark Victorian mud!)
-    metalness: 0.06,
-    roughness: 0.24,
-    clearcoat: 0.72,
-    clearcoatRoughness: 0.14,
+    color: 0xc88a5c, // Multiplied by rich book-matched American Walnut grain map
+    map: walnutTex,
+    bumpMap: walnutTex,
+    bumpScale: 0.015,
+    metalness: 0.04,
+    roughness: 0.31,
+    clearcoat: 0.56,
+    clearcoatRoughness: 0.18,
     envMap: envMap ?? null,
-    envMapIntensity: 1.15,
+    envMapIntensity: 0.96,
+  });
+}
+
+let cachedVelvetWeaveTex: THREE.CanvasTexture | null = null;
+export function getVelvetWeaveTexture(): THREE.CanvasTexture {
+  if (cachedVelvetWeaveTex) return cachedVelvetWeaveTex;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#c8c8c8';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let x = 0; x < 256; x += 2) {
+      const fold = 0.5 + 0.5 * Math.sin((x / 256) * Math.PI * 12);
+      const lum = Math.round(lerp(132, 238, fold));
+      ctx.fillStyle = `rgb(${lum},${lum},${lum})`;
+      ctx.fillRect(x, 0, 2, 256);
+    }
+    for (let y = 0; y < 256; y += 2) {
+      const nap = hash2D(y, 13, 71);
+      ctx.fillStyle = `rgba(255,255,255,${(0.03 + nap * 0.08).toFixed(3)})`;
+      ctx.fillRect(0, y, 256, 1);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  (tex.userData as Record<string, unknown>)[SHARED_CAD_TEX_FLAG] = true;
+  cachedVelvetWeaveTex = tex;
+  return tex;
+}
+
+export function createTheaterVelvetMaterial(
+  hex: number,
+  envMap?: THREE.Texture | null,
+): THREE.MeshPhysicalMaterial {
+  const weave = getVelvetWeaveTexture();
+  const baseCol = new THREE.Color(hex);
+  const sheenCol = baseCol.clone().lerp(new THREE.Color(0xffe4b5), 0.48);
+  return new THREE.MeshPhysicalMaterial({
+    color: hex,
+    map: weave,
+    bumpMap: weave,
+    bumpScale: 0.018,
+    metalness: 0.02,
+    roughness: 0.78,
+    sheen: 0.94,
+    sheenRoughness: 0.34,
+    sheenColor: sheenCol,
+    envMap: envMap ?? null,
+    envMapIntensity: 0.42,
   });
 }
 
@@ -1543,7 +1618,7 @@ export function getBrushedAnodizedTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** Procedural 512x512 sunlit 1966 book-matched American Walnut / Teak cabinet veneer texture. */
+/** Procedural 512x512 sunlit 1966 fine straight-grain oiled American Walnut / Teak cabinet veneer texture. */
 export function getAmericanWalnutVeneerTexture(): THREE.CanvasTexture {
   if (cachedWalnutVeneerTex) return cachedWalnutVeneerTex;
   const c = document.createElement('canvas');
@@ -1551,21 +1626,27 @@ export function getAmericanWalnutVeneerTexture(): THREE.CanvasTexture {
   c.height = 512;
   const ctx = c.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#A8663E';
+    ctx.fillStyle = '#7A4222';
     ctx.fillRect(0, 0, 512, 512);
     for (let y = 0; y < 512; y += 2) {
       const v = y / 512;
-      const wave = Math.sin(v * Math.PI * 14 + Math.sin(v * Math.PI * 3) * 1.8);
-      const grain = 0.5 + 0.5 * wave;
-      const r = Math.round(lerp(138, 214, grain));
-      const g = Math.round(lerp(82, 142, grain));
-      const b = Math.round(lerp(48, 88, grain));
+      const band =
+        0.5 +
+        0.5 *
+          (Math.sin(v * Math.PI * 22) * 0.62 +
+            Math.sin(v * Math.PI * 52 + 1.1) * 0.38);
+      const fine = hash2D(y, 13, 29) * 0.14;
+      const gVal = Math.min(1, Math.max(0, band * 0.86 + fine));
+      const r = Math.round(lerp(96, 152, gVal));
+      const g = Math.round(lerp(50, 86, gVal));
+      const b = Math.round(lerp(24, 46, gVal));
       ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
       ctx.fillRect(0, y, 512, 2);
-      if (y % 6 === 0) {
-        const px = Math.floor(hash2D(y, 9, 43) * 440);
-        ctx.fillStyle = 'rgba(72, 36, 18, 0.24)';
-        ctx.fillRect(px, y, 56, 1.2);
+      if (y % 4 === 0) {
+        const px = Math.floor(hash2D(y, 9, 43) * 420);
+        const pw = 48 + Math.floor(hash2D(y, 21, 57) * 72);
+        ctx.fillStyle = 'rgba(42, 19, 8, 0.28)';
+        ctx.fillRect(px, y, pw, 1.2);
       }
     }
   }
@@ -1984,7 +2065,9 @@ export function createLivingColorBroadcastIbl(renderer: THREE.WebGLRenderer): TH
   pmrem.compileEquirectangularShader();
 
   const studioScene = new THREE.Scene();
-  studioScene.background = new THREE.Color(0x1e6b73); // Sunlit 1966 Studio 6A Peacock Teal!
+  // Theatrical 1966 soundstage chiaroscuro surround: dark oiled-espresso studio grid overhead
+  // so glossy terrazzo/walnut floors reflect dramatic pools of light rather than flat teal wash!
+  studioScene.background = new THREE.Color(0x1c120c);
 
   const addSoftbox = (
     w: number,
@@ -2005,19 +2088,19 @@ export function createLivingColorBroadcastIbl(renderer: THREE.WebGLRenderer): TH
     studioScene.add(mesh);
   };
 
-  // Overhead 300-footcandle 3200K quartz-tungsten studio grid banks
-  addSoftbox(15, 15, 0xfff0d4, 3.6, [0, 9.5, 1.2]);
-  // Key warm-gold broadcast specular strip (right front)
-  addSoftbox(10, 6.5, 0xffd56e, 3.8, [6.8, 5.4, 6.0]);
-  // Crisp cool-cream fill bank (left front)
-  addSoftbox(10, 6.5, 0xe8f6ff, 3.0, [-6.8, 5.0, 5.4]);
-  // Living Color Peacock Teal & Harvest Gold upstage cove rim bounce
-  addSoftbox(12, 5.5, 0x00c8dc, 2.35, [-5.6, 3.6, -6.6]);
-  addSoftbox(12, 5.5, 0xffb347, 2.55, [5.6, 3.6, -6.6]);
-  // Glossy sunlit American Walnut studio floor bounce
-  addSoftbox(18, 18, 0x7a4e30, 1.5, [0, -4.6, 0]);
+  // Focused 300-footcandle 3200K quartz-tungsten studio Fresnel key pool
+  addSoftbox(11, 10, 0xfff0d2, 4.2, [0, 9.8, 1.8]);
+  // Warm 2700K incandescent marquee gold specular strip (right front)
+  addSoftbox(8.5, 5.2, 0xffcf60, 4.4, [6.8, 5.2, 5.8]);
+  // Crisp RCA TK-41 broadcast cream fill bank (left front)
+  addSoftbox(8.5, 5.2, 0xfff4df, 3.1, [-6.8, 5.0, 5.4]);
+  // Living Color Peacock Teal & Atomic Amber upstage cove accents
+  addSoftbox(10, 4.2, 0x00b4c4, 2.6, [-5.8, 3.4, -6.8]);
+  addSoftbox(10, 4.2, 0xff9f38, 2.8, [5.8, 3.4, -6.8]);
+  // Warm polished American Walnut / dark terrazzo floor bounce
+  addSoftbox(16, 16, 0x4d2a16, 1.05, [0, -4.8, 0]);
 
-  const rt = pmrem.fromScene(studioScene, 0.03);
+  const rt = pmrem.fromScene(studioScene, 0.032);
   disposeObject3DTree(studioScene);
   pmrem.dispose();
   return rt;

@@ -23,10 +23,12 @@ import type {
   ShowBroadcastIntroOptsV8,
   ShowEndCreditsOptsV8,
 } from '../contracts_v7';
+import { CHALLENGER_PORTRAIT_ASSET_V7 } from '../campaign/CastAndRelicsCatalogV7';
 import {
   preloadMatchPortraitsV8,
   resolvePaintedPortraitAssetV8,
 } from './ReactionPipMonitorV8';
+import { resolveStage10EndingArtUrlV10 } from '../../v10/StudioIconsAndBadges1966V10';
 
 // ----------------------------------------------------------------------------
 // 0. Canonical Painted 1966 Gouache Stage Plates & Cast Portrait Constants
@@ -99,6 +101,8 @@ export function preloadBroadcastIntroPlatesV8(castIds: readonly CastIdV7[] = [])
   const plates = [
     IBC_PEACOCK_TELEVISION_CITY_PLATE_V8,
     STUDIO_6A_CAMERAS_MARQUEE_PLATE_V8,
+    CHALLENGER_PORTRAIT_ASSET_V7,
+    GRANT_BELLAMY_PORTRAIT_SHEET_V8,
   ];
   for (const url of plates) {
     if (warmedStagePlateUrlsV8.has(url)) continue;
@@ -1028,6 +1032,28 @@ function ensureBroadcastIntroAndCreditsStylesV8(ownerDoc?: Document): void {
       padding: 6px 0;
     }
 
+    @media (max-width: 560px) {
+      .wsv8-billing-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        padding: 2px 0;
+      }
+      .wsv8-billing-card {
+        padding: 8px 12px;
+        gap: 12px;
+      }
+      .wsv8-medallion-frame {
+        width: 66px;
+        height: 66px;
+      }
+      .wsv8-billing-name {
+        font-size: 18px;
+      }
+      .wsv8-billing-title {
+        font-size: 12.5px;
+      }
+    }
+
     .wsv8-billing-card {
       display: flex;
       align-items: center;
@@ -1055,11 +1081,12 @@ function ensureBroadcastIntroAndCreditsStylesV8(ownerDoc?: Document): void {
       border-top: 6px solid #FF6B35;
     }
 
-    /* 2x2 Painted Gouache Top-Left Quadrant Medallion */
+    /* 2x2 Painted Gouache Top-Left Quadrant Medallion (Strict 1:1 Unstretched Circle!) */
     .wsv8-medallion-frame {
       flex: 0 0 auto;
       width: clamp(72px, 9.5vw, 108px);
       height: clamp(72px, 9.5vw, 108px);
+      aspect-ratio: 1 / 1;
       border-radius: 50%;
       padding: 4px;
       background: linear-gradient(145deg, #FFE6A3 0%, #D9A441 52%, #8B5E1A 100%);
@@ -1071,8 +1098,9 @@ function ensureBroadcastIntroAndCreditsStylesV8(ownerDoc?: Document): void {
     .wsv8-medallion-portrait {
       width: 100%;
       height: 100%;
+      aspect-ratio: 1 / 1;
       border-radius: 50%;
-      background-color: #F5E9CE;
+      background-color: #0E6E78;
       background-size: 200% 200%;
       background-position: 0% 0%;
       background-repeat: no-repeat;
@@ -1782,38 +1810,38 @@ function applyIntroVisualFrameAtProgress(
   overlay.style.setProperty('--wsv8-leader-opacity', clamp01(leaderOpacity).toFixed(3));
   overlay.style.setProperty('--wsv8-leader-sweep-deg', `${leaderSweepDeg.toFixed(1)}deg`);
 
-  // Cross-dissolve act opacities cleanly
+  // Fade each act cleanly to 0 before fading the next act in (zero overlapping crossfade text!)
   const act1Opacity =
-    p < 0.2
+    p < 0.18
       ? 1
-      : p < 0.24
-        ? 1 - (p - 0.2) / 0.04
+      : p < 0.215
+        ? 1 - (p - 0.18) / 0.035
         : 0;
   const act2Opacity =
-    p < 0.2
+    p < 0.225
       ? 0
-      : p < 0.24
-        ? (p - 0.2) / 0.04
-        : p < 0.52
+      : p < 0.255
+        ? (p - 0.225) / 0.03
+        : p < 0.5
           ? 1
-          : p < 0.56
-            ? 1 - (p - 0.52) / 0.04
+          : p < 0.535
+            ? 1 - (p - 0.5) / 0.035
             : 0;
   const act3Opacity =
-    p < 0.52
+    p < 0.545
       ? 0
-      : p < 0.56
-        ? (p - 0.52) / 0.04
-        : p < 0.78
+      : p < 0.575
+        ? (p - 0.545) / 0.03
+        : p < 0.75
           ? 1
-          : p < 0.82
-            ? 1 - (p - 0.78) / 0.04
+          : p < 0.785
+            ? 1 - (p - 0.75) / 0.035
             : 0;
   const act4Opacity =
-    p < 0.78
+    p < 0.795
       ? 0
-      : p < 0.82
-        ? (p - 0.78) / 0.04
+      : p < 0.835
+        ? (p - 0.795) / 0.04
         : 1;
 
   overlay.style.setProperty('--wsv8-act1-opacity', clamp01(act1Opacity).toFixed(3));
@@ -2026,10 +2054,10 @@ export function playBroadcastShowIntroV8(
   const rivalPortraitUrl = resolvePaintedPortraitAssetV8(opts.rivalCastId);
 
   const hasChallenger = Boolean(opts.challengerName && opts.challengerName.trim().length > 0);
-  const challengerName = (opts.challengerName || 'PODIUM 1 CHALLENGER').trim();
-  const challengerPortraitUrl = resolvePaintedPortraitAssetV8(
-    opts.challengerCastId ?? 'CARMEN_DELGADO',
-  );
+  const challengerName = (opts.challengerName || 'YOU · CHALLENGER').trim();
+  const challengerPortraitUrl = opts.challengerCastId
+    ? resolvePaintedPortraitAssetV8(opts.challengerCastId)
+    : CHALLENGER_PORTRAIT_ASSET_V7;
 
   const bulbsHtml = Array.from({ length: 20 }, () => '<span class="wsv8-bulb"></span>').join('');
 
@@ -2039,7 +2067,7 @@ export function playBroadcastShowIntroV8(
         <article class="wsv8-billing-card wsv8-billing-card--challenger">
           <div class="wsv8-medallion-frame">
             <div class="wsv8-medallion-portrait"
-                 data-cast-id="${escapeHtml(opts.challengerCastId ?? 'CARMEN_DELGADO')}"
+                 data-cast-id="${escapeHtml(opts.challengerCastId ?? 'CHALLENGER_YOU')}"
                  style="background-image: url('${escapeHtml(challengerPortraitUrl)}'); background-size: 200% 200%; background-position: 0% 0%;"></div>
           </div>
           <div class="wsv8-billing-copy">
@@ -2133,7 +2161,7 @@ export function playBroadcastShowIntroV8(
                 <span class="wsv8-tally-lamp" aria-hidden="true"></span>
                 <span>ON THE AIR</span>
               </span>
-              <span class="wsv8-channel-tag">CH 6A · ${escapeHtml(episodeSubtitle)}</span>
+              <span class="wsv8-channel-tag">CH 6A · LIVE TELECAST</span>
             </div>
 
             <button type="button"
@@ -2200,7 +2228,7 @@ export function playBroadcastShowIntroV8(
                 <div class="wsv8-lower-third">
                   <div class="wsv8-lt-teal-crown">
                     <span>${escapeHtml(crownModePrefix)}</span>
-                    <span>${escapeHtml(episodeSubtitle)}</span>
+                    <span>CH 6A · COAST-TO-COAST</span>
                   </div>
                   <div class="wsv8-lt-body">
                     <h2 class="wsv8-lt-format-line">
@@ -2503,7 +2531,7 @@ export function play1966EndCreditsV8(
             <div class="wsv8-screen-aperture">
               <div class="wsv8-credits-stage">
                 <img class="wsv8-plate-img wsv8-credits-plate"
-                     src="${STUDIO_6A_CAMERAS_MARQUEE_PLATE_V8}"
+                     src="${escapeHtml(opts.endingId ? resolveStage10EndingArtUrlV10(opts.endingId) : STUDIO_6A_CAMERAS_MARQUEE_PLATE_V8)}"
                      alt="Studio 6A Golden-Hour Applause Wide Crane Shot"
                      decoding="sync"
                      loading="eager"

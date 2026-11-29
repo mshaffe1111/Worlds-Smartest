@@ -79,21 +79,8 @@ export interface SamplePackStatsV7 {
 type SampleCategory = 'instrument_perc' | 'instrument_sustained' | 'drum' | 'foley' | 'crowd';
 
 const CORE_INSTRUMENTS: ReadonlySet<AcousticInstrumentIdV7> = new Set([
-  'electric_bass',
-  'upright_bass',
-  'electric_piano',
-  'grand_piano',
-  'jazz_guitar',
-  'clean_guitar',
-  'baritone_sax',
-  'tenor_sax',
-  'trombone',
-  'brass',
-  'muted_trumpet',
-  'trumpet',
   'vibraphone',
   'marimba',
-  'strings',
   'woodblock',
 ]);
 
@@ -302,6 +289,8 @@ export class SamplePackLoaderV7 {
   private readonly drumBuffers = new Map<string, AudioBuffer>();
   private readonly foleyBuffers = new Map<string, AudioBuffer>();
   private readonly crowdBuffers = new Map<string, AudioBuffer>();
+  private readonly fetchedFiles = new Set<string>();
+  private titleCorePromise: Promise<void> | null = null;
 
   private loadedFiles = 0;
   private totalFiles = 0;
@@ -310,11 +299,43 @@ export class SamplePackLoaderV7 {
   private coreReady = false;
   private fullyReady = false;
 
+  public async loadTitleCoreOnly(ctx: AudioContext): Promise<void> {
+    if (this.coreReady) return;
+    if (this.titleCorePromise) return this.titleCorePromise;
+
+    // Live 18-piece Big-Band (`01_title_primetime_brass.mp3`) handles Title Hub music;
+    // only preload lightweight physical UI click/bell foley (~28 KB) on Hub so cold boot stays ~3.55 MB (< 4.00 MB)!
+    const titleFoley = new Set(['flap_click', 'typewriter_bell', 'mechanical_clack']);
+
+    this.titleCorePromise = (async () => {
+      const manifest = await this.fetchManifest();
+      if (!manifest) return;
+      const jobs: Array<() => Promise<void>> = [];
+
+      for (const [foleyId, entry] of Object.entries(manifest.foley ?? {})) {
+        if (!titleFoley.has(foleyId) || this.fetchedFiles.has(entry.file)) continue;
+        jobs.push(async () => {
+          if (this.fetchedFiles.has(entry.file)) return;
+          this.fetchedFiles.add(entry.file);
+          const buf = await this.fetchAndDecode(ctx, entry.file, 'foley', foleyId);
+          if (buf) this.foleyBuffers.set(foleyId, buf);
+        });
+      }
+
+      await this.runWithConcurrency(jobs, 6);
+    })();
+
+    return this.titleCorePromise;
+  }
+
   public async loadCoreAndBackgroundAll(ctx: AudioContext): Promise<void> {
     if (this.coreReady) return;
     if (this.corePromise) return this.corePromise;
 
     this.corePromise = (async () => {
+      if (this.titleCorePromise) {
+        await this.titleCorePromise.catch(() => {});
+      }
       const manifest = await this.fetchManifest();
       if (!manifest) return;
 
@@ -331,7 +352,10 @@ export class SamplePackLoaderV7 {
           : 'instrument_perc';
 
         for (const z of zones) {
+          if (this.fetchedFiles.has(z.file)) continue;
           const job = async () => {
+            if (this.fetchedFiles.has(z.file)) return;
+            this.fetchedFiles.add(z.file);
             const buf = await this.fetchAndDecode(ctx, z.file, cat, instId);
             if (!buf) return;
             let arr = this.instrumentZones.get(instId);
@@ -339,25 +363,36 @@ export class SamplePackLoaderV7 {
               arr = [];
               this.instrumentZones.set(instId, arr);
             }
-            arr.push({ note: z.note, midi: z.midi, buffer: buf });
-            arr.sort((a, b) => a.midi - b.midi);
+            if (!arr.some((x) => x.midi === z.midi)) {
+              arr.push({ note: z.note, midi: z.midi, buffer: buf });
+              arr.sort((a, b) => a.midi - b.midi);
+            }
           };
           if (isCore) coreJobs.push(job);
           else bgJobs.push(job);
         }
       }
 
-      // 2. Real Boston Jazz Drums (all core!)
+      // 2. Real Boston Jazz Drums (essential snare/crash in core, rest in background!)
+      const coreDrums = new Set(['snare_rim', 'snare_stick', 'crash']);
       for (const [drumId, entry] of Object.entries(manifest.drums ?? {})) {
-        coreJobs.push(async () => {
+        if (this.fetchedFiles.has(entry.file)) continue;
+        const drumJob = async () => {
+          if (this.fetchedFiles.has(entry.file)) return;
+          this.fetchedFiles.add(entry.file);
           const buf = await this.fetchAndDecode(ctx, entry.file, 'drum', drumId);
           if (buf) this.drumBuffers.set(drumId, buf);
-        });
+        };
+        if (coreDrums.has(drumId)) coreJobs.push(drumJob);
+        else bgJobs.push(drumJob);
       }
 
       // 3. Physical Studio Foley (all core!)
       for (const [foleyId, entry] of Object.entries(manifest.foley ?? {})) {
+        if (this.fetchedFiles.has(entry.file)) continue;
         coreJobs.push(async () => {
+          if (this.fetchedFiles.has(entry.file)) return;
+          this.fetchedFiles.add(entry.file);
           const buf = await this.fetchAndDecode(ctx, entry.file, 'foley', foleyId);
           if (buf) this.foleyBuffers.set(foleyId, buf);
         });
@@ -365,7 +400,10 @@ export class SamplePackLoaderV7 {
 
       // 4. Live Studio Crowd (all core!)
       for (const [crowdId, entry] of Object.entries(manifest.crowd ?? {})) {
+        if (this.fetchedFiles.has(entry.file)) continue;
         coreJobs.push(async () => {
+          if (this.fetchedFiles.has(entry.file)) return;
+          this.fetchedFiles.add(entry.file);
           const buf = await this.fetchAndDecode(ctx, entry.file, 'crowd', crowdId);
           if (buf) this.crowdBuffers.set(crowdId, buf);
         });
@@ -373,12 +411,12 @@ export class SamplePackLoaderV7 {
 
       this.totalFiles = coreJobs.length + bgJobs.length;
 
-      // Load Tier-1 core studio samples with bounded concurrency (14 parallel fetches)
-      await this.runWithConcurrency(coreJobs, 14);
+      // Load lightweight Tier-1 SFX foley/vibes/crowd with frame yields so 60fps UI/WebGL2 never stalls!
+      await this.runWithConcurrency(coreJobs, 3, 6);
       this.coreReady = true;
 
-      // Immediately decode Tier-2 orchestral color instruments (strings, sax, trombone, muted trumpet, tubular bells, timpani)
-      this.loadPromise = this.runWithConcurrency(bgJobs, 8).then(() => {
+      // Gently stream Tier-2 stinger instruments in the background with 18ms frame yields
+      this.loadPromise = this.runWithConcurrency(bgJobs, 2, 18).then(() => {
         this.fullyReady = true;
       });
     })();
@@ -438,7 +476,11 @@ export class SamplePackLoaderV7 {
     }
   }
 
-  private async runWithConcurrency(jobs: Array<() => Promise<void>>, limit: number): Promise<void> {
+  private async runWithConcurrency(
+    jobs: Array<() => Promise<void>>,
+    limit: number,
+    yieldMs = 0,
+  ): Promise<void> {
     let cursor = 0;
     const workers: Promise<void>[] = [];
     const n = Math.min(limit, jobs.length);
@@ -448,6 +490,9 @@ export class SamplePackLoaderV7 {
           while (cursor < jobs.length) {
             const idx = cursor++;
             await jobs[idx]();
+            if (yieldMs > 0) {
+              await new Promise<void>((r) => setTimeout(r, yieldMs));
+            }
           }
         })(),
       );

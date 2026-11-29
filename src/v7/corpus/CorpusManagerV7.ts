@@ -455,9 +455,8 @@ export class CorpusManagerV7 {
     if (this.bootPromise) return this.bootPromise;
     this.bootPromise = (async () => {
       await this.seenLedger.hydrate().catch(() => {});
-      // Fast <30ms instant boot from boot_pack.json ONLY, then asynchronously warm manifest packs!
+      // Fast <30ms instant boot from boot_pack.json ONLY; season .json.gz shards stream on demand at match launch!
       await this.loadShard('boot_pack.json');
-      void this.warmSeasonShards();
     })();
     return this.bootPromise;
   }
@@ -631,13 +630,30 @@ export class CorpusManagerV7 {
         : Array.isArray(raw.extraToys) && raw.extraToys.length > 0
           ? [...baseToys, ...raw.extraToys]
           : baseToys;
+      const isBespokeOnlyPayload = Boolean(
+        raw.patchbay || raw.balance || raw.lasso || raw.cyanotype || raw.sorter,
+      );
+      const cleanedHydratedToys: readonly ToyIdV7[] = raw.sorter
+        ? ['TOY_07_MAIL_SORTER']
+        : isBespokeOnlyPayload
+          ? rawHydratedToys.filter(
+              (t) =>
+                t !== 'TOY_01_KNIFE_SWITCH' &&
+                t !== 'TOY_02_CONFIDENCE_PNEUMATIC' &&
+                t !== 'TOY_06_FUSE_WIRE_SNIPPER',
+            )
+          : rawHydratedToys;
       const filteredTwoPaddleToys = isTwoPaddleCardStyleV7(rawCardStyle)
-        ? rawHydratedToys.filter(
+        ? cleanedHydratedToys.filter(
             (t) => t !== 'TOY_02_CONFIDENCE_PNEUMATIC' && t !== 'TOY_06_FUSE_WIRE_SNIPPER',
           )
-        : rawHydratedToys;
+        : cleanedHydratedToys;
       const hydratedToys: readonly ToyIdV7[] =
-        filteredTwoPaddleToys.length > 0 ? filteredTwoPaddleToys : ['TOY_01_KNIFE_SWITCH'];
+        filteredTwoPaddleToys.length > 0
+          ? filteredTwoPaddleToys
+          : cleanedHydratedToys.length > 0
+            ? cleanedHydratedToys
+            : ['TOY_01_KNIFE_SWITCH'];
       const hydratedVowels =
         raw.vowels ??
         (hydratedToys.includes('TOY_11_MISSING_VOWELS_WHEEL') &&
@@ -648,7 +664,7 @@ export class CorpusManagerV7 {
       const clue: ClueRecordV7 = {
         ...raw,
         domain: raw.domain ?? CATEGORY_TO_DOMAIN_V7[raw.category],
-        isBlitzLegal: Boolean(raw.isBlitzLegal),
+        isBlitzLegal: raw.sorter ? false : Boolean(raw.isBlitzLegal),
         isKlaxonMyth: Boolean(raw.isKlaxonMyth),
         cardStyle: rawCardStyle,
         supportedToys: hydratedToys,
@@ -1001,15 +1017,29 @@ export class CorpusManagerV7 {
       }
     };
 
+    const isClassicFourChoiceSafe = (c: ClueRecordV7): boolean => {
+      if (!c.supportedToys.includes('TOY_01_KNIFE_SWITCH')) return false;
+      if (c.patchbay || c.balance || c.lasso || c.cyanotype || c.sorter) return false;
+      return true;
+    };
+
+    const requiresClassicFourChoice =
+      mode === 'CLASSIC_FOUR_CHOICE' ||
+      Boolean(req.forceClassicFourChoice) ||
+      (mode === 'EXPLICIT_TOY' && req.preferredToyId === 'TOY_01_KNIFE_SWITCH');
+
     const matchesToyMode = (c: ClueRecordV7): boolean => {
       if (mode === 'EXPLICIT_TOY' && req.preferredToyId) {
+        if (req.preferredToyId === 'TOY_01_KNIFE_SWITCH') {
+          return isClassicFourChoiceSafe(c);
+        }
         return (
           c.supportedToys.includes(req.preferredToyId) &&
           hasPayloadForToy(c, req.preferredToyId)
         );
       }
       if (mode === 'CLASSIC_FOUR_CHOICE') {
-        return c.supportedToys.includes('TOY_01_KNIFE_SWITCH');
+        return isClassicFourChoiceSafe(c);
       }
       return c.supportedToys.some(
         (t) =>
@@ -1039,6 +1069,7 @@ export class CorpusManagerV7 {
         if (diffMode === 'MIN_ONLY' && c.difficulty < minDiff) return false;
         if (req.isBlitz && !c.isBlitzLegal) return false;
         if (effectiveExcludeTwoPaddle && isTwoPaddleCardStyleV7(c.cardStyle)) return false;
+        if (requiresClassicFourChoice && !isClassicFourChoiceSafe(c)) return false;
         if (enforceToyMode && !matchesToyMode(c)) return false;
         if (enforcePreferredStyle && req.preferredCardStyle) {
           if (!getEligibleCardStylesForClue(c).includes(req.preferredCardStyle)) return false;
@@ -1099,20 +1130,28 @@ export class CorpusManagerV7 {
     if (candidates.length === 0 && maxDiff < 5) {
       candidates = filterPool(catBucket, true, true, 'MIN_ONLY', true);
     }
-    // Fallback relaxing toy mode while preserving difficulty, vetoes & classic safety if needed
+    // Fallback relaxing toy mode ONLY when not locked to classic 4-choice!
+    const allowRelaxToyMode = !requiresClassicFourChoice;
     if (candidates.length === 0) {
-      candidates = filterPool(catBucket, true, true, 'MAX_ONLY', false);
+      candidates = filterPool(catBucket, true, true, 'MAX_ONLY', !allowRelaxToyMode);
     }
     if (candidates.length === 0) {
-      candidates = filterPool(catBucket, false, false, 'MAX_ONLY', false);
+      candidates = filterPool(catBucket, false, false, 'MAX_ONLY', !allowRelaxToyMode);
     }
     if (candidates.length === 0) {
-      candidates = filterPool(allLoaded, false, false, 'MAX_ONLY', false);
+      candidates = filterPool(allLoaded, false, false, 'MAX_ONLY', !allowRelaxToyMode);
     }
     if (candidates.length === 0 && !isSeededMode) {
-      candidates = filterPool(allLoaded, false, false, 'NONE', false, false, false);
+      candidates = filterPool(allLoaded, false, false, 'NONE', !allowRelaxToyMode, false, false);
     }
-    if (candidates.length === 0) candidates = [...allLoaded];
+    if (candidates.length === 0) {
+      if (requiresClassicFourChoice) {
+        const classicPool = allLoaded.filter(isClassicFourChoiceSafe);
+        candidates = classicPool.length > 0 ? classicPool : [...EMERGENCY_SEED_CLUES];
+      } else {
+        candidates = [...allLoaded];
+      }
+    }
 
     if (isSeededMode) {
       candidates = [...candidates].sort((a, b) => a.qid - b.qid);
@@ -1139,7 +1178,7 @@ export class CorpusManagerV7 {
       );
       chosenClue = pick.clue;
       chosenCardStyle = pick.cardStyle;
-      chosenToy = chosenClue.supportedToys.includes('TOY_01_KNIFE_SWITCH')
+      chosenToy = isClassicFourChoiceSafe(chosenClue)
         ? 'TOY_01_KNIFE_SWITCH'
         : (chosenClue.supportedToys[0] ?? 'TOY_01_KNIFE_SWITCH');
     } else if (mode === 'EXPLICIT_TOY' && req.preferredToyId) {
@@ -1231,7 +1270,11 @@ export class CorpusManagerV7 {
             (!req.isBlitz || BLITZ_SET.has(t)),
         );
         const usable: readonly ToyIdV7[] =
-          showcaseToys.length > 0 ? showcaseToys : ['TOY_01_KNIFE_SWITCH'];
+          showcaseToys.length > 0
+            ? showcaseToys
+            : isClassicFourChoiceSafe(c)
+              ? ['TOY_01_KNIFE_SWITCH']
+              : [c.supportedToys[0] ?? 'TOY_01_KNIFE_SWITCH'];
 
         for (const toy of usable) {
           let score = 0;

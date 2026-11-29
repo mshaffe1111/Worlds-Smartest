@@ -972,7 +972,7 @@ export function buyGrandPrizeV9(prizeId: GrandPrizeIdV9): {
   if (ledger.showroomCash < prize.priceSC) {
     return {
       ok: false,
-      reason: `Need $${prize.priceSC.toLocaleString()} SC to claim ${prize.name}.`,
+      reason: `Need $${prize.priceSC.toLocaleString()} Showroom Dollars to claim ${prize.name}.`,
       prize,
       ledger,
     };
@@ -983,6 +983,83 @@ export function buyGrandPrizeV9(prizeId: GrandPrizeIdV9): {
     ledger.pinnedDenIds.push(prize.targetId);
   }
   return { ok: true, prize, ledger: saveShowroomLedgerV9(ledger) };
+}
+
+export type GrandPrizeCatalogEntryV9 = PrizeItemV9;
+
+/**
+ * Permanently unlocks a luxury Showroom prize from an Instant Bargain (or award)
+ * idempotently in `ws_v9_showroom_save_1`. Returns `true` if newly unlocked,
+ * or `false` if already owned or invalid.
+ */
+export function grantShowroomPrizeV9(prizeId: GrandPrizeIdV9): boolean {
+  const prize = PRIZE_BY_ID_V9.get(prizeId);
+  if (!prize) {
+    return false;
+  }
+  const ledger = loadShowroomLedgerV9();
+  if (ledger.ownedPrizeIds.includes(prize.targetId)) {
+    return false;
+  }
+  ledger.ownedPrizeIds.push(prize.targetId);
+  if (
+    !ledger.pinnedDenIds.includes(prize.targetId) &&
+    ledger.pinnedDenIds.length < MAX_DEN_PINS_V9
+  ) {
+    ledger.pinnedDenIds.push(prize.targetId);
+  }
+  saveShowroomLedgerV9(ledger);
+  return true;
+}
+
+/**
+ * Selects an unowned luxury Showroom prize whose sprite exists in `atlas_manifest_v9.json`
+ * (or pre-fetch packed manifest set) tuned for the given chapter/stage (`1..10`).
+ * Falls back to the highest-fit packed prize if all packed prizes are already owned.
+ */
+export function pickInstantBargainPrizeV9(
+  chapterOrStage: number,
+  ownedIds?: readonly string[],
+): GrandPrizeCatalogEntryV9 {
+  const stage = Math.max(
+    1,
+    Math.min(10, Math.floor(Number.isFinite(chapterOrStage) ? chapterOrStage : 1)),
+  );
+  const activePacked = getActivePrizesV9();
+  const poolAll = activePacked.length > 0 ? activePacked : GRAND_PRIZE_CATALOG_V9;
+  const ownedSet = new Set<string>(
+    ownedIds ?? loadShowroomLedgerV9().ownedPrizeIds,
+  );
+  const unowned = poolAll.filter((p) => !ownedSet.has(p.targetId));
+  const candidates = [...(unowned.length > 0 ? unowned : poolAll)];
+
+  candidates.sort((a, b) => {
+    const aUnlocked = a.chapterUnlock <= stage;
+    const bUnlocked = b.chapterUnlock <= stage;
+    if (aUnlocked !== bUnlocked) {
+      return aUnlocked ? -1 : 1;
+    }
+    if (aUnlocked && bUnlocked) {
+      if (b.chapterUnlock !== a.chapterUnlock) {
+        return b.chapterUnlock - a.chapterUnlock;
+      }
+      if (b.priceSC !== a.priceSC) {
+        return b.priceSC - a.priceSC;
+      }
+      return a.targetId.localeCompare(b.targetId);
+    }
+    const aDist = a.chapterUnlock - stage;
+    const bDist = b.chapterUnlock - stage;
+    if (aDist !== bDist) {
+      return aDist - bDist;
+    }
+    if (b.priceSC !== a.priceSC) {
+      return b.priceSC - a.priceSC;
+    }
+    return a.targetId.localeCompare(b.targetId);
+  });
+
+  return candidates[0] ?? GRAND_PRIZE_CATALOG_V9[0];
 }
 
 export function buyOrEquipCosmeticV9(cosmeticId: string): {
@@ -1001,7 +1078,7 @@ export function buyOrEquipCosmeticV9(cosmeticId: string): {
     if (ledger.showroomCash < item.priceSC) {
       return {
         ok: false,
-        reason: `Need $${item.priceSC.toLocaleString()} SC to unlock ${item.name}.`,
+        reason: `Need $${item.priceSC.toLocaleString()} Showroom Dollars to unlock ${item.name}.`,
         item,
         ledger,
       };
@@ -1030,14 +1107,14 @@ export function getCurrentDenTierV9(
 }
 
 // ----------------------------------------------------------------------------
-// 5. Curtain Gamble ($750 SC or Free Ticket, 2-Zonk Pity Shield, 94.39% RTP)
+// 5. Curtain Gamble ($750 Showroom Dollars or Free Ticket, 2-Zonk Pity Shield, 94.39% RTP)
 // ----------------------------------------------------------------------------
 
 /**
  * Plays a 3-Bay Curtain Gamble pull.
  * Economy Lock (Markov-verified):
  *  - Stationary state weights with 2-Zonk Pity Shield: Door A = 12/39, Door B = 14/39, Door C = 13/39.
- *  - Maxed-catalog payouts: Door A = $150 SC, Door B = $600 SC, Door C = $1,200 SC + 40% Plinko Token (~$348 EV).
+ *  - Maxed-catalog payouts: Door A = $150 Showroom Dollars, Door B = $600 Showroom Dollars, Door C = $1,200 Showroom Dollars + 40% Plinko Token (~$348 EV).
  *  - Steady-state maxed EV = (12/39)*150 + (14/39)*600 + (13/39)*(1200 + 0.40*348) = $707.93 < $750 (94.39% RTP).
  *  - Strictly prioritizes unowned Prizes/Zonks and excludes the last 12 `recentOfferedIds` while candidates exist.
  */
@@ -1050,7 +1127,7 @@ export function playCurtainGambleV9(
   if (!usedFreeTicket && ledger.showroomCash < CURTAIN_ENTRY_COST_SC) {
     return {
       ok: false,
-      reason: `Need $${CURTAIN_ENTRY_COST_SC} SC or 1 Free Curtain Ticket to open a Curtain.`,
+      reason: `Need $${CURTAIN_ENTRY_COST_SC} Showroom Dollars or 1 Free Curtain Ticket to open a Curtain.`,
       usedFreeTicket: false,
       pityShieldTriggered: false,
       chosenBay,
@@ -1105,7 +1182,7 @@ export function playCurtainGambleV9(
           kind: 'ZONK',
           targetId: null,
           title: 'Studio Zonk Envelope',
-          subtitle: 'Gag-reel consolation prize! Pocket a $150 SC Laugh Rebate!',
+          subtitle: 'Gag-reel consolation prize! Pocket a $150 Showroom Dollars Laugh Rebate!',
           cashAwardedSC: 150,
           plinkoTokenAwarded: false,
           isDuplicateCashEnvelope: true,
@@ -1119,8 +1196,8 @@ export function playCurtainGambleV9(
         targetId: picked.targetId,
         title: picked.name,
         subtitle: alreadyOwned
-          ? `Already in your Den! ${picked.copy} (+$150 SC Laugh Rebate!)`
-          : `${picked.copy} (+$150 SC Laugh Rebate!)`,
+          ? `Already in your Den! ${picked.copy} (+$150 Showroom Laugh Rebate!)`
+          : `${picked.copy} (+$150 Showroom Laugh Rebate!)`,
         cashAwardedSC: 150,
         plinkoTokenAwarded: false,
         isDuplicateCashEnvelope: alreadyOwned,
@@ -1156,7 +1233,7 @@ export function playCurtainGambleV9(
         kind: 'MID_SHOWCASE',
         targetId: null,
         title: 'Showroom Mid-Tier Cash Envelope',
-        subtitle: 'All Tier 1–2 showcase prizes claimed! Enjoy a crisp $600 SC cash envelope.',
+        subtitle: 'All Tier 1–2 showcase prizes claimed! Enjoy a crisp $600 Showroom Dollars cash envelope.',
         cashAwardedSC: 600,
         plinkoTokenAwarded: false,
         isDuplicateCashEnvelope: true,
@@ -1196,8 +1273,8 @@ export function playCurtainGambleV9(
       targetId: null,
       title: 'Grand Showcase Cash Envelope',
       subtitle: tokenWon
-        ? 'All Grand Showcase prizes claimed! Pocket $1,200 SC + 1 Starburst Plinko Token!'
-        : 'All Grand Showcase prizes claimed! Pocket a crisp $1,200 SC cash envelope!',
+        ? 'All Grand Showcase prizes claimed! Pocket $1,200 Showroom Dollars + 1 Starburst Plinko Token!'
+        : 'All Grand Showcase prizes claimed! Pocket a crisp $1,200 Showroom Dollars cash envelope!',
       cashAwardedSC: 1200,
       plinkoTokenAwarded: tokenWon,
       isDuplicateCashEnvelope: true,
@@ -1534,7 +1611,7 @@ export const SWEEPS_NIGHT_SPECS_V9: readonly {
     dayLabel: 'FRI · FINALE',
     multiplier: 2.5,
     rivalAccuracy: 0.8,
-    boardHint: 'Total Blackout Vault (+$2,500 SC & 3 Tokens)',
+    boardHint: 'Total Blackout Vault (+$2,500 Showroom & 3 Tokens)',
   },
 ];
 
@@ -1543,7 +1620,7 @@ export const SWEEPS_SPONSOR_CATALOG_V9: readonly SponsorPlaqueSpecV9[] = [
     sponsorId: 'orbit_tang',
     name: 'ORBIT-TANG!',
     tagline: 'Powdered Breakfast of Gemini Astronauts!',
-    effectSummary: '+$100 SC bonus on your first correct answer each night.',
+    effectSummary: '+$100 Showroom Dollars bonus on your first correct answer each night.',
     badgeHex: '#FF6B35',
     accentHex: '#F2A922',
   },
@@ -1779,7 +1856,7 @@ export function resolveSweepsNightResultV9(opts: {
     };
   }
 
-  // Dethroned on Night N: pay 50% Safe-Deposit + 50% Night Consolation (min $200 SC);
+  // Dethroned on Night N: pay 50% Safe-Deposit + 50% Night Consolation (min $200 Showroom Dollars);
   // Night 2+ lost AtRiskVaultCash feeds 1:1 into RevengeJackpot (cap $10,000; 0 from Night 1 forfeits).
   const showroomCashAwarded = computeSweepsShowroomCashV9({
     outcome: 'LOSS',
@@ -2101,7 +2178,7 @@ export function playShowroomPlinkoDropV9(
   if (!useToken && ledger.showroomCash < PLINKO_ENTRY_COST_SC) {
     return {
       ok: false,
-      reason: `Need 1 Plinko Token or $${PLINKO_ENTRY_COST_SC} SC to drop a puck.`,
+      reason: `Need 1 Plinko Token or $${PLINKO_ENTRY_COST_SC} Showroom Dollars to drop a puck.`,
       usedToken: false,
       outcome: null,
       ledger,

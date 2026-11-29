@@ -41,10 +41,12 @@ import {
 import {
   CAST_PROFILES_V7,
   MAX_TRUNK_SLOTS_V7,
+  PORTRAIT_SPRITE_POSITIONS_V7,
   RELIC_CATALOG_V7,
   TROPHY_CATALOG_V7,
   type TrophySpecV7,
 } from '../campaign/CastAndRelicsCatalogV7';
+import type { CastIdV7, PortraitEmotionV7 } from '../contracts_v7';
 import {
   getTrophyCatalogSummaryV7,
   getTrophyDisplayMetaV7,
@@ -52,8 +54,6 @@ import {
 import { LIEN_SEGMENT_COST_CASH_V7 } from '../campaign/FiftyMillionCampaignV7';
 import {
   getFriendlyTvCategoryLabelV7,
-  isDocumentFullscreenV7,
-  toggleDocumentFullscreenV7,
 } from './BroadcastChromeUIV7';
 
 const COLD_OPEN_SEEN_STORAGE_KEY = 'ws_v7_cold_open_seen_1';
@@ -373,89 +373,6 @@ function buildMarqueeBottomBulbsSvg(): string {
   `;
 }
 
-function buildMarqueeRainbowFanSvg(): string {
-  const rays: string[] = [];
-  const palette = ['#FFD166', '#F2A922', '#FF6B35', '#E6397A', '#1E56C5', '#008B94'];
-  const count = 18;
-  for (let i = 0; i < count; i += 1) {
-    const a1 = ((i * 360) / count - 6.5) * (Math.PI / 180);
-    const a2 = ((i * 360) / count + 6.5) * (Math.PI / 180);
-    const rx = 380;
-    const ry = 220;
-    const cx = 320;
-    const cy = 112;
-    const x1 = (cx + Math.cos(a1) * rx).toFixed(1);
-    const y1 = (cy + Math.sin(a1) * ry).toFixed(1);
-    const x2 = (cx + Math.cos(a2) * rx).toFixed(1);
-    const y2 = (cy + Math.sin(a2) * ry).toFixed(1);
-    const col = palette[i % palette.length];
-    rays.push(`<polygon points="${cx},${cy} ${x1},${y1} ${x2},${y2}" fill="${col}" fill-opacity="0.24"/>`);
-  }
-  return `
-    <svg class="ws9-marquee-fan-svg" viewBox="0 0 640 200" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
-      <defs>
-        <radialGradient id="ws9FanCore" cx="50%" cy="56%" r="54%">
-          <stop offset="0%" stop-color="#FFD166" stop-opacity="0.42"/>
-          <stop offset="45%" stop-color="#008B94" stop-opacity="0.2"/>
-          <stop offset="100%" stop-color="#5C301B" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <rect x="0" y="0" width="640" height="200" fill="url(#ws9FanCore)"/>
-      ${rays.join('')}
-      <ellipse cx="320" cy="112" rx="190" ry="74" stroke="#FFD166" stroke-opacity="0.34" stroke-width="2" stroke-dasharray="7 10"/>
-    </svg>
-  `;
-}
-
-function buildEightPointStarburstSvg(): string {
-  return `
-    <svg class="ws9-starburst-glyph" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <path d="M16 1 L18.7 12.2 L26.6 5.4 L19.8 13.3 L31 16 L19.8 18.7 L26.6 26.6 L18.7 19.8 L16 31 L13.3 19.8 L5.4 26.6 L12.2 18.7 L1 16 L12.2 13.3 L5.4 5.4 L13.3 12.2 Z" fill="#FFD166" stroke="#432111" stroke-width="1.2" stroke-linejoin="round"/>
-      <circle cx="16" cy="16" r="3" fill="#FFFDF7"/>
-    </svg>
-  `;
-}
-
-function buildHeroMarqueeBulbPerimeterHtml(): string {
-  const topCount = 16;
-  const sideCount = 4;
-  const bottomCount = 16;
-  const topBulbs = Array.from({ length: topCount }, (_, i) => {
-    const c = i % 3;
-    return `<span class="ws9-bulb ws9-bulb-c${c}"></span>`;
-  }).join('');
-  const rightBulbs = Array.from({ length: sideCount }, (_, i) => {
-    const c = (topCount + i) % 3;
-    return `<span class="ws9-bulb ws9-bulb-c${c}"></span>`;
-  }).join('');
-  const bottomBulbs = Array.from({ length: bottomCount }, (_, i) => {
-    const c = (topCount + sideCount + (bottomCount - 1 - i)) % 3;
-    return `<span class="ws9-bulb ws9-bulb-c${c}"></span>`;
-  }).join('');
-  const leftBulbs = Array.from({ length: sideCount }, (_, i) => {
-    const c = (topCount + sideCount + bottomCount + (sideCount - 1 - i)) % 3;
-    return `<span class="ws9-bulb ws9-bulb-c${c}"></span>`;
-  }).join('');
-  return `
-    <div class="ws9-bulb-rail ws9-bulb-rail-top" aria-hidden="true">${topBulbs}</div>
-    <div class="ws9-bulb-rail ws9-bulb-rail-right" aria-hidden="true">${rightBulbs}</div>
-    <div class="ws9-bulb-rail ws9-bulb-rail-bottom" aria-hidden="true">${bottomBulbs}</div>
-    <div class="ws9-bulb-rail ws9-bulb-rail-left" aria-hidden="true">${leftBulbs}</div>
-  `;
-}
-
-function buildKineticHeroWordHtml(word: string): string {
-  const tilts = [-2.5, 2.2, -1.8, 2.4, -2.2, 2.1, -2.4, 2.5];
-  const yOffsets = [1.5, -2, 1, -1.5, 2, -2, 1.5, -1];
-  return Array.from(word)
-    .map((ch, i) => {
-      const tilt = tilts[i % tilts.length];
-      const y0 = yOffsets[i % yOffsets.length];
-      return `<span class="ws9-hero-letter" style="--li:${i};--tilt:${tilt}deg;--y0:${y0}px">${ch}</span>`;
-    })
-    .join('');
-}
-
 function buildOrchestraWaveSvg(): string {
   return `
     <svg class="ws66-orchestra-vu-svg" viewBox="0 0 28 22" fill="none" aria-hidden="true">
@@ -695,17 +612,6 @@ function buildDailyShareIconSvg(): string {
   `;
 }
 
-function buildBroadcastUpdateSyncSvg(): string {
-  return `
-    <svg class="ws66-update-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <path d="M16.4 8.2 A6.8 6.8 0 0 0 4.9 5.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
-      <path d="M16.9 4.3 L16.7 8.4 L12.6 8.1" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M3.6 11.8 A6.8 6.8 0 0 0 15.1 14.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
-      <path d="M3.1 15.7 L3.3 11.6 L7.4 11.9" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-  `;
-}
-
 function buildShowcaseGlyphSvg(
   kind:
     | 'CROWN'
@@ -867,6 +773,76 @@ function buildHubUiSvgIcon(kind: HubUiSvgIconKind): string {
     default:
       return `<svg class="ws9-ui-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.6" y="4.5" width="14.8" height="11" rx="2.4" fill="#FAF2DF" stroke="#432111" stroke-width="1.3"/><circle cx="7.1" cy="10" r="2.5" fill="#FF6B35" stroke="#432111" stroke-width="1.1"/><circle cx="12.9" cy="10" r="2.5" fill="#008B94" stroke="#432111" stroke-width="1.1"/><circle cx="7.1" cy="10" r="0.8" fill="#FAF2DF"/><circle cx="12.9" cy="10" r="0.8" fill="#FAF2DF"/></svg>`;
   }
+}
+
+type ConsoleEmblemKindV10 = 'CAMPAIGN' | 'DAILY' | 'MODES' | 'SHOWROOM' | 'OPTIONS';
+
+function buildConsoleEmblemSvg(kind: ConsoleEmblemKindV10): string {
+  let inner = '';
+  switch (kind) {
+    case 'CAMPAIGN':
+      // Engraved 1966 Saul-Bass Starburst / Stage Spotlight Emblem
+      inner = `
+        <circle cx="12" cy="12" r="9.4" stroke="#231207" stroke-width="1.4" stroke-dasharray="3.1 2" opacity="0.62"/>
+        <path d="M12 1.8 L14.1 8.4 L20.4 4.6 L15.9 10.3 L22.2 12 L15.9 13.7 L20.4 19.4 L14.1 15.6 L12 22.2 L9.9 15.6 L3.6 19.4 L8.1 13.7 L1.8 12 L8.1 10.3 L3.6 4.6 L9.9 8.4 Z" fill="#231207"/>
+        <circle cx="12" cy="12" r="2.6" fill="#FFF6DC" stroke="#231207" stroke-width="1.2"/>
+      `;
+      break;
+    case 'DAILY':
+      // Engraved 1966 Broadcast Studio Tower / Mic Signal Emblem
+      inner = `
+        <path d="M6.5 21 H17.5" stroke="#231207" stroke-width="2" stroke-linecap="round"/>
+        <path d="M8.5 21 L12 8.2 L15.5 21" stroke="#231207" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M9.6 17.2 H14.4 M10.5 13.6 H13.5" stroke="#231207" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M7.6 11.4 C6.1 9.6 6.1 6.4 7.6 4.6" stroke="#231207" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M16.4 11.4 C17.9 9.6 17.9 6.4 16.4 4.6" stroke="#231207" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M4.8 13.4 C2.7 10.6 2.7 5.4 4.8 2.6" stroke="#231207" stroke-width="1.6" stroke-linecap="round" opacity="0.78"/>
+        <path d="M19.2 13.4 C21.3 10.6 21.3 5.4 19.2 2.6" stroke="#231207" stroke-width="1.6" stroke-linecap="round" opacity="0.78"/>
+        <circle cx="12" cy="6.6" r="2.5" fill="#FFF6DC" stroke="#231207" stroke-width="1.6"/>
+      `;
+      break;
+    case 'MODES':
+      // Engraved 1966 3x4 Mechanical Tote Grid Emblem
+      inner = `
+        <rect x="3" y="2.6" width="18" height="18.8" rx="2" stroke="#231207" stroke-width="1.7"/>
+        <rect x="5" y="4.9" width="3.8" height="2.7" rx="0.6" fill="#231207"/>
+        <rect x="10.1" y="4.9" width="3.8" height="2.7" rx="0.6" fill="#231207"/>
+        <rect x="15.2" y="4.9" width="3.8" height="2.7" rx="0.6" fill="#231207"/>
+        <rect x="5" y="8.7" width="3.8" height="2.7" rx="0.6" fill="#231207"/>
+        <rect x="10.1" y="8.7" width="3.8" height="2.7" rx="0.6" fill="#231207"/>
+        <rect x="15.2" y="8.7" width="3.8" height="2.7" rx="0.6" fill="#231207"/>
+        <rect x="5" y="12.5" width="3.8" height="2.7" rx="0.6" fill="#231207"/>
+        <rect x="10.1" y="12.5" width="3.8" height="2.7" rx="0.6" fill="#FFF6DC" stroke="#231207" stroke-width="1"/>
+        <rect x="15.2" y="12.5" width="3.8" height="2.7" rx="0.6" fill="#231207"/>
+        <rect x="5" y="16.3" width="3.8" height="2.7" rx="0.6" fill="#231207"/>
+        <rect x="10.1" y="16.3" width="3.8" height="2.7" rx="0.6" fill="#231207"/>
+        <rect x="15.2" y="16.3" width="3.8" height="2.7" rx="0.6" fill="#231207"/>
+      `;
+      break;
+    case 'SHOWROOM':
+      // Engraved 1966 Sovereign Crown / Chalice Emblem
+      inner = `
+        <path d="M7.5 6.8 L8.4 3 L12 5.4 L15.6 3 L16.5 6.8 Z" fill="#231207" stroke="#231207" stroke-width="1.1" stroke-linejoin="round"/>
+        <path d="M6.5 8.5 H17.5 V11.4 C17.5 14.3 15.1 16.4 12 16.4 C8.9 16.4 6.5 14.3 6.5 11.4 Z" fill="#231207"/>
+        <path d="M6.5 9.4 H4.2 C3.4 9.4 3 10 3.1 10.9 C3.3 12.5 4.7 13.5 6.6 13.6" stroke="#231207" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M17.5 9.4 H19.8 C20.6 9.4 21 10 20.9 10.9 C20.7 12.5 19.3 13.5 17.4 13.6" stroke="#231207" stroke-width="1.6" stroke-linecap="round"/>
+        <polygon points="12,10 13.7,12 12,14 10.3,12" fill="#FFF6DC"/>
+        <path d="M12 16.4 V19.5 M8 20.6 H16" stroke="#231207" stroke-width="2" stroke-linecap="round"/>
+      `;
+      break;
+    case 'OPTIONS':
+    default:
+      // Engraved 1966 Broadcast Rotary Dial / Control Knob Emblem
+      inner = `
+        <path d="M12 2 V4 M5.1 4.9 L6.5 6.3 M18.9 4.9 L17.5 6.3 M2.2 11.8 H4.2 M19.8 11.8 H21.8 M5.1 18.7 L6.5 17.3 M18.9 18.7 L17.5 17.3" stroke="#231207" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="12" cy="12" r="6.2" fill="#231207"/>
+        <circle cx="12" cy="12" r="4.1" fill="#FFF6DC" fill-opacity="0.22"/>
+        <path d="M12 12 L15.4 8.6" stroke="#FFF6DC" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="12" cy="12" r="1.6" fill="#FFF6DC"/>
+      `;
+      break;
+  }
+  return `<svg class="ws10-console-emblem-svg" data-ws10-custom-emblem="true" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">${inner}</svg>`;
 }
 
 function buildColdOpenTwistBadgeSvg(
@@ -1278,48 +1254,6 @@ function computeCareerMedalsV7(
   return [...liveMatchMedals, ...dynastyMilestones];
 }
 
-function buildColdOpenBeatArtSvg(beat: 0 | 1 | 2): string {
-  if (beat === 0) {
-    return `
-      <svg viewBox="0 0 110 80" fill="none" aria-hidden="true">
-        <circle cx="55" cy="40" r="34" fill="#3E2012" fill-opacity="0.35"/>
-        <path d="M24 26 A36 36 0 0 1 86 26" stroke="#FFD966" stroke-width="3.5" stroke-linecap="round"/>
-        <path d="M33 34 A24 24 0 0 1 77 34" stroke="#FF6738" stroke-width="3.5" stroke-linecap="round"/>
-        <rect x="30" y="38" width="50" height="28" rx="6" fill="#FFF7E6"/>
-        <circle cx="55" cy="52" r="9.5" fill="#1E56C5"/>
-        <circle cx="55" cy="52" r="4.5" fill="#19BFD0"/>
-        <circle cx="71" cy="44" r="3.5" fill="#E03E36"/>
-        <path d="M46 38 L55 24 L64 38" stroke="#FFF7E6" stroke-width="3" stroke-linejoin="round"/>
-      </svg>
-    `;
-  }
-  if (beat === 1) {
-    return `
-      <svg viewBox="0 0 110 80" fill="none" aria-hidden="true">
-        <rect x="10" y="10" width="42" height="27" rx="6" fill="#FFF7E6"/>
-        <text x="31" y="29" text-anchor="middle" font-family="Jost, sans-serif" font-weight="900" font-size="14" fill="#121A2B">$300</text>
-        <rect x="58" y="10" width="42" height="27" rx="6" fill="#F4A91F"/>
-        <text x="79" y="29" text-anchor="middle" font-family="Jost, sans-serif" font-weight="900" font-size="15" fill="#121A2B">★2X</text>
-        <rect x="10" y="43" width="42" height="27" rx="6" fill="#E63B7A"/>
-        <text x="31" y="62" text-anchor="middle" font-family="Jost, sans-serif" font-weight="900" font-size="16" fill="#FFF7E6">?</text>
-        <rect x="58" y="43" width="42" height="27" rx="6" fill="#1E56C5"/>
-        <text x="79" y="62" text-anchor="middle" font-family="Jost, sans-serif" font-weight="900" font-size="14" fill="#FFD966">$500</text>
-      </svg>
-    `;
-  }
-  return `
-    <svg viewBox="0 0 110 80" fill="none" aria-hidden="true">
-      <circle cx="42" cy="42" r="27" fill="#FFF7E6"/>
-      <circle cx="42" cy="42" r="22" fill="#3E2012"/>
-      <path d="M42 25 A17 17 0 1 1 26 48" stroke="#19BFD0" stroke-width="5" stroke-linecap="round"/>
-      <text x="42" y="47" text-anchor="middle" font-family="Jost, sans-serif" font-weight="900" font-size="14" fill="#FFD966">30s</text>
-      <path d="M84 14 L88 27 L101 27 L91 35 L95 48 L84 40 L73 48 L77 35 L67 27 L80 27 Z" fill="#FFD966"/>
-      <rect x="64" y="52" width="40" height="18" rx="4" fill="#FFF7E6"/>
-      <text x="84" y="66" text-anchor="middle" font-family="Jost, sans-serif" font-weight="900" font-size="14" fill="#121A2B">WIN!</text>
-    </svg>
-  `;
-}
-
 // ----------------------------------------------------------------------------
 // 3B. R3 Custom Broadcast Booth (6 Vibe Packs + 3 Red Category Veto Stamps)
 // ----------------------------------------------------------------------------
@@ -1644,6 +1578,7 @@ export class TitleAndOnboardingControllerV7 {
   private activeTuneInTimerId: number | null = null;
   private activeTuneInCleanup: (() => void) | null = null;
   private toastTimerId: number | null = null;
+  private toastQueue: Array<{ readonly message: string; readonly durationMs: number }> = [];
   private activeKeyHandler: ((ev: KeyboardEvent) => void) | null = null;
   private activeColdOpenResolve: (() => void) | null = null;
   private activeDailyResolve: ((res: DailyModalActionResultV7) => void) | null = null;
@@ -1670,29 +1605,10 @@ export class TitleAndOnboardingControllerV7 {
 
     this.rootEl.append(this.spectrumEl, this.stageLayerEl, this.toastEl);
     this.host.appendChild(this.rootEl);
-
-    if (typeof document !== 'undefined') {
-      const onFsChange = (): void => {
-        this.syncTitleFullscreenButtons();
-      };
-      document.addEventListener('fullscreenchange', onFsChange);
-      document.addEventListener('webkitfullscreenchange', onFsChange as EventListener);
-      this.detachFsListener = () => {
-        document.removeEventListener('fullscreenchange', onFsChange);
-        document.removeEventListener('webkitfullscreenchange', onFsChange as EventListener);
-      };
-    }
   }
 
-  private detachFsListener: (() => void) | null = null;
-  private isCheckingForUpdate = false;
+  private activeHubSubmodalCleanup: (() => void) | null = null;
   private hasConsumedPostUpdateBanner = false;
-
-  private extractModuleAssetBasename(srcValue: string): string {
-    const clean = srcValue.split('?')[0]?.split('#')[0] ?? '';
-    const parts = clean.split('/').filter(Boolean);
-    return parts.length > 0 ? parts[parts.length - 1] : clean;
-  }
 
   private checkAndConsumeUpdatedUrlFlag(): void {
     if (this.hasConsumedPostUpdateBanner || typeof window === 'undefined') return;
@@ -1709,136 +1625,6 @@ export class TitleAndOnboardingControllerV7 {
       this.showToast('✓ STUDIO BUILD UPDATED & READY', 2800);
     } catch {
       // Ignore restricted history/URL environments (e.g., sandboxed frames)
-    }
-  }
-
-  private async triggerCheckForUpdate(btn: HTMLButtonElement): Promise<void> {
-    if (this.isCheckingForUpdate) return;
-    this.isCheckingForUpdate = true;
-    this.callbacks.onUiTapSfx?.();
-
-    btn.classList.add('is-checking');
-    btn.disabled = true;
-    btn.setAttribute('aria-busy', 'true');
-    const longLabel = btn.querySelector<HTMLElement>('.ws66-update-label-long');
-    const shortLabel = btn.querySelector<HTMLElement>('.ws66-update-label-short');
-    if (longLabel) longLabel.textContent = 'CHECKING FEED...';
-    if (shortLabel) shortLabel.textContent = 'CHECKING...';
-
-    let hasNewHash = false;
-    try {
-      const runningModuleScript = Array.from(
-        document.querySelectorAll<HTMLScriptElement>('script[type="module"][src]'),
-      ).find((s) => Boolean(s.getAttribute('src')));
-      const runningAsset = runningModuleScript
-        ? this.extractModuleAssetBasename(runningModuleScript.getAttribute('src') ?? '')
-        : '';
-
-      if (typeof fetch === 'function' && window.location.protocol !== 'file:') {
-        const controller = typeof AbortController === 'function' ? new AbortController() : null;
-        const abortTimer = controller
-          ? window.setTimeout(() => controller.abort(), 4500)
-          : null;
-        try {
-          const resp = await fetch(`./index.html?_ws_chk=${Date.now()}`, {
-            cache: 'no-store',
-            ...(controller ? { signal: controller.signal } : {}),
-          });
-          if (resp.ok) {
-            const html = await resp.text();
-            const matchA = html.match(
-              /<script[^>]+type=["']module["'][^>]+src=["']([^"']+)["']/i,
-            );
-            const matchB = html.match(
-              /<script[^>]+src=["']([^"']+)["'][^>]+type=["']module["']/i,
-            );
-            const liveSrc = matchA?.[1] ?? matchB?.[1] ?? '';
-            const liveAsset = liveSrc ? this.extractModuleAssetBasename(liveSrc) : '';
-            if (runningAsset && liveAsset && runningAsset !== liveAsset) {
-              hasNewHash = true;
-            }
-          }
-        } finally {
-          if (abortTimer !== null) window.clearTimeout(abortTimer);
-        }
-      }
-    } catch {
-      // Fall through cleanly to cache purge + fresh network reload
-    }
-
-    // 100% Save-Safe: NEVER touch localStorage! Unregister SWs & clear asset caches under a strict 1.2s ceiling
-    // (avoiding reg.update(), which can hang indefinitely on activated localhost/PWA Service Workers!).
-    const purgeSwAndCaches = (async () => {
-      if (typeof navigator !== 'undefined' && navigator.serviceWorker?.getRegistrations) {
-        try {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.allSettled(regs.map((reg) => reg.unregister()));
-        } catch {
-          // Ignore SW errors in restricted environments
-        }
-      }
-
-      if (typeof window !== 'undefined' && 'caches' in window && window.caches?.keys) {
-        try {
-          const cacheKeys = await window.caches.keys();
-          await Promise.allSettled(cacheKeys.map((key) => window.caches.delete(key)));
-        } catch {
-          // Ignore Cache API errors in restricted environments
-        }
-      }
-    })();
-
-    await Promise.race([
-      purgeSwAndCaches,
-      new Promise<void>((resolve) => window.setTimeout(resolve, 1200)),
-    ]);
-
-    this.showToast(
-      hasNewHash
-        ? '✓ NEW UPDATE READY — REFRESHING STUDIO FEED!'
-        : '✓ REFRESHING LATEST STUDIO BUILD — PROGRESS SAVED!',
-      2000,
-    );
-
-    window.setTimeout(() => {
-      try {
-        const nextUrl = new URL(window.location.href);
-        nextUrl.searchParams.set('ws_updated', String(Date.now()));
-        window.location.replace(nextUrl.toString());
-      } catch {
-        window.location.reload();
-      }
-    }, 450);
-  }
-
-  private syncTitleFullscreenButtons(): void {
-    const active = isDocumentFullscreenV7();
-    const btns = this.rootEl.querySelectorAll<HTMLButtonElement>('[data-action="toggle-fullscreen"]');
-    btns.forEach((btn) => {
-      btn.dataset.active = active ? 'true' : 'false';
-      btn.title = active ? 'Exit Full Screen (Esc / F)' : 'Enter Full Screen (F)';
-      const lbl = btn.querySelector('.ws66-fs-label');
-      if (lbl) {
-        lbl.textContent = active ? 'EXIT FULL' : 'FULL SCREEN';
-      }
-      const ico = btn.querySelector('.ws66-fs-icon');
-      if (ico) {
-        ico.textContent = active ? '🗗' : '⛶';
-      }
-    });
-  }
-
-  private async triggerTitleFullscreenToggle(): Promise<void> {
-    this.callbacks.onUiTapSfx?.();
-    if (this.callbacks.onToggleFullscreen) {
-      this.callbacks.onToggleFullscreen();
-      window.setTimeout(() => this.syncTitleFullscreenButtons(), 100);
-      return;
-    }
-    const res = await toggleDocumentFullscreenV7();
-    this.syncTitleFullscreenButtons();
-    if (!res.ok && res.reason === 'UNSUPPORTED_IOS') {
-      this.showToast('📱 ON IPHONE: TAP SHARE → “ADD TO HOME SCREEN” FOR FULL SCREEN!');
     }
   }
 
@@ -1914,7 +1700,16 @@ export class TitleAndOnboardingControllerV7 {
     }
   }
 
+  private dismissHubSubmodal(): void {
+    if (this.activeHubSubmodalCleanup) {
+      const fn = this.activeHubSubmodalCleanup;
+      this.activeHubSubmodalCleanup = null;
+      fn();
+    }
+  }
+
   public hideAll(): void {
+    this.dismissHubSubmodal();
     this.dismissTuneInCurtain();
     this.detachAudioUnlockListeners?.();
     this.detachAudioUnlockListeners = null;
@@ -1928,8 +1723,7 @@ export class TitleAndOnboardingControllerV7 {
 
   public dispose(): void {
     this.hideAll();
-    this.detachFsListener?.();
-    this.detachFsListener = null;
+    this.toastQueue = [];
     if (this.toastTimerId !== null) {
       window.clearTimeout(this.toastTimerId);
       this.toastTimerId = null;
@@ -2026,6 +1820,7 @@ export class TitleAndOnboardingControllerV7 {
   // --------------------------------------------------------------------------
 
   public showTitleHub(data: TitleHubViewDataV7 = {}): void {
+    this.dismissHubSubmodal();
     this.lastHubData = { ...this.lastHubData, ...data };
     this.detachKeyHandler();
     this.resolvePendingColdOpen();
@@ -2054,7 +1849,6 @@ export class TitleAndOnboardingControllerV7 {
     const ledger = loadShowroomLedgerV9();
     const sweeps = loadSweepsStateV9();
     const showroomCash = Math.max(0, Math.floor(this.lastHubData.showroomCash ?? ledger.showroomCash));
-    const plinkoTokens = Math.max(0, Math.floor(this.lastHubData.plinkoTokens ?? ledger.plinkoTokens));
     const pendingRematchEp =
       this.lastHubData.pendingRematchEpisode !== undefined
         ? this.lastHubData.pendingRematchEpisode
@@ -2065,88 +1859,35 @@ export class TitleAndOnboardingControllerV7 {
         : sweeps.activeRun
           ? sweeps.currentNight
           : null;
-    const soundOn =
-      this.lastHubData.soundEnabled !== undefined
-        ? this.lastHubData.soundEnabled
-        : (save?.settings?.masterVolume ?? 80) > 0;
 
-    const epCode = bp?.code ?? 'S01E01';
+    const epNum = Math.max(1, save?.currentEpisode ?? 1);
     const purseCash = Math.max(0, Math.floor(save?.cleanPurseCash ?? 0));
     const isFreshCampaign =
       !save ||
       (save.currentEpisode <= 1 && save.episodesPlayed === 0 && purseCash === 0 && !save.waiver);
-    const winsCount = Math.max(0, save?.episodesWon ?? 0);
     const todayIso = getLocalTodayIso();
     const playedDailyToday =
       Boolean(dailySave?.todayResult && dailySave.todayResult.dateIso === todayIso) ||
       dailySave?.lastPlayedDateIso === todayIso;
-    const streakCount = Math.max(0, dailySave?.currentStreak ?? 0);
-    const dailyEpTag = this.lastHubData.dailyEpisodeNumber
-      ? `EP #${this.lastHubData.dailyEpisodeNumber}`
-      : 'TODAY’S SHOW';
-    const nextRivalName = bp
-      ? (CAST_PROFILES_V7[bp.rivalId]?.name ?? 'Dotty Vance')
-      : 'Dotty Vance';
 
     const stage = document.createElement('section');
-    stage.className = 'ws66-title-stage ws9-hub-stage ws9-hub-3tier';
+    stage.className = 'ws66-title-stage ws9-hub-stage ws9-hub-3tier ws10-showstopper-hub';
     stage.dataset.ctaHover = 'none';
     stage.setAttribute('aria-label', "World's Smartest 1966 Title Broadcast Hub");
 
-    // 1. Top 48px Utility Bar (Split SOUND quick-mute from dedicated OPTIONS button + crisp SVG icons)
+    // 1. Single Compact Brushed-Chrome & Brass Gear Switch (Top-Right Corner)
     const topBar = document.createElement('header');
     topBar.className = 'ws9-hub-top-bar';
-    topBar.innerHTML = `
-      <span class="ws9-hub-brand-badge">
-        <span class="ws9-hub-live-dot" aria-hidden="true"></span>
-        <span>1966 IN LIVING COLOR</span>
-      </span>
-      <div class="ws9-hub-util-actions">
-        <button type="button" class="ws9-hub-util-btn" data-action="how-to-play" title="How to Play &amp; Rules" aria-label="How to Play and Rules">
-          ${buildHubUiSvgIcon('RULES')}<span class="ws9-util-txt">Rules</span>
-        </button>
-        <button type="button" class="ws9-hub-util-btn" data-action="career-stats" title="Career Stats &amp; Charts" aria-label="Career Stats and Charts">
-          ${buildHubUiSvgIcon('STATS')}<span class="ws9-util-txt">Stats</span>
-        </button>
-        <button type="button" class="ws9-hub-util-btn" data-action="toggle-sound" aria-pressed="${soundOn}" title="Mute / Unmute Studio Sound" aria-label="${soundOn ? 'Mute Studio Sound' : 'Unmute Studio Sound'}">
-          ${buildHubUiSvgIcon(soundOn ? 'SOUND_ON' : 'SOUND_OFF')}<span class="ws9-util-txt">Sound</span>
-        </button>
-        <button type="button" class="ws9-hub-util-btn" data-action="open-options" title="Options, Mixer &amp; Reset Save" aria-label="Studio Options and Audio Mixer">
-          ${buildHubUiSvgIcon('OPTIONS')}<span class="ws9-util-txt ws9-util-full">Options</span><span class="ws9-util-txt ws9-util-short" aria-hidden="true">Opt</span>
-        </button>
-      </div>
-    `;
 
-    topBar.querySelector('[data-action="how-to-play"]')?.addEventListener('click', () => {
-      this.callbacks.onUiTapSfx?.();
-      if (this.callbacks.onOpenHowToPlay) {
-        this.callbacks.onOpenHowToPlay();
-      } else {
-        this.openHowToPlaySheet({
-          episodeBlueprint: bp,
-          onClose: () => this.showTitleHub(this.lastHubData),
-        });
-      }
-    });
-    topBar.querySelector('[data-action="career-stats"]')?.addEventListener('click', () => {
-      this.callbacks.onUiTapSfx?.();
-      if (this.callbacks.onOpenCareerStats) {
-        this.callbacks.onOpenCareerStats();
-      } else {
-        this.openTrophyAndMedalsShowcase('MEDALS');
-      }
-    });
-    topBar.querySelector('[data-action="toggle-sound"]')?.addEventListener('click', () => {
-      this.callbacks.onUiTapSfx?.();
-      if (this.callbacks.onToggleSound) {
-        this.callbacks.onToggleSound();
-      } else if (this.callbacks.onOpenAudioSettings) {
-        this.callbacks.onOpenAudioSettings();
-      } else {
-        this.openTrophyAndMedalsShowcase('STUDIO');
-      }
-    });
-    topBar.querySelector('[data-action="open-options"]')?.addEventListener('click', () => {
+    const optionsBtn = document.createElement('button');
+    optionsBtn.type = 'button';
+    optionsBtn.className = 'ws9-hub-corner-options-btn ws10-brass-options-switch';
+    optionsBtn.dataset.action = 'open-options';
+    optionsBtn.title = 'Options, Turbo Mode, Full Screen, Search for Update & Rules';
+    optionsBtn.setAttribute('aria-label', 'Options');
+    optionsBtn.innerHTML = `<span class="ws10-switch-emblem-bezel ws10-emblem-bezel-options" aria-hidden="true">${buildConsoleEmblemSvg('OPTIONS')}</span>`;
+    optionsBtn.addEventListener('click', () => {
+      this.dismissTuneInCurtain();
       this.callbacks.onUiTapSfx?.();
       if (this.callbacks.onOpenAudioSettings) {
         this.callbacks.onOpenAudioSettings();
@@ -2154,58 +1895,40 @@ export class TitleAndOnboardingControllerV7 {
         this.openTrophyAndMedalsShowcase('STUDIO');
       }
     });
+    topBar.appendChild(optionsBtn);
 
-    // 2. Animated 1966 Studio 6A / Broadway Hero Title Marquee
+    // 2. Hitless Transparent Semantic Landmark Aligned Over Live 3D `WorldSmartest3DHeroMarquee` (Zero 2D Box!)
+    const heroStageZone = document.createElement('div');
+    heroStageZone.className = 'ws10-hero-stage-zone';
+
     const marquee = document.createElement('div');
-    marquee.className = 'ws9-hub-marquee';
-    marquee.innerHTML = `
-      <div class="ws9-marquee-cartouche">
-        <div class="ws9-marquee-fan-wrap" aria-hidden="true">
-          ${buildMarqueeRainbowFanSvg()}
-        </div>
-        <div class="ws9-marquee-spotlight" aria-hidden="true"></div>
-        ${buildHeroMarqueeBulbPerimeterHtml()}
-        <div class="ws9-marquee-face">
-          <h1 class="ws66-wordmark">
-            <span class="ws66-wordmark-top-row">
-              <span class="ws9-title-starburst ws9-star-left" aria-hidden="true">${buildEightPointStarburstSvg()}</span>
-              <span class="ws66-wordmark-top">WORLD’S</span>
-              <span class="ws9-title-starburst ws9-star-right" aria-hidden="true">${buildEightPointStarburstSvg()}</span>
-            </span>
-            <span class="ws66-wordmark-hero" aria-label="SMARTEST">${buildKineticHeroWordHtml('SMARTEST')}</span>
-          </h1>
-        </div>
-      </div>
-      <div class="ws9-hub-hook-line">FIFTY MILLION WATCHING · VS. ${nextRivalName.toUpperCase()}</div>
-    `;
+    marquee.className = 'ws9-hub-marquee ws10-showstopper-marquee';
+    marquee.innerHTML = `<h1 class="ws66-wordmark ws9-title-wordmark">WORLD’S SMARTEST</h1>`;
+    heroStageZone.appendChild(marquee);
 
-    // 3. Sleek 3-Tier Card Grid
+    // 3. Open Floating 4-Switch Chrome & Backlit-Lucite Broadcast Console Along Bottom Edge (Zero Brown Wrapper Box!)
+    const consoleCluster = document.createElement('div');
+    consoleCluster.className = 'ws9-hub-console-cluster ws10-console-cluster';
+
+    const dailyStreak = Math.max(0, Math.floor(dailySave?.currentStreak ?? 0));
     const tiersGrid = document.createElement('div');
-    tiersGrid.className = 'ws9-hub-3tier-grid';
+    tiersGrid.className = 'ws9-hub-3tier-grid ws10-console-deck';
 
-    // TIER 1: CAMPAIGN (Peacock Teal) | DAILY SHOW (Atomic Tangerine)
     const tier1 = document.createElement('div');
     tier1.className = 'ws9-hub-tier-row ws9-hub-tier1';
 
     const campaignBtn = document.createElement('button');
     campaignBtn.type = 'button';
-    campaignBtn.className = 'ws9-hub-tier-card ws9-card-campaign';
+    campaignBtn.className = 'ws9-hub-tier-card ws9-card-campaign ws10-lucite-switch';
     campaignBtn.dataset.action = 'play-campaign';
-    const rematchFlag = pendingRematchEp
-      ? `<span class="ws9-rematch-badge">RETURN CHAMPION REMATCH</span>`
-      : `<span class="ws9-card-tag">${epCode}</span>`;
     campaignBtn.innerHTML = `
-      <span class="ws9-card-kicker-row">
-        ${rematchFlag}
-        ${!pendingRematchEp ? `<span class="ws9-card-tag">${winsCount} WINS</span>` : ''}
-      </span>
-      <span class="ws9-card-title">${buildHubUiSvgIcon('PLAY')}<span>${isFreshCampaign ? 'CAMPAIGN' : 'CAMPAIGN'}</span></span>
+      <span class="ws9-card-title"><span class="ws10-switch-jewel" aria-hidden="true"></span><span class="ws10-switch-emblem-bezel" aria-hidden="true">${buildConsoleEmblemSvg('CAMPAIGN')}</span><span>PLAY CAMPAIGN</span></span>
       <span class="ws9-card-sub">${
         pendingRematchEp
-          ? `Rematch Ep ${pendingRematchEp} · Fresh clues`
+          ? `Rematch Ep ${pendingRematchEp} · $222K`
           : isFreshCampaign
-            ? '90 Episodes · $222K Purse'
-            : `$${purseCash.toLocaleString()} / $222K Purse`
+            ? '1966 Story · Episode 1 · $222K'
+            : `Ep ${epNum} · $${purseCash.toLocaleString()} / $222K`
       }</span>
     `;
     campaignBtn.addEventListener('click', () => {
@@ -2215,18 +1938,15 @@ export class TitleAndOnboardingControllerV7 {
 
     const dailyBtn = document.createElement('button');
     dailyBtn.type = 'button';
-    dailyBtn.className = 'ws9-hub-tier-card ws9-card-daily';
+    dailyBtn.className = 'ws9-hub-tier-card ws9-card-daily ws10-lucite-switch';
     dailyBtn.dataset.action = 'play-daily';
     dailyBtn.dataset.dailyDone = String(playedDailyToday);
     dailyBtn.innerHTML = `
-      <span class="ws9-card-kicker-row">
-        <span class="ws9-card-tag">${dailyEpTag}</span>
-        ${streakCount > 0 ? `<span class="ws9-card-tag">STREAK ${streakCount}</span>` : ''}
+      <span class="ws9-card-title"><span class="ws10-switch-jewel" aria-hidden="true"></span><span class="ws10-switch-emblem-bezel" aria-hidden="true">${buildConsoleEmblemSvg('DAILY')}</span><span>DAILY BROADCAST</span></span>
+      <span class="ws9-card-sub ws10-daily-sub">
+        <span class="ws10-daily-sub-text">${playedDailyToday ? 'Done Today · Share' : 'Today’s Global Show'}</span>
+        <span class="ws10-streak-chip" aria-label="Streak ${dailyStreak}">${buildShowcaseGlyphSvg('FLAME')}<span>${dailyStreak}</span></span>
       </span>
-      <span class="ws9-card-title">${buildHubUiSvgIcon('ANTENNA')}<span>DAILY SHOW</span></span>
-      <span class="ws9-card-sub">${
-        playedDailyToday ? 'Completed Today · Share Card' : 'Global 1966 Board · Streak'
-      }</span>
     `;
     dailyBtn.addEventListener('click', () => {
       this.callbacks.onBellSfx?.();
@@ -2249,183 +1969,40 @@ export class TitleAndOnboardingControllerV7 {
 
     tier1.append(campaignBtn, dailyBtn);
 
-    // TIER 2: 60s BLITZ (Un-nested sibling <button> shell + Booth Customize) | SWEEPS STREAK (Cerise & Brass)
     const tier2 = document.createElement('div');
     tier2.className = 'ws9-hub-tier-row ws9-hub-tier2';
 
-    const blitzWrap = document.createElement('div');
-    blitzWrap.className = 'ws9-card-shell ws9-card-blitz-wrap';
-
-    const blitzBtn = document.createElement('button');
-    blitzBtn.type = 'button';
-    blitzBtn.className = 'ws9-hub-tier-card ws9-card-blitz';
-    blitzBtn.dataset.action = 'play-blitz';
-    blitzBtn.innerHTML = `
-      <span class="ws9-card-kicker-row">
-        <span class="ws9-card-tag">+3s HIT · PASS</span>
-      </span>
-      <span class="ws9-card-title">${buildHubUiSvgIcon('BOLT')}<span>60s BLITZ</span></span>
-      <span class="ws9-card-sub">Zero AI wait · Beat the clock</span>
+    const gameModesBtn = document.createElement('button');
+    gameModesBtn.type = 'button';
+    gameModesBtn.className = 'ws9-hub-tier-card ws9-card-modes ws10-lucite-switch';
+    gameModesBtn.dataset.action = 'open-game-modes';
+    gameModesBtn.innerHTML = `
+      <span class="ws9-card-title"><span class="ws10-switch-jewel" aria-hidden="true"></span><span class="ws10-switch-emblem-bezel" aria-hidden="true">${buildConsoleEmblemSvg('MODES')}</span><span>GAME MODES</span></span>
+      <span class="ws9-card-sub">Quick · Blitz · 2P</span>
     `;
-    blitzBtn.addEventListener('click', () => {
-      this.callbacks.onBellSfx?.();
-      if (this.callbacks.onPlayBlitz60) {
-        this.callbacks.onPlayBlitz60(this.selectedBoothConfig);
-      } else {
-        this.openBlitzBoothSheet();
-      }
-    });
-
-    const blitzBoothBtn = document.createElement('button');
-    blitzBoothBtn.type = 'button';
-    blitzBoothBtn.className = 'ws9-card-booth-chip';
-    blitzBoothBtn.dataset.action = 'blitz-booth';
-    blitzBoothBtn.title = 'Customize 60s Blitz Vibe Pack & Red Veto Stamps';
-    blitzBoothBtn.setAttribute('aria-label', 'Customize 60s Blitz Booth');
-    blitzBoothBtn.innerHTML = `${buildHubUiSvgIcon('BOOTH')}<span>CUSTOMIZE BOOTH</span>`;
-    blitzBoothBtn.addEventListener('click', (ev) => {
-      ev.stopPropagation();
+    gameModesBtn.addEventListener('click', () => {
       this.callbacks.onUiTapSfx?.();
-      this.openBlitzBoothSheet();
+      this.openGameModesModal(sweepsActiveNight);
     });
-    blitzWrap.append(blitzBtn, blitzBoothBtn);
 
-    const sweepsBtn = document.createElement('button');
-    sweepsBtn.type = 'button';
-    sweepsBtn.className = 'ws9-hub-tier-card ws9-card-sweeps';
-    sweepsBtn.dataset.action = 'open-sweeps';
-    sweepsBtn.innerHTML = `
-      <span class="ws9-card-kicker-row">
-        <span class="ws9-card-tag">${
-          sweepsActiveNight ? `NIGHT ${sweepsActiveNight}/5` : 'MON–FRI'
-        }</span>
-      </span>
-      <span class="ws9-card-title">${buildHubUiSvgIcon('CROWN')}<span>SWEEPS STREAK</span></span>
-      <span class="ws9-card-sub">5-Night Gauntlet · Plinko</span>
+    const backstageBtn = document.createElement('button');
+    backstageBtn.type = 'button';
+    backstageBtn.className = 'ws9-hub-tier-card ws9-card-showroom ws10-lucite-switch';
+    backstageBtn.dataset.action = 'open-backstage-hub';
+    backstageBtn.innerHTML = `
+      <span class="ws9-card-title"><span class="ws10-switch-jewel" aria-hidden="true"></span><span class="ws10-switch-emblem-bezel" aria-hidden="true">${buildConsoleEmblemSvg('SHOWROOM')}</span><span>SHOWROOM</span></span>
+      <span class="ws9-card-sub">Prizes · Cast · Vault</span>
     `;
-    sweepsBtn.addEventListener('click', () => {
+    backstageBtn.addEventListener('click', () => {
       this.callbacks.onUiTapSfx?.();
-      this.callbacks.onOpenSweepsWeek?.();
+      this.openShowroomBackstageHubModal(showroomCash, save);
     });
 
-    tier2.append(blitzWrap, sweepsBtn);
+    tier2.append(gameModesBtn, backstageBtn);
 
-    // TIER 3: Full-Width Unified PRIZE SHOWROOM
-    const tier3 = document.createElement('div');
-    tier3.className = 'ws9-hub-tier3';
-
-    const showroomBtn = document.createElement('button');
-    showroomBtn.type = 'button';
-    showroomBtn.className = 'ws9-hub-tier-card ws9-card-showroom';
-    showroomBtn.dataset.action = 'open-showroom';
-    showroomBtn.innerHTML = `
-      <span class="ws9-showroom-copy">
-        <span class="ws9-card-kicker-row">
-          <span class="ws9-card-tag">1966 CATALOG · CURTAIN GAMBLE</span>
-        </span>
-        <span class="ws9-card-title">${buildHubUiSvgIcon('SHOWROOM')}<span>PRIZE SHOWROOM</span></span>
-        <span class="ws9-card-sub">Den · 36 Trophies · Style · Plinko</span>
-      </span>
-      <span class="ws9-showroom-badges">
-        <span class="ws9-sc-pill">$${showroomCash.toLocaleString()} SHOWROOM CASH</span>
-        <span class="ws9-plinko-pill">★ ${plinkoTokens} PLINKO</span>
-      </span>
-    `;
-    showroomBtn.addEventListener('click', () => {
-      this.callbacks.onUiTapSfx?.();
-      if (this.callbacks.onOpenShowroom) {
-        this.callbacks.onOpenShowroom();
-      } else if (this.callbacks.onOpenTrophiesAndSound) {
-        this.callbacks.onOpenTrophiesAndSound();
-      } else {
-        this.openTrophyAndMedalsShowcase('TROPHIES');
-      }
-    });
-    tier3.appendChild(showroomBtn);
-
-    tiersGrid.append(tier1, tier2, tier3);
-
-    // 4. Slim Bottom Studio Floor Strip + Compact Secondary Utility Pills
-    const floorDock = document.createElement('div');
-    floorDock.className = 'ws9-hub-floor-dock';
-
-    const floorStrip = document.createElement('nav');
-    floorStrip.className = 'ws9-hub-floor-strip';
-    floorStrip.setAttribute('aria-label', 'Studio Floor Quick Modes');
-
-    const quickFloorBtn = document.createElement('button');
-    quickFloorBtn.type = 'button';
-    quickFloorBtn.className = 'ws9-floor-btn';
-    quickFloorBtn.dataset.action = 'quick-show';
-    quickFloorBtn.innerHTML = `${buildHubUiSvgIcon('MIC')}<span>QUICK SHOW</span>`;
-    quickFloorBtn.addEventListener('click', () => {
-      this.callbacks.onUiTapSfx?.();
-      this.openQuickPlayPicker();
-    });
-
-    const couchFloorBtn = document.createElement('button');
-    couchFloorBtn.type = 'button';
-    couchFloorBtn.className = 'ws9-floor-btn';
-    couchFloorBtn.dataset.action = 'couch-party';
-    couchFloorBtn.innerHTML = `${buildHubUiSvgIcon('COUCH_DUO')}<span>2P COUCH</span>`;
-    couchFloorBtn.addEventListener('click', () => {
-      this.callbacks.onUiTapSfx?.();
-      this.hideAll();
-      this.callbacks.onStartCouchParty?.();
-    });
-
-    floorStrip.append(quickFloorBtn, couchFloorBtn);
-
-    const secondaryStrip = document.createElement('nav');
-    secondaryStrip.className = 'ws9-hub-secondary-strip';
-    secondaryStrip.setAttribute('aria-label', 'Studio Trunk, TV Guide and Daily Archive');
-
-    const propTrunkPill = document.createElement('button');
-    propTrunkPill.type = 'button';
-    propTrunkPill.className = 'ws9-hub-sec-pill';
-    propTrunkPill.dataset.action = 'prop-trunk';
-    propTrunkPill.innerHTML = `${buildHubUiSvgIcon('PROP_WHEEL')}<span>PROP TRUNK &amp; $222K WHEEL</span>`;
-    propTrunkPill.addEventListener('click', () => {
-      this.callbacks.onUiTapSfx?.();
-      if (this.callbacks.onOpenPropShop) {
-        this.callbacks.onOpenPropShop();
-      } else {
-        this.openTrophyAndMedalsShowcase('MEDALS');
-      }
-    });
-
-    const tvGuidePill = document.createElement('button');
-    tvGuidePill.type = 'button';
-    tvGuidePill.className = 'ws9-hub-sec-pill';
-    tvGuidePill.dataset.action = 'tv-guide';
-    tvGuidePill.innerHTML = `${buildHubUiSvgIcon('TV_GUIDE')}<span>TV GUIDE</span>`;
-    tvGuidePill.addEventListener('click', () => {
-      this.callbacks.onUiTapSfx?.();
-      if (this.callbacks.onOpenEpisodeJump) {
-        this.callbacks.onOpenEpisodeJump();
-      } else {
-        this.openTrophyAndMedalsShowcase('STUDIO');
-      }
-    });
-
-    const dailyArchivePill = document.createElement('button');
-    dailyArchivePill.type = 'button';
-    dailyArchivePill.className = 'ws9-hub-sec-pill';
-    dailyArchivePill.dataset.action = 'daily-archive';
-    dailyArchivePill.innerHTML = `${buildHubUiSvgIcon('DAILY_ARCHIVE')}<span>DAILY ARCHIVE</span>`;
-    dailyArchivePill.addEventListener('click', () => {
-      this.callbacks.onUiTapSfx?.();
-      if (this.callbacks.onOpenDailyTapeVault) {
-        this.callbacks.onOpenDailyTapeVault();
-      } else {
-        this.callbacks.onPlayDailyBroadcast?.();
-      }
-    });
-
-    secondaryStrip.append(propTrunkPill, tvGuidePill, dailyArchivePill);
-    floorDock.append(floorStrip, secondaryStrip);
-
-    stage.append(topBar, marquee, tiersGrid, floorDock);
+    tiersGrid.append(tier1, tier2);
+    consoleCluster.append(tiersGrid);
+    stage.append(topBar, heroStageZone, consoleCluster);
     this.mountView('TITLE_HUB', stage);
     this.checkAndConsumeUpdatedUrlFlag();
 
@@ -2449,6 +2026,383 @@ export class TitleAndOnboardingControllerV7 {
       this.hasPlayedColdBootIntro = true;
       void this.playLivingColorTuneIn(DEFAULT_TUNEIN_DURATION_MS);
     }
+  }
+
+  public openGameModesModal(sweepsActiveNight?: number | null): void {
+    this.dismissHubSubmodal();
+    const activeNight =
+      sweepsActiveNight !== undefined
+        ? sweepsActiveNight
+        : loadSweepsStateV9().activeRun
+          ? loadSweepsStateV9().currentNight
+          : null;
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'ws9-modal-backdrop ws10-hub-submodal';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Broadcast Game Modes');
+
+    const sheet = document.createElement('div');
+    sheet.className = 'ws9-booth-sheet ws10-editorial-sheet';
+
+    const header = document.createElement('header');
+    header.className = 'ws9-shell-header';
+    header.innerHTML = `
+      <div>
+        <div class="ws9-shell-kicker">STUDIO 6A BROADCAST SCHEDULE</div>
+        <h2 class="ws9-shell-title">GAME MODES</h2>
+      </div>
+    `;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'ws9-close-x';
+    closeBtn.setAttribute('aria-label', 'Close Game Modes');
+    closeBtn.textContent = '×';
+    header.appendChild(closeBtn);
+
+    const body = document.createElement('div');
+    body.className = 'ws9-shell-body ws10-editorial-body';
+
+    const lead = document.createElement('p');
+    lead.className = 'ws10-editorial-lead';
+    lead.textContent =
+      'Step onto any Studio 6A format or customize tonight’s broadcast desk.';
+    body.appendChild(lead);
+
+    const list = document.createElement('div');
+    list.className = 'ws10-editorial-list';
+
+    const modes: ReadonlyArray<{
+      readonly action: string;
+      readonly icon: HubUiSvgIconKind;
+      readonly title: string;
+      readonly sub: string;
+      readonly accent: string;
+      readonly onSelect: () => void;
+    }> = [
+      {
+        action: 'quick-show',
+        icon: 'MIC',
+        title: 'Quick Show',
+        sub: 'Instant exhibition match · Choose 16 classic formats & AI skill',
+        accent: 'teal',
+        onSelect: () => {
+          this.callbacks.onUiTapSfx?.();
+          this.openQuickPlayPicker();
+        },
+      },
+      {
+        action: 'play-blitz',
+        icon: 'BOLT',
+        title: '60s Blitz',
+        sub: 'Solo rapid-fire clock against Studio 6A',
+        accent: 'gold',
+        onSelect: () => {
+          this.callbacks.onBellSfx?.();
+          if (this.callbacks.onPlayBlitz60) {
+            this.callbacks.onPlayBlitz60(this.selectedBoothConfig);
+          } else {
+            this.openBlitzBoothSheet();
+          }
+        },
+      },
+      {
+        action: 'open-sweeps',
+        icon: 'CROWN',
+        title: 'Sweeps Week',
+        sub: activeNight
+          ? `Resume Night ${activeNight}/5 · High-Stakes Gauntlet`
+          : '5-Night escalating ratings gauntlet',
+        accent: 'cerise',
+        onSelect: () => {
+          this.callbacks.onUiTapSfx?.();
+          this.callbacks.onOpenSweepsWeek?.();
+        },
+      },
+      {
+        action: 'couch-party',
+        icon: 'COUCH_DUO',
+        title: '2P Couch',
+        sub: 'Pass-and-play living room showdown on one screen',
+        accent: 'tangerine',
+        onSelect: () => {
+          this.callbacks.onUiTapSfx?.();
+          this.hideAll();
+          this.callbacks.onStartCouchParty?.();
+        },
+      },
+      {
+        action: 'blitz-booth',
+        icon: 'BOOTH',
+        title: 'Broadcast Booth',
+        sub: 'Customize Blitz Vibe Pack & Red Veto Stamps',
+        accent: 'walnut',
+        onSelect: () => {
+          this.callbacks.onUiTapSfx?.();
+          this.openBlitzBoothSheet();
+        },
+      },
+      {
+        action: 'open-tv-guide',
+        icon: 'TV_GUIDE',
+        title: 'TV Guide',
+        sub: 'Jump directly to any unlocked Campaign Episode',
+        accent: 'cobalt',
+        onSelect: () => {
+          this.callbacks.onUiTapSfx?.();
+          if (this.callbacks.onOpenEpisodeJump) {
+            this.callbacks.onOpenEpisodeJump();
+          } else {
+            this.openTrophyAndMedalsShowcase('STUDIO');
+          }
+        },
+      },
+      {
+        action: 'open-daily-archive',
+        icon: 'DAILY_ARCHIVE',
+        title: 'Tape Archive',
+        sub: 'Browse & replay past Daily Broadcast telecasts',
+        accent: 'teal',
+        onSelect: () => {
+          this.callbacks.onUiTapSfx?.();
+          if (this.callbacks.onOpenDailyTapeVault) {
+            this.callbacks.onOpenDailyTapeVault();
+          } else {
+            this.callbacks.onPlayDailyBroadcast?.();
+          }
+        },
+      },
+    ];
+
+    for (const item of modes) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ws10-editorial-row';
+      btn.dataset.action = item.action;
+      btn.dataset.accent = item.accent;
+      btn.innerHTML = `
+        <span class="ws10-editorial-row-icon">${buildHubUiSvgIcon(item.icon)}</span>
+        <span class="ws10-editorial-row-copy">
+          <span class="ws10-editorial-row-title">${item.title}</span>
+          <span class="ws10-editorial-row-sub">${item.sub}</span>
+        </span>
+        <span class="ws10-editorial-row-arrow" aria-hidden="true">›</span>
+      `;
+      btn.addEventListener('click', () => {
+        this.dismissHubSubmodal();
+        item.onSelect();
+      });
+      list.appendChild(btn);
+    }
+
+    body.appendChild(list);
+    sheet.append(header, body);
+    backdrop.appendChild(sheet);
+
+    const onKeyDown = (ev: KeyboardEvent): void => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        this.callbacks.onUiTapSfx?.();
+        this.dismissHubSubmodal();
+      }
+    };
+    const cleanup = (): void => {
+      window.removeEventListener('keydown', onKeyDown);
+      backdrop.remove();
+    };
+    this.activeHubSubmodalCleanup = cleanup;
+    window.addEventListener('keydown', onKeyDown);
+
+    const openedAtMs = performance.now();
+    closeBtn.addEventListener('click', () => {
+      this.callbacks.onUiTapSfx?.();
+      this.dismissHubSubmodal();
+    });
+    backdrop.addEventListener('click', (ev) => {
+      if (performance.now() - openedAtMs < 280) return;
+      if (ev.target === backdrop) {
+        this.callbacks.onUiTapSfx?.();
+        this.dismissHubSubmodal();
+      }
+    });
+
+    this.host.appendChild(backdrop);
+  }
+
+  public openShowroomBackstageHubModal(
+    showroomCashArg?: number,
+    saveArg?: CampaignSaveStateV7,
+  ): void {
+    this.dismissHubSubmodal();
+    const save = saveArg ?? this.lastHubData.save;
+    const ledger = loadShowroomLedgerV9();
+    const showroomCash = Math.max(
+      0,
+      Math.floor(showroomCashArg ?? this.lastHubData.showroomCash ?? ledger.showroomCash),
+    );
+    const cleanCash = Math.max(0, Math.floor(save?.cleanPurseCash ?? 0));
+    const backstageCash = Math.max(0, Math.floor(save?.contrabandTrunkCash ?? 0));
+    const spokesPaid = Math.max(0, Math.min(12, Math.floor(save?.lienSegmentsPaid ?? 0)));
+    const earnedTrophies = save?.unlockedTrophyIds?.length ?? 0;
+    const totalTrophies = TROPHY_CATALOG_V7.length;
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'ws9-modal-backdrop ws10-hub-submodal';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Showroom and Backstage');
+
+    const sheet = document.createElement('div');
+    sheet.className = 'ws9-booth-sheet ws10-editorial-sheet';
+
+    const header = document.createElement('header');
+    header.className = 'ws9-shell-header';
+    header.innerHTML = `
+      <div>
+        <div class="ws9-shell-kicker">CONTESTANT PRIZES · BUYOUT WHEEL · AWARDS</div>
+        <h2 class="ws9-shell-title">SHOWROOM &amp; BACKSTAGE</h2>
+      </div>
+    `;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'ws9-close-x';
+    closeBtn.setAttribute('aria-label', 'Close Showroom and Backstage');
+    closeBtn.textContent = '×';
+    header.appendChild(closeBtn);
+
+    const body = document.createElement('div');
+    body.className = 'ws9-shell-body ws10-editorial-body';
+
+    // Clean inline currency summary strip (zero nested pill boxes!)
+    const summaryStrip = document.createElement('div');
+    summaryStrip.className = 'ws10-editorial-summary-line';
+    summaryStrip.innerHTML = `
+      <span class="ws9-showroom-cash-inline"><strong>$${showroomCash.toLocaleString()} Showroom Cash</strong></span>
+      <span class="ws10-summary-sep" aria-hidden="true">·</span>
+      <span>Clean: $${cleanCash.toLocaleString()}</span>
+      <span class="ws10-summary-sep" aria-hidden="true">·</span>
+      <span>Backstage: $${backstageCash.toLocaleString()}</span>
+      <span class="ws10-summary-sep" aria-hidden="true">·</span>
+      <span>Spokes: ${spokesPaid}/12</span>
+    `;
+    body.appendChild(summaryStrip);
+
+    const list = document.createElement('div');
+    list.className = 'ws10-editorial-list';
+
+    const destinations: ReadonlyArray<{
+      readonly action: string;
+      readonly icon: HubUiSvgIconKind;
+      readonly title: string;
+      readonly sub: string;
+      readonly accent: string;
+      readonly onSelect: () => void;
+    }> = [
+      {
+        action: 'open-showroom',
+        icon: 'SHOWROOM',
+        title: 'Prize Showroom',
+        sub: `$${showroomCash.toLocaleString()} Showroom Cash · Curtains, Plinko & Lounge Den`,
+        accent: 'gold',
+        onSelect: () => {
+          this.callbacks.onUiTapSfx?.();
+          if (this.callbacks.onOpenShowroom) {
+            this.callbacks.onOpenShowroom();
+          } else if (this.callbacks.onOpenTrophiesAndSound) {
+            this.callbacks.onOpenTrophiesAndSound();
+          } else {
+            this.openTrophyAndMedalsShowcase('TROPHIES');
+          }
+        },
+      },
+      {
+        action: 'open-prop-trunk',
+        icon: 'PROP_WHEEL',
+        title: 'Prop Trunk & $222K Wheel',
+        sub: `Clean $${cleanCash.toLocaleString()} · Backstage $${backstageCash.toLocaleString()} · Spokes ${spokesPaid}/12`,
+        accent: 'teal',
+        onSelect: () => {
+          this.callbacks.onUiTapSfx?.();
+          if (this.callbacks.onOpenPropShop) {
+            this.callbacks.onOpenPropShop();
+          } else {
+            this.openTrophyAndMedalsShowcase('MEDALS');
+          }
+        },
+      },
+      {
+        action: 'open-trophy-vault',
+        icon: 'CROWN',
+        title: '3D Trophy Vault',
+        sub: `${earnedTrophies}/${totalTrophies} Broadcast Awards Earned · Inspect Pedestals`,
+        accent: 'cerise',
+        onSelect: () => {
+          this.callbacks.onUiTapSfx?.();
+          if (this.callbacks.onOpenTrophyVault) {
+            this.callbacks.onOpenTrophyVault();
+          } else {
+            this.openTrophyAndMedalsShowcase('TROPHIES');
+          }
+        },
+      },
+    ];
+
+    for (const item of destinations) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ws10-editorial-row';
+      btn.dataset.action = item.action;
+      btn.dataset.accent = item.accent;
+      btn.innerHTML = `
+        <span class="ws10-editorial-row-icon">${buildHubUiSvgIcon(item.icon)}</span>
+        <span class="ws10-editorial-row-copy">
+          <span class="ws10-editorial-row-title">${item.title}</span>
+          <span class="ws10-editorial-row-sub">${item.sub}</span>
+        </span>
+        <span class="ws10-editorial-row-arrow" aria-hidden="true">›</span>
+      `;
+      btn.addEventListener('click', () => {
+        this.dismissHubSubmodal();
+        item.onSelect();
+      });
+      list.appendChild(btn);
+    }
+
+    body.appendChild(list);
+    sheet.append(header, body);
+    backdrop.appendChild(sheet);
+
+    const onKeyDown = (ev: KeyboardEvent): void => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        this.callbacks.onUiTapSfx?.();
+        this.dismissHubSubmodal();
+      }
+    };
+    const cleanup = (): void => {
+      window.removeEventListener('keydown', onKeyDown);
+      backdrop.remove();
+    };
+    this.activeHubSubmodalCleanup = cleanup;
+    window.addEventListener('keydown', onKeyDown);
+
+    const openedAtMs = performance.now();
+    closeBtn.addEventListener('click', () => {
+      this.callbacks.onUiTapSfx?.();
+      this.dismissHubSubmodal();
+    });
+    backdrop.addEventListener('click', (ev) => {
+      if (performance.now() - openedAtMs < 280) return;
+      if (ev.target === backdrop) {
+        this.callbacks.onUiTapSfx?.();
+        this.dismissHubSubmodal();
+      }
+    });
+
+    this.host.appendChild(backdrop);
   }
 
   private openBlitzBoothSheet(): void {
@@ -3412,21 +3366,67 @@ export class TitleAndOnboardingControllerV7 {
 
   public playStoryAndRulesColdOpen(options: StoryColdOpenOptionsV7 = {}): Promise<void> {
     this.resolvePendingColdOpen();
+    const initialBeat: 0 | 1 | 2 =
+      options.startBeat === 2 ? 2 : options.startBeat === 1 ? 1 : 0;
+    const initialSceneSrc =
+      initialBeat === 2
+        ? './assets/v10/story_scene_3_showdown.webp'
+        : initialBeat === 1
+          ? './assets/v10/story_scene_2_controlbooth.webp'
+          : './assets/v10/story_scene_1_greenroom.webp';
+
+    const warmInitialPlate = (): Promise<boolean> => {
+      if (typeof Image === 'undefined') return Promise.resolve(true);
+      return new Promise<boolean>((done) => {
+        let settled = false;
+        const finish = (ok: boolean): void => {
+          if (settled) return;
+          settled = true;
+          done(ok);
+        };
+        const pre = new Image();
+        pre.decoding = 'sync';
+        const cap = window.setTimeout(() => finish(true), 750);
+        pre.onload = () => {
+          window.clearTimeout(cap);
+          finish(true);
+        };
+        pre.onerror = () => {
+          window.clearTimeout(cap);
+          finish(false);
+        };
+        pre.src = initialSceneSrc;
+        if (pre.complete && pre.naturalWidth > 0) {
+          window.clearTimeout(cap);
+          finish(true);
+        }
+      });
+    };
+
     return new Promise<void>((resolve) => {
-      this.activeColdOpenResolve = resolve;
-      this.renderCueCardSequence({
-        mode: 'COLD_OPEN',
-        initialBeat: options.startBeat ?? 0,
-        episodeBlueprint: options.episodeBlueprint ?? this.lastHubData.episodeBlueprint,
-        rivalName: options.rivalName,
-        boardModeSummary: options.boardModeSummary,
-        onBeatChanged: options.onBeatChanged,
-        onFinish: () => {
-          this.markColdOpenCompleted();
-          this.activeColdOpenResolve = null;
-          this.hideAll();
-          resolve();
-        },
+      let cancelled = false;
+      this.activeColdOpenResolve = () => {
+        cancelled = true;
+        resolve();
+      };
+      void warmInitialPlate().then((plateOk) => {
+        if (cancelled) return;
+        this.activeColdOpenResolve = resolve;
+        this.renderCueCardSequence({
+          mode: 'COLD_OPEN',
+          initialBeat,
+          initialPlateFailed: !plateOk,
+          episodeBlueprint: options.episodeBlueprint ?? this.lastHubData.episodeBlueprint,
+          rivalName: options.rivalName,
+          boardModeSummary: options.boardModeSummary,
+          onBeatChanged: options.onBeatChanged,
+          onFinish: () => {
+            this.markColdOpenCompleted();
+            this.activeColdOpenResolve = null;
+            this.hideAll();
+            resolve();
+          },
+        });
       });
     });
   }
@@ -3452,22 +3452,96 @@ export class TitleAndOnboardingControllerV7 {
   private renderCueCardSequence(cfg: {
     readonly mode: 'COLD_OPEN' | 'HOW_TO_PLAY';
     readonly initialBeat: 0 | 1 | 2;
+    readonly initialPlateFailed?: boolean;
     readonly episodeBlueprint?: EpisodeBlueprintV7;
     readonly rivalName?: string;
     readonly boardModeSummary?: { readonly modeTitle: string; readonly ruleSummary: string };
     readonly onBeatChanged?: (beatIndex: 0 | 1 | 2) => void;
     readonly onFinish: () => void;
   }): void {
-    let currentBeat: 0 | 1 | 2 = cfg.initialBeat;
     const isColdOpen = cfg.mode === 'COLD_OPEN';
+    const maxBeat = 2 as const;
+    let currentBeat: 0 | 1 | 2 =
+      cfg.initialBeat === 2 ? 2 : cfg.initialBeat === 1 ? 1 : 0;
 
     const rivalProfile = cfg.episodeBlueprint
       ? (CAST_PROFILES_V7[cfg.episodeBlueprint.rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO)
       : CAST_PROFILES_V7.CARMEN_DELGADO;
-    const tonightRival = cfg.rivalName ?? rivalProfile?.name ?? 'Dotty Vance';
+    const tonightRival = cfg.rivalName ?? rivalProfile?.name ?? 'Carmen Delgado';
+
+    // Quietly preload Beats 2 & 3 scenic plates while Beat 1 is displayed
+    if (typeof Image !== 'undefined') {
+      const preloadPaths = [
+        './assets/v10/story_scene_1_greenroom.webp',
+        './assets/v10/story_scene_2_controlbooth.webp',
+        './assets/v10/story_scene_3_showdown.webp',
+      ];
+      for (const src of preloadPaths) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = src;
+      }
+    }
+
+    interface StoryboardBeatSpec {
+      readonly sceneSrc: string;
+      readonly sceneAlt: string;
+      readonly castId: CastIdV7;
+      readonly emotion: PortraitEmotionV7;
+      readonly roleLabel: string;
+      readonly quote: string;
+      readonly ruleBadge: string;
+      readonly ruleText: string;
+      readonly ruleTone: 'peacock' | 'gold' | 'cobalt';
+      readonly ruleIconHtml: string;
+    }
+
+    const beats: readonly [StoryboardBeatSpec, StoryboardBeatSpec, StoryboardBeatSpec] = [
+      {
+        sceneSrc: './assets/v10/story_scene_1_greenroom.webp',
+        sceneAlt: '1966 Studio 6A Backstage Green Room with vanity bulbs and silver microphone',
+        castId: 'ROZ_KORMAN',
+        emotion: 'TELL',
+        roleLabel: 'BACKSTAGE FIXER',
+        quote:
+          'New York, 1966. Fifty million Americans are watching—and you’re the unvetted challenger stepping onto Studio 6A.',
+        ruleBadge: 'RULE 1 · TOTE BOARD',
+        ruleText: 'Tap any lit dollar tile on the Tote Board—higher rows pay bigger cash.',
+        ruleTone: 'peacock',
+        ruleIconHtml: buildShowcaseGlyphSvg('TV'),
+      },
+      {
+        sceneSrc: './assets/v10/story_scene_2_controlbooth.webp',
+        sceneAlt: 'Glass-walled Control Booth A overlooking Studio 6A with VU meters and wax-sealed envelope',
+        castId: 'VERA_KARP',
+        emotion: 'TELL',
+        roleLabel: 'STANDARDS CHIEF',
+        quote:
+          'Careful under the lights. Someone in Control Booth A is rigging the boards—and watching your every move.',
+        ruleBadge: 'RULE 2 · TV TWISTS',
+        ruleText: 'Watch for Secret 2× Doubles, Locked Vaults, Rival Dares & Mystery Curtains.',
+        ruleTone: 'gold',
+        ruleIconHtml: buildColdOpenTwistBadgeSvg('secret'),
+      },
+      {
+        sceneSrc: './assets/v10/story_scene_3_showdown.webp',
+        sceneAlt: `Studio 6A Showdown stage facing ${tonightRival} under golden starburst lights`,
+        castId: 'GRANT_BELLAMY',
+        emotion: 'POISED',
+        roleLabel: `MC · VS ${tonightRival.toUpperCase()}`,
+        quote:
+          'Ten turns. Thirty seconds on the studio clock. Outscore the Champion to stay on the air!',
+        ruleBadge: 'RULE 3 · HOW TO WIN',
+        ruleText: cfg.boardModeSummary
+          ? `${cfg.boardModeSummary.modeTitle}: Finish Turn 10 ahead of the Champion to win!`
+          : 'Mostly classic 4-choice trivia + bonus TV showcases. Finish Turn 10 ahead to win!',
+        ruleTone: 'cobalt',
+        ruleIconHtml: buildShowcaseGlyphSvg('TROPHY'),
+      },
+    ];
 
     const stage = document.createElement('section');
-    stage.className = 'ws66-theater-stage';
+    stage.className = 'ws66-theater-stage ws10-telecast-stage';
     stage.setAttribute('role', 'dialog');
     stage.setAttribute('aria-modal', 'true');
     stage.setAttribute(
@@ -3475,270 +3549,216 @@ export class TitleAndOnboardingControllerV7 {
       isColdOpen ? '1966 Broadcast Story Cold Open and Rules' : 'How to Play Studio Guide',
     );
 
-    const shell = document.createElement('div');
-    shell.className = 'ws66-cue-shell';
+    const modal = document.createElement('div');
+    modal.className = 'ws10-telecast-modal';
 
-    // Top Monitor Strip: 3 Interactive Cue Lamps + Skip / Close
-    const topbar = document.createElement('div');
-    topbar.className = 'ws66-cue-topbar';
+    // 1. Clean Header Strip (36px-40px — zero colliding top oval pills!)
+    const header = document.createElement('header');
+    header.className = 'ws10-telecast-header';
 
-    const lampsWrap = document.createElement('div');
-    lampsWrap.className = 'ws66-beat-lamps';
-    lampsWrap.setAttribute('role', 'tablist');
+    const onAirTag = document.createElement('div');
+    onAirTag.className = 'ws10-telecast-onair';
+    onAirTag.innerHTML = `
+      <span class="ws10-telecast-tally" aria-hidden="true"></span>
+      <span>${isColdOpen ? 'ON THE AIR · LIVE COLD OPEN' : 'STUDIO 6A · HOW TO PLAY'}</span>
+    `;
 
-    const beatTitles: readonly [string, string, string] = [
-      '1·STORY',
-      '2·BOARD',
-      '3·RULES',
-    ];
-    const lampButtons: HTMLButtonElement[] = [];
+    let settled = false;
+    const installColdOpenReleaseShield = (): void => {
+      if (typeof window === 'undefined') return;
+      const closedAt = performance.now();
+      const swallowBleed = (ev: Event): void => {
+        if (performance.now() - closedAt > 200) return;
+        const target = ev.target as HTMLElement | null;
+        if (target?.closest('[role="dialog"], .ws8-coach-backdrop, .ws7-mahogany-panel')) {
+          return;
+        }
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (typeof (ev as Event & { stopImmediatePropagation?: () => void }).stopImmediatePropagation === 'function') {
+          (ev as Event & { stopImmediatePropagation: () => void }).stopImmediatePropagation();
+        }
+      };
+      const eventTypes: readonly string[] = ['pointerup', 'click', 'touchend'];
+      for (const evt of eventTypes) {
+        window.addEventListener(evt, swallowBleed, { capture: true });
+      }
+      window.setTimeout(() => {
+        for (const evt of eventTypes) {
+          window.removeEventListener(evt, swallowBleed, { capture: true });
+        }
+      }, 220);
+    };
 
-    const cardHost = document.createElement('div');
+    const finishWithAntiBleed = (ev?: Event): void => {
+      if (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (typeof (ev as Event & { stopImmediatePropagation?: () => void }).stopImmediatePropagation === 'function') {
+          (ev as Event & { stopImmediatePropagation: () => void }).stopImmediatePropagation();
+        }
+      }
+      if (settled) return;
+      settled = true;
+      this.detachKeyHandler();
+      installColdOpenReleaseShield();
+      cfg.onFinish();
+    };
+
+    const skipBtn = document.createElement('button');
+    skipBtn.type = 'button';
+    skipBtn.className = 'ws66-skip-btn ws10-telecast-skip';
+    skipBtn.dataset.action = 'skip-cold-open';
+    skipBtn.innerHTML = isColdOpen ? 'SKIP ▸' : 'CLOSE ✕';
+    skipBtn.addEventListener('click', (ev) => {
+      this.callbacks.onUiTapSfx?.();
+      finishWithAntiBleed(ev);
+    });
+
+    header.append(onAirTag, skipBtn);
+
+    // 2. Framed 16:9 Scenic Viewport + Voiced Cast Portrait + Rule Chip Host
+    const bodyHost = document.createElement('div');
+    bodyHost.className = 'ws10-telecast-body';
+
+    // 3. Bottom Footer (54px: 3-bulb progress dots on left + bold Tangerine CTA on right)
+    const footer = document.createElement('footer');
+    footer.className = 'ws10-telecast-footer';
+
+    const dotsWrap = document.createElement('div');
+    dotsWrap.className = 'ws10-bulb-dots';
+    dotsWrap.setAttribute('role', 'tablist');
+    dotsWrap.setAttribute('aria-label', 'Cold Open Scene Progress');
+
+    const dotButtons: HTMLButtonElement[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      const dotBtn = document.createElement('button');
+      dotBtn.type = 'button';
+      dotBtn.className = 'ws10-bulb-dot-btn';
+      dotBtn.setAttribute('role', 'tab');
+      dotBtn.setAttribute('aria-label', `Scene ${i + 1} of 3`);
+      dotBtn.innerHTML = '<span class="ws10-bulb-pip" aria-hidden="true"></span>';
+      dotBtn.addEventListener('click', () => {
+        this.callbacks.onUiTapSfx?.();
+        renderBeat(i as 0 | 1 | 2);
+      });
+      dotButtons.push(dotBtn);
+      dotsWrap.appendChild(dotBtn);
+    }
+
+    const ctaWrap = document.createElement('div');
+    ctaWrap.className = 'ws10-telecast-cta-wrap';
+    footer.append(dotsWrap, ctaWrap);
 
     const renderBeat = (beat: 0 | 1 | 2): void => {
       currentBeat = beat;
       cfg.onBeatChanged?.(beat);
-      lampButtons.forEach((btn, idx) => {
+      dotButtons.forEach((btn, idx) => {
         btn.dataset.active = String(idx === beat);
         btn.setAttribute('aria-selected', String(idx === beat));
       });
 
-      const card = document.createElement('article');
-      card.className = 'ws66-cue-card';
+      const spec = beats[beat];
+      const castProfile = CAST_PROFILES_V7[spec.castId] ?? CAST_PROFILES_V7.GRANT_BELLAMY;
+      const portraitSprite =
+        PORTRAIT_SPRITE_POSITIONS_V7[spec.emotion] ?? PORTRAIT_SPRITE_POSITIONS_V7.POISED;
 
-      if (beat === 0) {
-        card.innerHTML = `
-          <div class="ws66-cue-band" data-theme="story">
-            <div class="ws66-cue-band-copy">
-              <span class="ws66-cue-kicker">${isColdOpen ? 'LIVE COLD OPEN · 1 OF 3' : 'STUDIO GUIDE · 1 OF 3'}</span>
-              <h2 class="ws66-cue-title">FIFTY MILLION WATCHING</h2>
+      const omitBrokenInitialImg = Boolean(cfg.initialPlateFailed && beat === cfg.initialBeat);
+      bodyHost.innerHTML = `
+        <div class="ws10-telecast-viewport">
+          ${
+            omitBrokenInitialImg
+              ? ''
+              : `<img
+            class="ws10-telecast-img"
+            src="${spec.sceneSrc}"
+            alt="${spec.sceneAlt}"
+            loading="eager"
+            decoding="sync"
+          />`
+          }
+          <span class="ws10-scene-counter" aria-hidden="true">SCENE ${beat + 1} / 3</span>
+        </div>
+        <div class="ws10-telecast-deck">
+          <div class="ws10-cast-quote-row">
+            <div
+              class="ws10-cast-portrait"
+              aria-hidden="true"
+              style="background-image:url('${castProfile.portraitAsset}');background-size:200% 200%;background-position:${portraitSprite.bgPosition};"
+            ></div>
+            <div class="ws10-cast-speech">
+              <div class="ws10-cast-meta">
+                <span class="ws10-cast-name">${castProfile.name.toUpperCase()}</span>
+                <span class="ws10-cast-role">${spec.roleLabel}</span>
+              </div>
+              <p class="ws10-cast-quote">“${spec.quote}”</p>
             </div>
-            <div class="ws66-cue-art">${buildColdOpenBeatArtSvg(0)}</div>
           </div>
-          <div class="ws66-cue-body">
-            <p class="ws66-cue-lead">
-              ${formatOrphanProof(
-                'Live from Studio 6A in New York City, fifty million viewers are tuned in coast-to-coast in Living Color. You are the unvetted challenger facing IBC’s undefeated Champions for the $222,000 Grand Purse—while rumors swirl that Control Booth A is secretly rigging the boards.',
-              )}
-            </p>
-            <div class="ws66-announcer-line">
-              <span class="ws66-announcer-speaker">${buildShowcaseGlyphSvg('MIC')}<span>STUDIO ANNOUNCER · TONIGHT’S MATCHUP</span></span>
-              ${formatOrphanProof(
-                `Step under the lights against ${tonightRival}. Win episodes to bank your purse and uncover who is pulling the strings upstairs.`,
-              )}
+          <div class="ws10-rule-chip" data-tone="${spec.ruleTone}">
+            <span class="ws10-rule-chip-icon" aria-hidden="true">${spec.ruleIconHtml}</span>
+            <div class="ws10-rule-chip-copy">
+              <span class="ws10-rule-chip-badge">${spec.ruleBadge}</span>
+              <span class="ws10-rule-chip-text">${spec.ruleText}</span>
             </div>
           </div>
-        `;
-      } else if (beat === 1) {
-        card.innerHTML = `
-          <div class="ws66-cue-band" data-theme="board">
-            <div class="ws66-cue-band-copy">
-              <span class="ws66-cue-kicker">${isColdOpen ? 'THE GAME BOARD · 2 OF 3' : 'STUDIO GUIDE · 2 OF 3'}</span>
-              <h2 class="ws66-cue-title">GIANT TOTE BOARD &amp; TV TWISTS</h2>
-            </div>
-            <div class="ws66-cue-art">${buildColdOpenBeatArtSvg(1)}</div>
-          </div>
-          <div class="ws66-cue-body">
-            <p class="ws66-cue-lead">
-              ${formatOrphanProof(
-                'Tap any bright dollar tile ($150 to $500) on the illuminated board. Watch for four classic 1966 TV twists built right into the rack:',
-              )}
-            </p>
-            <div class="ws66-twist-list">
-              <div class="ws66-twist-row">
-                <span class="ws66-twist-badge" data-kind="vault" aria-hidden="true">${buildColdOpenTwistBadgeSvg('vault')}</span>
-                <div class="ws66-twist-text">
-                  <span class="ws66-twist-name">Locked Vault ($500)</span>
-                  <span class="ws66-twist-desc">Win any adjacent tile or hit a 2-streak to crack the gold jackpot open.</span>
-                </div>
-              </div>
-              <div class="ws66-twist-row">
-                <span class="ws66-twist-badge" data-kind="secret" aria-hidden="true">${buildColdOpenTwistBadgeSvg('secret')}</span>
-                <div class="ws66-twist-text">
-                  <span class="ws66-twist-name">Secret Square (2×)</span>
-                  <span class="ws66-twist-desc">Hidden Daily Double chime! Play immediately for double dollars.</span>
-                </div>
-              </div>
-              <div class="ws66-twist-row">
-                <span class="ws66-twist-badge" data-kind="opponent" aria-hidden="true">${buildColdOpenTwistBadgeSvg('opponent')}</span>
-                <div class="ws66-twist-text">
-                  <span class="ws66-twist-name">Opponent’s Choice</span>
-                  <span class="ws66-twist-desc">Force a tough category on your Rival—or beat their pick for a bonus.</span>
-                </div>
-              </div>
-              <div class="ws66-twist-row">
-                <span class="ws66-twist-badge" data-kind="mystery" aria-hidden="true">${buildColdOpenTwistBadgeSvg('mystery')}</span>
-                <div class="ws66-twist-text">
-                  <span class="ws66-twist-name">Mystery Curtain</span>
-                  <span class="ws66-twist-desc">Door #1, #2, or #3! Reveal instant cash, a rival steal, or a wild bonus.</span>
-                </div>
-              </div>
-            </div>
-            ${
-              cfg.boardModeSummary
-                ? `<div class="ws66-announcer-line"><span class="ws66-announcer-speaker">${buildShowcaseGlyphSvg('TV')}<span>ACTIVE STAGE FORMAT · ${cfg.boardModeSummary.modeTitle.toUpperCase()}</span></span>${formatOrphanProof(cfg.boardModeSummary.ruleSummary)}</div>`
-                : ''
-            }
-          </div>
-        `;
-      } else {
-        card.innerHTML = `
-          <div class="ws66-cue-band" data-theme="win">
-            <div class="ws66-cue-band-copy">
-              <span class="ws66-cue-kicker">${isColdOpen ? 'HOW TO WIN · 3 OF 3' : 'STUDIO GUIDE · 3 OF 3'}</span>
-              <h2 class="ws66-cue-title">OUTBANK THE CHAMPION</h2>
-            </div>
-            <div class="ws66-cue-art">${buildColdOpenBeatArtSvg(2)}</div>
-          </div>
-          <div class="ws66-cue-body">
-            <div class="ws66-rules-trio">
-              <div class="ws66-rule-pillar" data-tone="peacock">
-                <div class="ws66-rule-head-row">
-                  <span class="ws66-rule-num">10 TURNS</span>
-                  <span class="ws66-rule-heading">HEAD-TO-HEAD</span>
-                </div>
-                <span class="ws66-rule-detail">Trade picks with the Champion across one brisk broadcast.</span>
-              </div>
-              <div class="ws66-rule-pillar" data-tone="cobalt">
-                <div class="ws66-rule-head-row">
-                  <span class="ws66-rule-num">30 SEC</span>
-                  <span class="ws66-rule-heading">STUDIO CLOCK</span>
-                </div>
-                <span class="ws66-rule-detail">Generous thinking time—calm groove until the final 5 seconds.</span>
-              </div>
-              <div class="ws66-rule-pillar" data-tone="cerise">
-                <div class="ws66-rule-head-row">
-                  <span class="ws66-rule-num">75 / 25</span>
-                  <span class="ws66-rule-heading">TRIVIA MIX</span>
-                </div>
-                <span class="ws66-rule-detail">75% classic 4-option trivia plus 25% special TV bonus rounds.</span>
-              </div>
-            </div>
-            <p class="ws66-cue-lead">
-              ${formatOrphanProof(
-                'Hold more cash than the Champion after Turn 10 to win the episode, pocket your purse, and advance the backstage story!',
-              )}
-            </p>
-          </div>
-        `;
-      }
+        </div>
+      `;
 
-      // Action Strip inside the Cue Card Body
-      const bodyEl = card.querySelector('.ws66-cue-body');
-      const actions = document.createElement('div');
-      actions.className = 'ws66-cue-actions';
-
+      ctaWrap.innerHTML = '';
       if (beat > 0) {
         const backBtn = document.createElement('button');
         backBtn.type = 'button';
-        backBtn.className = 'ws66-back-btn';
+        backBtn.className = 'ws10-telecast-back-btn';
         backBtn.textContent = '◂ BACK';
         backBtn.addEventListener('click', () => {
           this.callbacks.onUiTapSfx?.();
           renderBeat((beat - 1) as 0 | 1 | 2);
         });
-        actions.appendChild(backBtn);
-      } else if (!isColdOpen && this.callbacks.onOpenAudioSettings) {
-        const soundBtn = document.createElement('button');
-        soundBtn.type = 'button';
-        soundBtn.className = 'ws66-back-btn ws66-sound-jump-btn';
-        soundBtn.innerHTML = `${buildShowcaseGlyphSvg('AUDIO')}<span>SOUND</span>`;
-        soundBtn.addEventListener('click', () => {
-          this.callbacks.onUiTapSfx?.();
-          this.hideAll();
-          this.callbacks.onOpenAudioSettings?.();
-        });
-        actions.appendChild(soundBtn);
+        ctaWrap.appendChild(backBtn);
       }
 
       const nextBtn = document.createElement('button');
       nextBtn.type = 'button';
-      if (beat < 2) {
-        nextBtn.className = 'ws66-push-btn ws66-push-hero';
-        const nextLabel = beat === 0 ? 'NEXT: THE BOARD & TWISTS' : 'NEXT: RULES';
-        nextBtn.innerHTML = `
-          <span class="ws66-push-copy">
-            <span class="ws66-push-lead-row">
-              <span class="ws66-pilot-bulb" aria-hidden="true"></span>
-              <span class="ws66-push-label">${nextLabel}</span>
-            </span>
-          </span>
-          <span class="ws66-push-arrow" aria-hidden="true">▸</span>
-        `;
+      if (beat < maxBeat) {
+        nextBtn.className = 'ws10-telecast-next-btn';
+        nextBtn.innerHTML = '<span>NEXT SCENE</span><span aria-hidden="true">▸</span>';
         nextBtn.addEventListener('click', () => {
           this.callbacks.onUiTapSfx?.();
           renderBeat((beat + 1) as 0 | 1 | 2);
         });
       } else {
-        nextBtn.className = 'ws66-push-btn ws66-push-gold';
-        const doneLabel = isColdOpen ? 'STEP ONTO STAGE 6A ▸' : 'GOT IT — BACK TO STUDIO';
-        nextBtn.innerHTML = `
-          <span class="ws66-push-lead-row">
-            <span class="ws66-pilot-bulb" aria-hidden="true"></span>
-            <span class="ws66-push-label">${doneLabel}</span>
-          </span>
-        `;
-        nextBtn.addEventListener('click', () => {
+        nextBtn.className = 'ws10-telecast-next-btn ws10-telecast-go-btn';
+        nextBtn.innerHTML = `<span>${isColdOpen ? 'STEP ONTO STAGE 6A' : 'GOT IT — BACK TO STUDIO'}</span><span aria-hidden="true">▸</span>`;
+        nextBtn.addEventListener('click', (ev) => {
           this.callbacks.onBellSfx?.();
-          cfg.onFinish();
+          finishWithAntiBleed(ev);
         });
       }
-
-      actions.appendChild(nextBtn);
-      bodyEl?.appendChild(actions);
-
-      cardHost.innerHTML = '';
-      cardHost.appendChild(card);
+      ctaWrap.appendChild(nextBtn);
     };
 
-    beatTitles.forEach((label, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'ws66-beat-lamp-btn';
-      btn.setAttribute('role', 'tab');
-      btn.innerHTML = `<span class="ws66-pilot-bulb" aria-hidden="true"></span><span>${label}</span>`;
-      btn.addEventListener('click', () => {
-        this.callbacks.onUiTapSfx?.();
-        renderBeat(idx as 0 | 1 | 2);
-      });
-      lampButtons.push(btn);
-      lampsWrap.appendChild(btn);
-    });
-
-    const skipBtn = document.createElement('button');
-    skipBtn.type = 'button';
-    skipBtn.className = 'ws66-skip-btn';
-    skipBtn.dataset.action = 'skip-cold-open';
-    skipBtn.innerHTML = isColdOpen
-      ? `SKIP<span class="ws66-skip-long"> TO STAGE</span> ▸`
-      : 'CLOSE ✕';
-    skipBtn.addEventListener('click', () => {
-      this.callbacks.onUiTapSfx?.();
-      cfg.onFinish();
-    });
-
-    topbar.append(lampsWrap, skipBtn);
-    shell.append(topbar, cardHost);
-    stage.appendChild(shell);
+    modal.append(header, bodyHost, footer);
+    stage.appendChild(modal);
 
     this.mountView(isColdOpen ? 'COLD_OPEN' : 'HOW_TO_PLAY', stage);
     renderBeat(currentBeat);
 
     this.attachKeyHandler((ev) => {
       if (ev.key === 'Escape') {
+        finishWithAntiBleed(ev);
+      } else if (ev.key === 'ArrowRight' || ev.key === 'Enter' || ev.key === ' ') {
         ev.preventDefault();
-        cfg.onFinish();
-      } else if (ev.key === 'ArrowRight' || ev.key === 'Enter') {
-        ev.preventDefault();
-        if (currentBeat < 2) {
+        if (currentBeat < maxBeat) {
+          ev.stopPropagation();
           this.callbacks.onUiTapSfx?.();
           renderBeat((currentBeat + 1) as 0 | 1 | 2);
         } else {
           this.callbacks.onBellSfx?.();
-          cfg.onFinish();
+          finishWithAntiBleed(ev);
         }
       } else if (ev.key === 'ArrowLeft' && currentBeat > 0) {
         ev.preventDefault();
+        ev.stopPropagation();
         this.callbacks.onUiTapSfx?.();
         renderBeat((currentBeat - 1) as 0 | 1 | 2);
       }
@@ -3916,7 +3936,7 @@ export class TitleAndOnboardingControllerV7 {
 
       const studioBtn = document.createElement('button');
       studioBtn.type = 'button';
-      studioBtn.className = 'ws66-back-btn ws66-save-exit-btn';
+      studioBtn.className = 'ws66-back-btn ws66-save-exit-btn ws7-ceremony-save-exit-btn';
       studioBtn.dataset.action = 'back-to-studio';
       studioBtn.innerHTML = `${buildShowcaseGlyphSvg('SAVE')}<span>SAVE &amp; EXIT</span>`;
       studioBtn.addEventListener('click', () => finishDaily('BACK_TO_STUDIO'));
@@ -4028,17 +4048,29 @@ export class TitleAndOnboardingControllerV7 {
     }
   }
 
-  public showToast(message: string, durationMs = 2600): void {
-    if (this.toastTimerId !== null) {
-      window.clearTimeout(this.toastTimerId);
-      this.toastTimerId = null;
+  public showToast(message: string, durationMs = 3800): void {
+    const cleanMsg = message.trim();
+    if (!cleanMsg) return;
+    const dwellMs = Math.max(3800, Math.round(durationMs));
+    this.toastQueue.push({ message: cleanMsg, durationMs: dwellMs });
+    if (this.toastTimerId === null) {
+      this.pumpToastQueue();
     }
-    this.toastEl.textContent = message;
-    this.toastEl.classList.remove('ws66-hidden');
-    this.toastTimerId = window.setTimeout(() => {
+  }
+
+  private pumpToastQueue(): void {
+    if (this.toastQueue.length === 0) {
       this.toastEl.classList.add('ws66-hidden');
       this.toastTimerId = null;
-    }, Math.max(1000, durationMs));
+      return;
+    }
+    const next = this.toastQueue.shift()!;
+    this.toastEl.textContent = next.message;
+    this.toastEl.classList.remove('ws66-hidden');
+    this.toastTimerId = window.setTimeout(() => {
+      this.toastTimerId = null;
+      this.pumpToastQueue();
+    }, next.durationMs);
   }
 
   // --------------------------------------------------------------------------

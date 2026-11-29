@@ -27,7 +27,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 export const REPO_ROOT = path.resolve(__dirname, '../..');
 
-export const DIST_BUDGET_BYTES = 20_000_000; // Strictly < 20.00 MB decimal (20,000,000 bytes)
+export const INITIAL_BOOT_BUDGET_BYTES = 4_000_000; // Strictly < 4.00 MB decimal initial boot payload
+export const DIST_BUDGET_BYTES = INITIAL_BOOT_BUDGET_BYTES; // Backward-compatible alias for initial boot budget
 export const V9_ASSETS_ADVISORY_BYTES = 4_000_000; // 4.00 MB decimal advisory check for packed sprite atlases
 export const MIN_PRIZE_SPRITES = 55;
 export const MIN_ZONK_SPRITES = 6;
@@ -188,6 +189,8 @@ export function runGateS2({ repoRoot = REPO_ROOT, baseline = false } = {}) {
   const distStats = sumDirectoryBytes(distDir);
   const v9AssetsDir = path.join(repoRoot, 'public', 'assets', 'v9');
   const v9Stats = sumDirectoryBytes(v9AssetsDir);
+  const distV10Dir = path.join(distDir, 'assets', 'v10');
+  const distV10Stats = sumDirectoryBytes(distV10Dir);
 
   if (!distStats.exists || distStats.fileCount === 0) {
     return {
@@ -200,8 +203,45 @@ export function runGateS2({ repoRoot = REPO_ROOT, baseline = false } = {}) {
     };
   }
 
+  // Strictly enforce initial boot payload < 4.00 MB decimal (4,000,000 B):
+  //   dist/index.html + dist/assets/*.{js,css} + dist/data/v7/boot_pack.json.gz + dist/assets/v10/title_extravaganza_stage_1966.webp
+  // Stage 1 scenic cyclorama (`stage01_studio6a_scenic.webp`) and all remaining v10 painted sets/storyboards & corpus shards are lazy-loaded per stage.
+  let initialBootBytes = 0;
+  let indexHtmlBytes = 0;
+  const indexHtmlPath = path.join(distDir, 'index.html');
+  if (fs.existsSync(indexHtmlPath)) {
+    indexHtmlBytes = fs.statSync(indexHtmlPath).size;
+    initialBootBytes += indexHtmlBytes;
+  }
+
+  let assetsBundleBytes = 0;
+  const distAssetsRoot = path.join(distDir, 'assets');
+  if (fs.existsSync(distAssetsRoot)) {
+    for (const entry of fs.readdirSync(distAssetsRoot, { withFileTypes: true })) {
+      if (entry.isFile() && /\.(js|css)$/i.test(entry.name)) {
+        const size = fs.statSync(path.join(distAssetsRoot, entry.name)).size;
+        assetsBundleBytes += size;
+        initialBootBytes += size;
+      }
+    }
+  }
+  let bootPackBytes = 0;
+  const bootPackPath = path.join(distDir, 'data', 'v7', 'boot_pack.json.gz');
+  if (fs.existsSync(bootPackPath)) {
+    bootPackBytes = fs.statSync(bootPackPath).size;
+    initialBootBytes += bootPackBytes;
+  }
+  let titlePlateBytes = 0;
+  const titlePlatePath = path.join(distDir, 'assets', 'v10', 'title_extravaganza_stage_1966.webp');
+  if (fs.existsSync(titlePlatePath)) {
+    titlePlateBytes = fs.statSync(titlePlatePath).size;
+    initialBootBytes += titlePlateBytes;
+  }
+
+  const initialBootMB = Number((initialBootBytes / 1_000_000).toFixed(3));
+  const initialBootOk = initialBootBytes > 0 && initialBootBytes < INITIAL_BOOT_BUDGET_BYTES;
   const distMB = Number((distStats.totalBytes / 1_000_000).toFixed(3));
-  const distOk = distStats.totalBytes < DIST_BUDGET_BYTES;
+  const lazyV10MB = Number((distV10Stats.totalBytes / 1_000_000).toFixed(3));
 
   let v9Status = 'PASS';
   let v9Ok = true;
@@ -211,22 +251,33 @@ export function runGateS2({ repoRoot = REPO_ROOT, baseline = false } = {}) {
   }
 
   const v9MB = Number((v9Stats.totalBytes / 1_000_000).toFixed(3));
-  const status = !distOk || v9Status === 'FAIL' ? 'FAIL' : v9Status === 'PENDING_M2' ? 'PENDING_M2' : 'PASS';
+  const status = !initialBootOk || v9Status === 'FAIL' ? 'FAIL' : v9Status === 'PENDING_M2' ? 'PENDING_M2' : 'PASS';
 
   return {
     gate: 'S2_BUNDLE_SIZE_BUDGET',
     status,
-    ok: distOk && v9Ok,
+    ok: initialBootOk && v9Ok,
+    initialBootBytes,
+    initialBootMB,
+    initialBootBudgetBytes: INITIAL_BOOT_BUDGET_BYTES,
+    initialBootBreakdown: {
+      indexHtmlBytes,
+      assetsBundleBytes,
+      bootPackBytes,
+      titlePlateBytes,
+    },
     distBytes: distStats.totalBytes,
     distMB,
-    distBudgetBytes: DIST_BUDGET_BYTES,
+    distBudgetBytes: INITIAL_BOOT_BUDGET_BYTES,
     distFileCount: distStats.fileCount,
+    lazyV10Bytes: distV10Stats.totalBytes,
+    lazyV10MB,
     v9AssetsExists: v9Stats.exists,
     v9AssetsBytes: v9Stats.totalBytes,
     v9AssetsMB: v9MB,
     v9AssetsAdvisoryBytes: V9_ASSETS_ADVISORY_BYTES,
     v9AssetsFileCount: v9Stats.fileCount,
-    details: `dist/ = ${distStats.totalBytes} bytes (${distMB} MB ${distOk ? '<' : '>='} 20.00 MB decimal / 20,000,000 B); public/assets/v9/ = ${
+    details: `initialBoot = ${initialBootBytes} bytes (${initialBootMB} MB ${initialBootOk ? '<' : '>='} 4.00 MB decimal / 4,000,000 B; html=${indexHtmlBytes} + js/css=${assetsBundleBytes} + boot_pack=${bootPackBytes} + title_plate=${titlePlateBytes}); total lazy dist/ = ${distStats.totalBytes} bytes (${distMB} MB); dist/assets/v10/ = ${distV10Stats.totalBytes} bytes (${lazyV10MB} MB); public/assets/v9/ = ${
       v9Stats.exists ? `${v9Stats.totalBytes} bytes (${v9MB} MB)` : `absent (${v9Status})`
     }`,
   };
@@ -521,32 +572,39 @@ export function runGateS6({ repoRoot = REPO_ROOT, baseline = false } = {}) {
   }
   const rawSrc = fs.readFileSync(stageWorldsPath, 'utf8');
   const src = stripComments(rawSrc);
-  const hasCrowdBuilders = /VipLogeCrowd|RowC_Crowd/.test(src);
-  if (!hasCrowdBuilders) {
-    return {
-      gate: 'S6_CROWD_ASPECT_RATIO',
-      status: baseline ? 'PENDING_M2' : 'FAIL',
-      ok: baseline,
-      details: 'VipLogeCrowd / RowC_Crowd builders not yet present in StageWorldsV7.ts',
-    };
+
+  const bannedCutouts = [];
+  for (const sym of ['UpperBackgroundBalconyCrowd', 'RowC_Crowd', 'VipLogeCrowd', 'atlas_crowd']) {
+    if (new RegExp(`\\b${sym}\\w*`, 'i').test(src)) {
+      bannedCutouts.push(sym);
+    }
   }
-  const hasUSpanSubRange = /\bconst\s+uSpan\b[^;]*sub\s*\[\s*1\s*\]\s*-\s*sub\s*\[\s*0\s*\]/.test(src);
-  const hasTrueAspectFormula =
-    /\bconst\s+trueAspect\b[^;]*\(\s*[\w.]+\.w\s*\*\s*uSpan\s*\)\s*\/\s*(?:Math\.max\([^,]+,\s*)?[\w.]+\.h\s*\)?/.test(src);
-  const hasPlaneWidthUsingTrueAspect =
-    /\b(?:targetW|planeWidth|planeW)\s*=[^;]*trueAspect/.test(src) &&
-    /new\s+THREE\.PlaneGeometry\s*\(\s*[^,]*\b(?:targetW|planeWidth|planeW|[^,]*trueAspect)\b/.test(src);
-  const ok = hasUSpanSubRange && hasTrueAspectFormula && hasPlaneWidthUsingTrueAspect;
+  const hasStage1ScenicLazyUrl = /assets\/v10\/stage01_studio6a_scenic\.webp/.test(src);
+  const hasTextureLoader = /new\s+THREE\.TextureLoader\s*\(/.test(src);
+  const hasStaticWebpImport = /^\s*import\b[^;\n]*\.webp\b/m.test(src);
+  const stage1PlateExists = fs.existsSync(
+    path.join(repoRoot, 'public', 'assets', 'v10', 'stage01_studio6a_scenic.webp'),
+  );
+
+  const ok =
+    bannedCutouts.length === 0 &&
+    hasStage1ScenicLazyUrl &&
+    hasTextureLoader &&
+    !hasStaticWebpImport &&
+    stage1PlateExists;
+
   return {
     gate: 'S6_CROWD_ASPECT_RATIO',
     status: ok ? 'PASS' : 'FAIL',
     ok,
-    hasUSpanSubRange,
-    hasTrueAspectFormula,
-    hasPlaneWidthUsingTrueAspect,
+    bannedCutouts,
+    hasStage1ScenicLazyUrl,
+    hasTextureLoader,
+    hasStaticWebpImport,
+    stage1PlateExists,
     details: ok
-      ? 'VipLogeCrowd / RowC_Crowd trueAspect = (sprite.w * uSpan) / sprite.h & PlaneGeometry width lock verified in StageWorldsV7.ts'
-      : `VipLogeCrowd / RowC_Crowd failed trueAspect formula/usage check in StageWorldsV7.ts (uSpan=${hasUSpanSubRange}, formula=${hasTrueAspectFormula}, applied=${hasPlaneWidthUsingTrueAspect})`,
+      ? 'StageWorldsV7 lazy-loads ./assets/v10/stage01_studio6a_scenic.webp via TextureLoader with 0 legacy 2D crowd sticker cutouts'
+      : `Stage 1 hybrid scenic check failed (bannedCutouts=${JSON.stringify(bannedCutouts)}, lazyUrl=${hasStage1ScenicLazyUrl}, textureLoader=${hasTextureLoader}, staticWebpImport=${hasStaticWebpImport}, plateExists=${stage1PlateExists})`,
   };
 }
 

@@ -239,20 +239,20 @@ export const BOARD_SPECS_V7: Record<BoardIdV7, BoardSpecV7> = {
     woodVeneerHex: 0x7b4224,
     brassAccentHex: 0xf4a91f,
     bakeliteHex: 0x4f2917,
-    // Sleek 1966 NBC Studio 6A / CBS TV City 4x3 Tote Console Matrix
+    // Sleek 1966 NBC Studio 6A / CBS TV City 4x3 Upright Tote Console Matrix (Top->Bottom Escalating Dollars!)
     slots: [
-      { x: -1.24, z: -0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 300 },
+      { x: -1.24, z: -0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 250 },
       { x: -0.44, z: -0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 250 },
-      { x: 0.44, z: -0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 250 },
-      { x: 1.24, z: -0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 300 },
-      { x: -1.24, z: 0.0, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 250 },
+      { x: 0.44, z: -0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 200 },
+      { x: 1.24, z: -0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 200 },
+      { x: -1.24, z: 0.0, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 200 },
       { x: -0.44, z: 0.0, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 200 },
-      { x: 0.44, z: 0.0, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 200 },
+      { x: 0.44, z: 0.0, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 250 },
       { x: 1.24, z: 0.0, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 250 },
-      { x: -1.24, z: 0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 200 },
-      { x: -0.44, z: 0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 150 },
-      { x: 0.44, z: 0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 150 },
-      { x: 1.24, z: 0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 200 },
+      { x: -1.24, z: 0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 300 },
+      { x: -0.44, z: 0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 300 },
+      { x: 0.44, z: 0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 300 },
+      { x: 1.24, z: 0.64, tierY: 0.15, shape: 'CHAMFER_RECT', baseChips: 300 },
     ],
   },
 
@@ -589,13 +589,13 @@ export interface InteractiveBoard3DConfigV7 {
 // 3. CIE L* Luminance Calibration & Standalone Horological CAD Builders
 // ----------------------------------------------------------------------------
 
-const TABLE_RAKE_RAD = 0.54; // Authentic +30.9° 1966 Network Tote-Board Console Rake!
-const TABLE_PIVOT_Y = 0.88;
+const TABLE_RAKE_RAD = 1.431; // +82.0° 8-Foot Upright 1966 Network Tote Cabinet Monolith!
+const TABLE_PIVOT_Y = 1.54;
 const TABLE_BED_WIDTH = 4.42;
 const TABLE_BED_DEPTH = 2.62;
 
-const PORTRAIT_RAKE_RAD = 0.74; // +42.4° Upright Mobile Portrait Tote Wall -> bold arm's-length legibility!
-const PORTRAIT_PIVOT_Y = 1.02;
+const PORTRAIT_RAKE_RAD = 1.448; // +83.0° Upright Mobile Portrait Tote Monolith!
+const PORTRAIT_PIVOT_Y = 1.84;
 const PORTRAIT_BED_WIDTH = 2.56;
 const PORTRAIT_BED_DEPTH_4ROW = 3.12;
 const PORTRAIT_BED_DEPTH_5ROW = 3.14;
@@ -1706,54 +1706,103 @@ function renderTilePlaqueCanvas(
     return;
   }
 
-  // -------------------------------------------------------------------------
-  // A. CLAIMED PLAYER / CLAIMED RIVAL — Iconic 1966 Illuminated Trilon Contestant Medallions!
-  // -------------------------------------------------------------------------
-  if (isClaimedPlayer || isClaimedRival) {
-    const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.52, 30, w * 0.5, h * 0.52, w * 0.68);
-    if (isClaimedPlayer) {
-      bgGrad.addColorStop(0.0, '#1ECA63');
-      bgGrad.addColorStop(0.65, '#139A48');
-      bgGrad.addColorStop(1.0, '#0A5E2A');
-    } else {
-      bgGrad.addColorStop(0.0, '#EE4840');
-      bgGrad.addColorStop(0.65, '#C42824');
-      bgGrad.addColorStop(1.0, '#7F1212');
-    }
-    ctx.fillStyle = bgGrad;
+  // Helper: 11-Slat Sunlit American Walnut Mechanical Shutter Base (authentic 1966 Solari/Trilon woodgrain louvers!)
+  const paintMechanicalWalnutSlats = (tintTopHex: string, tintBotHex: string): void => {
+    const wg = ctx.createLinearGradient(0, 0, 0, h);
+    wg.addColorStop(0.0, tintTopHex);
+    wg.addColorStop(0.5, '#4A2614');
+    wg.addColorStop(1.0, tintBotHex);
+    ctx.fillStyle = wg;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle 1966 diagonal studio spotlight sheen across claimed Acrylite panel
-    ctx.fillStyle = 'rgba(255, 252, 236, 0.08)';
-    ctx.beginPath();
-    ctx.moveTo(140, 0);
-    ctx.lineTo(420, 0);
-    ctx.lineTo(220, h);
-    ctx.lineTo(-40, h);
-    ctx.closePath();
-    ctx.fill();
+    const slatCount = 11;
+    const slatTopY = 128;
+    const slatAreaH = h - slatTopY - 22;
+    const slatH = slatAreaH / slatCount;
+    for (let s = 0; s < slatCount; s++) {
+      const sy = slatTopY + s * slatH;
+      const sg = ctx.createLinearGradient(0, sy, 0, sy + slatH);
+      sg.addColorStop(0.0, 'rgba(255, 224, 178, 0.22)');
+      sg.addColorStop(0.28, 'rgba(138, 76, 38, 0.18)');
+      sg.addColorStop(0.76, 'rgba(36, 16, 6, 0.34)');
+      sg.addColorStop(1.0, 'rgba(16, 7, 2, 0.68)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(24, sy, w - 48, slatH - 1.5);
+    }
+    // Vertical recessed shutter guide tracks on left & right inner stiles
+    ctx.fillStyle = 'rgba(18, 8, 3, 0.46)';
+    ctx.fillRect(24, slatTopY, 16, slatAreaH);
+    ctx.fillRect(w - 40, slatTopY, 16, slatAreaH);
+  };
 
-    // Top Studio Status Header Ribbon
-    ctx.fillStyle = isClaimedPlayer ? '#083D1D' : '#570B0B';
-    ctx.fillRect(20, 20, w - 40, 108);
+  // Helper: Riveted Brushed-Steel Studio Tag Plate
+  const paintRivetedSteelTag = (
+    tx: number,
+    ty: number,
+    tw: number,
+    th: number,
+    label: string,
+    maxFont: number,
+  ): void => {
+    const stG = ctx.createLinearGradient(tx, ty, tx, ty + th);
+    stG.addColorStop(0.0, '#F1F5F9');
+    stG.addColorStop(0.5, '#CBD5E1');
+    stG.addColorStop(1.0, '#94A3B8');
+    drawRoundedRectPath(ctx, tx, ty, tw, th, 14);
+    ctx.fillStyle = stG;
+    ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    for (const rx of [tx + 18, tx + tw - 18]) {
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.arc(rx, ty + th * 0.5, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#141B29';
+    drawFittedBoldText(ctx, label, tx + tw * 0.5, ty + th * 0.5 + 1, tw - 68, maxFont, 26, displayFont);
+  };
+
+  // -------------------------------------------------------------------------
+  // A. CLAIMED PLAYER / CLAIMED RIVAL — Mechanical Walnut Shutter + Illuminated Tally Bar!
+  // -------------------------------------------------------------------------
+  if (isClaimedPlayer || isClaimedRival) {
+    paintMechanicalWalnutSlats(
+      isClaimedPlayer ? '#5C331C' : '#5E281C',
+      isClaimedPlayer ? '#321B0E' : '#36130E',
+    );
+
+    // Illuminated Emerald (Player) or Ruby (Champion) Backlit Upper Tally Bar
+    const hdrGrad = ctx.createLinearGradient(0, 20, 0, 126);
+    if (isClaimedPlayer) {
+      hdrGrad.addColorStop(0.0, '#1ECA63');
+      hdrGrad.addColorStop(1.0, '#0E7A38');
+    } else {
+      hdrGrad.addColorStop(0.0, '#EF4444');
+      hdrGrad.addColorStop(1.0, '#991B1B');
+    }
+    ctx.fillStyle = hdrGrad;
+    ctx.fillRect(20, 20, w - 40, 106);
     ctx.fillStyle = '#FFD56B';
-    ctx.fillRect(20, 124, w - 40, 7);
+    ctx.fillRect(20, 124, w - 40, 6);
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFD56B';
+    ctx.fillStyle = '#FFFDF5';
     drawFittedBoldText(
       ctx,
-      isClaimedPlayer ? '★ STUDIO PLAYER · BANKED' : '◆ CHAMPION · CLAIMED',
+      isClaimedPlayer ? '★ YOU BANKED' : '◆ CHAMPION',
       w * 0.5,
       74,
       w - 108,
-      50,
-      34,
+      54,
+      36,
       displayFont,
     );
 
-    ctx.fillStyle = '#FFF9EC';
-    drawFittedBoldText(ctx, displayCategory, w * 0.5, 192, w - 108, 72, 44, displayFont);
+    ctx.fillStyle = '#FFE49E';
+    drawFittedBoldText(ctx, displayCategory, w * 0.5, 196, w - 108, 70, 44, displayFont);
 
     const showPrizeTag =
       Boolean(extras.concentrationRevealed) &&
@@ -1767,8 +1816,8 @@ function renderTilePlaqueCanvas(
         w * 0.5,
         290,
         w - 120,
-        92,
-        56,
+        88,
+        54,
         displayFont,
       );
       const prizeMap: Record<Exclude<ConcentrationPrizeKindV7, 'NONE'>, string> = isClaimedPlayer
@@ -1784,34 +1833,35 @@ function renderTilePlaqueCanvas(
             HAWAII_TRIP: '◆ HAWAII TRIP HALF · STEAL!',
             TAKE_STEAL: '◆ RIVAL TAKE! -$200',
           };
-      drawRoundedRectPath(ctx, 72, 360, w - 144, 108, 18);
-      ctx.fillStyle = isClaimedPlayer ? '#5C301B' : '#570B0B';
+      drawRoundedRectPath(ctx, 72, 360, w - 144, 104, 18);
+      ctx.fillStyle = isClaimedPlayer ? '#135E32' : '#691414';
       ctx.fill();
-      ctx.strokeStyle = isClaimedPlayer ? '#FFD56B' : '#FECACA';
-      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#FFD56B';
+      ctx.lineWidth = 5;
       ctx.stroke();
       ctx.fillStyle = '#FFD56B';
       drawFittedBoldText(
         ctx,
         prizeMap[extras.concentrationPrize as Exclude<ConcentrationPrizeKindV7, 'NONE'>],
         w * 0.5,
-        414,
+        412,
         w - 184,
-        56,
-        36,
+        52,
+        34,
         displayFont,
       );
     } else {
-      // Iconic 1966 Gold-Rimmed Contestant Medallion Pill (`★ YOU WON` / `◆ RIVAL`)
-      drawRoundedRectPath(ctx, 132, 256, w - 264, 178, 32);
-      ctx.fillStyle = isClaimedPlayer ? 'rgba(10, 68, 32, 0.52)' : 'rgba(64, 8, 8, 0.52)';
+      const stampX = Math.round(w * 0.12);
+      const stampW = Math.round(w * 0.76);
+      drawRoundedRectPath(ctx, stampX, 258, stampW, 172, 28);
+      ctx.fillStyle = isClaimedPlayer ? 'rgba(12, 84, 40, 0.84)' : 'rgba(92, 16, 16, 0.84)';
       ctx.fill();
-      ctx.strokeStyle = isClaimedPlayer ? '#FFD56B' : '#FECACA';
-      ctx.lineWidth = 7;
+      ctx.strokeStyle = isClaimedPlayer ? '#FFD56B' : '#FCA5A5';
+      ctx.lineWidth = 6;
       ctx.stroke();
 
       if (isClaimedPlayer) {
-        drawStarburstFoilSeal(ctx, 224, 345, 52, 12);
+        drawStarburstFoilSeal(ctx, stampX + 68, 344, 44, 12);
       }
       ctx.fillStyle = '#FFFDF5';
       const stampLabel =
@@ -1820,21 +1870,20 @@ function renderTilePlaqueCanvas(
             ? '⭕  O  WIN!'
             : '❌  X  RIVAL'
           : isClaimedPlayer
-            ? 'YOU WON!'
+            ? 'BANKED!'
             : '◆ RIVAL';
       drawFittedBoldText(
         ctx,
         stampLabel,
-        isClaimedPlayer ? w * 0.56 : w * 0.5,
-        348,
-        isClaimedPlayer ? w - 420 : w - 320,
-        114,
-        64,
+        isClaimedPlayer ? w * 0.57 : w * 0.5,
+        346,
+        isClaimedPlayer ? Math.round(w * 0.54) : Math.round(w * 0.66),
+        104,
+        54,
         displayFont,
       );
     }
 
-    // GOLDEN_DOMINO_CASCADE 1..3 Domino Pip badge in top-left on claimed Player tiles
     if (isClaimedPlayer && tile.dominoGroupId && tile.dominoGroupId > 0) {
       const pipColors = ['#008B94', '#E6397A', '#1746A2'];
       const pipFill = pipColors[(tile.dominoGroupId - 1) % pipColors.length];
@@ -1858,50 +1907,46 @@ function renderTilePlaqueCanvas(
     return;
   }
 
+  const paintCornerBrassPadlock = (cx: number, cy: number): void => {
+    ctx.save();
+    ctx.strokeStyle = '#DCE5F0';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 12, 14, Math.PI, 0, false);
+    ctx.stroke();
+    const lg = ctx.createLinearGradient(cx - 18, cy - 8, cx + 18, cy + 24);
+    lg.addColorStop(0, '#FFE48F');
+    lg.addColorStop(0.5, '#D99B26');
+    lg.addColorStop(1, '#8F5B0A');
+    ctx.fillStyle = lg;
+    ctx.strokeStyle = '#381B0D';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(cx - 19, cy - 8, 38, 32, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#241205';
+    ctx.beginPath();
+    ctx.arc(cx, cy + 6, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(cx - 2, cy + 7, 4, 9);
+    ctx.restore();
+  };
+
   // -------------------------------------------------------------------------
-  // A2. LIVE-WIRE FUSE LOCKED TILE (`tile.isLiveWireLocked === true`)
-  //     Smoked-Acrylite Padlock Clamp + Atomic Tangerine Fuse Bar (Category Dimly Readable!)
+  // A2. LIVE-WIRE FUSE LOCKED TILE — Slatted Walnut Shutter + Riveted Steel LOCKED Tag!
   // -------------------------------------------------------------------------
   if (isLiveWireLocked && !isLockedVault) {
-    const lwGrad = ctx.createLinearGradient(0, 0, 0, h);
-    lwGrad.addColorStop(0.0, '#6E3B23');
-    lwGrad.addColorStop(0.55, '#522B19');
-    lwGrad.addColorStop(1.0, '#3E2012');
-    ctx.fillStyle = lwGrad;
-    ctx.fillRect(0, 0, w, h);
-
-    // Copper conduit lines across left/right edges
-    ctx.fillStyle = 'rgba(255, 107, 53, 0.24)';
-    ctx.fillRect(24, h * 0.5 - 10, w - 48, 20);
-    ctx.fillRect(w * 0.5 - 10, 140, 20, h - 164);
-
-    // Segmented Atomic Tangerine & Harvest Gold Fuse Top Bar
-    ctx.fillStyle = '#3E2012';
-    ctx.fillRect(20, 20, w - 40, 114);
-    for (let sx = 34; sx < w - 70; sx += 64) {
-      ctx.fillStyle = (sx / 64) % 2 === 0 ? '#FF6B35' : '#F2A922';
-      ctx.fillRect(sx, 26, 48, 16);
-    }
+    paintMechanicalWalnutSlats('#66361D', '#381B0D');
+    paintRivetedSteelTag(Math.round(w * 0.16), 34, Math.round(w * 0.64), 78, '🔒 LOCKED', 46);
+    paintCornerBrassPadlock(w - 72, 68);
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFD56B';
-    drawFittedBoldText(ctx, '🔒 LIVE-WIRE · LOCKED', w * 0.5, 88, w - 108, 52, 34, displayFont);
-
-    // Dimly readable cream category for route planning
-    ctx.fillStyle = 'rgba(250, 242, 223, 0.72)';
-    drawFittedBoldText(ctx, displayCategory, w * 0.5, 214, w - 110, 78, 46, displayFont);
+    ctx.fillStyle = '#FFE4A0';
+    drawFittedBoldText(ctx, displayCategory, w * 0.5, 226, w - 96, 82, 46, displayFont);
 
     ctx.fillStyle = '#FFD166';
-    drawFittedBoldText(ctx, `$${shownChips}`, w * 0.5, 326, w - 140, 108, 72, numericFont);
-
-    drawRoundedRectPath(ctx, 64, h - 102, w - 128, 76, 16);
-    ctx.fillStyle = '#4F2917';
-    ctx.fill();
-    ctx.strokeStyle = '#FF6B35';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.fillStyle = '#FFF6E3';
-    drawFittedBoldText(ctx, 'WIN ADJACENT TO SPARK OPEN', w * 0.5, h - 63, w - 168, 46, 34, displayFont);
+    drawFittedBoldText(ctx, `$${shownChips}`, w * 0.5, 376, w - 110, 142, 84, numericFont);
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#FF6B35', false);
     return;
@@ -1911,55 +1956,39 @@ function renderTilePlaqueCanvas(
   // A3. BLACKOUT VAULT (`Can't see either` — #1..#12 Safe Trilon + ⚡ HIGH-VOLT)
   // -------------------------------------------------------------------------
   if (isBlackoutShutter && !isLockedVault && !isTopologyLocked) {
-    const bvGrad = ctx.createLinearGradient(0, 0, 0, h);
-    bvGrad.addColorStop(0.0, '#6E3B23');
-    bvGrad.addColorStop(0.5, '#582F1B');
-    bvGrad.addColorStop(1.0, '#432213');
-    ctx.fillStyle = bvGrad;
-    ctx.fillRect(0, 0, w, h);
-
-    // Brass cabinet corner struts & safe dial ring
-    ctx.strokeStyle = 'rgba(217, 164, 65, 0.32)';
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.arc(w * 0.5, 310, 134, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = extras.isHighVoltDoor ? '#D9480F' : '#D9A441';
-    ctx.fillRect(20, 20, w - 40, 116);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = extras.isHighVoltDoor ? '#FFFDF7' : '#241309';
-    drawFittedBoldText(
-      ctx,
-      extras.isHighVoltDoor ? '⚡ HIGH-VOLT BLACKOUT!' : '🎩 BLACKOUT SAFE',
-      w * 0.5,
+    paintMechanicalWalnutSlats('#68371E', '#361A0C');
+    paintRivetedSteelTag(
+      Math.round(w * 0.13),
+      34,
+      Math.round(w * 0.74),
       78,
-      w - 108,
-      56,
-      36,
-      displayFont,
+      extras.isHighVoltDoor ? '⚡ HIGH-VOLT SAFE' : '🔒 SHUTTERED SAFE',
+      42,
     );
 
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#FAF2DF';
     drawFittedBoldText(
       ctx,
       `SAFE #${tile.index + 1}`,
       w * 0.5,
-      276,
-      w - 140,
-      148,
-      88,
+      268,
+      w - 110,
+      136,
+      78,
       numericFont,
     );
 
-    drawRoundedRectPath(ctx, 180, 382, w - 360, 74, 18);
-    ctx.fillStyle = '#3E2012';
+    const blkPillX = Math.round(w * 0.12);
+    const blkPillW = Math.round(w * 0.76);
+    drawRoundedRectPath(ctx, blkPillX, 382, blkPillW, 74, 18);
+    ctx.fillStyle = '#2B150A';
     ctx.fill();
     ctx.strokeStyle = '#FFD166';
     ctx.lineWidth = 5;
     ctx.stroke();
     ctx.fillStyle = '#FFD166';
-    drawFittedBoldText(ctx, 'FLIP TO REVEAL · ? & $???', w * 0.5, 419, w - 400, 38, 28, displayFont);
+    drawFittedBoldText(ctx, 'FLIP TO REVEAL · ? & $???', w * 0.5, 419, blkPillW - 36, 36, 24, displayFont);
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, extras.isHighVoltDoor ? '#FF6B35' : '#D9A441', false);
     return;
@@ -1975,29 +2004,20 @@ function renderTilePlaqueCanvas(
     ctx.fillStyle = lsGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // Venetian shutter louver blind covering upper half (concealing category cleanly!)
-    ctx.fillStyle = '#006B74';
+    ctx.fillStyle = '#542B16';
     ctx.fillRect(20, 20, w - 40, 232);
-    for (let ly = 36; ly < 244; ly += 26) {
-      ctx.fillStyle = 'rgba(250, 242, 223, 0.22)';
-      ctx.fillRect(32, ly, w - 64, 9);
-      ctx.fillStyle = 'rgba(30, 20, 14, 0.22)';
-      ctx.fillRect(32, ly + 13, w - 64, 5);
+    for (let ly = 32; ly < 244; ly += 24) {
+      ctx.fillStyle = 'rgba(255, 224, 178, 0.22)';
+      ctx.fillRect(30, ly, w - 60, 9);
+      ctx.fillStyle = 'rgba(20, 9, 4, 0.42)';
+      ctx.fillRect(30, ly + 13, w - 60, 6);
     }
 
-    drawRoundedRectPath(ctx, 168, 72, w - 336, 128, 22);
-    ctx.fillStyle = '#4F2917';
-    ctx.fill();
-    ctx.strokeStyle = '#FFD166';
-    ctx.lineWidth = 6;
-    ctx.stroke();
+    paintRivetedSteelTag(Math.round(w * 0.16), 86, Math.round(w * 0.68), 96, 'SHUTTERED', 48);
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFD166';
-    drawFittedBoldText(ctx, '🕶️ TOPIC SHUTTERED', w * 0.5, 136, w - 380, 56, 36, displayFont);
-
     ctx.fillStyle = '#1E140E';
-    drawFittedBoldText(ctx, `$${shownChips}`, w * 0.5, 382, w - 120, 184, 114, numericFont);
+    drawFittedBoldText(ctx, `$${shownChips}`, w * 0.5, 382, w - 108, 174, 102, numericFont);
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#008B94', isKeyholderShielded);
     return;
@@ -2018,16 +2038,18 @@ function renderTilePlaqueCanvas(
     ctx.fillStyle = '#F2A922';
     ctx.fillRect(20, 128, w - 40, 8);
 
-    drawCategoryBrassGlyph(ctx, tile.category, 78, 76, 34, '#FFFDF7');
+    drawCategoryBrassGlyph(ctx, tile.category, 72, 76, 32, '#FFFDF7');
     ctx.textAlign = 'left';
     ctx.fillStyle = '#FFFDF7';
-    drawFittedBoldText(ctx, '💸 BLIND PURSE', 132, 76, w - 180, 56, 36, displayFont);
+    drawFittedBoldText(ctx, '💸 BLIND PURSE', 120, 76, w - 156, 52, 32, displayFont);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#1E140E';
-    drawFittedBoldText(ctx, displayCategory, w * 0.5, 222, w - 104, 104, 58, displayFont);
+    drawFittedBoldText(ctx, displayCategory, w * 0.5, 222, w - 92, 96, 52, displayFont);
 
-    drawRoundedRectPath(ctx, 180, 304, w - 360, 146, 26);
+    const bpBoxX = Math.round(w * 0.15);
+    const bpBoxW = Math.round(w * 0.7);
+    drawRoundedRectPath(ctx, bpBoxX, 304, bpBoxW, 146, 26);
     ctx.fillStyle = '#E6397A';
     ctx.fill();
     ctx.strokeStyle = '#FFD166';
@@ -2035,128 +2057,81 @@ function renderTilePlaqueCanvas(
     ctx.stroke();
 
     ctx.fillStyle = '#FFFDF7';
-    drawFittedBoldText(ctx, '$ ???', w * 0.5, 378, w - 400, 126, 84, numericFont);
+    drawFittedBoldText(ctx, '$ ???', w * 0.5, 378, bpBoxW - 44, 120, 76, numericFont);
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#E6397A', isKeyholderShielded);
     return;
   }
 
   // -------------------------------------------------------------------------
-  // B0. TOPOLOGY-LOCKED SHUTTER (`PYRAMID_CLIMB` | `KEY_AND_SAFE` | `CENTER_STARBURST` | `ROVING_SPOTLIGHT`)
-  //     Sunlit 1966 American Walnut & Brushed Champagne-Brass Solari Louvers (Zero Dark-Blue Boxes!)
+  // B0. TOPOLOGY-LOCKED SHUTTER — 11-Slat American Walnut Shutter + Riveted Steel Tag!
   // -------------------------------------------------------------------------
   if (isTopologyLocked && !isLockedVault) {
-    const shutGrad = ctx.createLinearGradient(0, 0, 0, h);
-    shutGrad.addColorStop(0.0, '#7E4728');
-    shutGrad.addColorStop(0.5, '#5E321B');
-    shutGrad.addColorStop(1.0, '#452312');
-    ctx.fillStyle = shutGrad;
-    ctx.fillRect(0, 0, w, h);
-
-    // 7 Motorized horizontal sunlit walnut & brass Solari shutter louver slats
-    for (let sy = 140; sy < h - 32; sy += 46) {
-      ctx.fillStyle = 'rgba(255, 232, 184, 0.14)';
-      ctx.fillRect(28, sy, w - 56, 13);
-      ctx.fillStyle = 'rgba(38, 17, 7, 0.38)';
-      ctx.fillRect(28, sy + 28, w - 56, 10);
-    }
-
-    // Brushed Champagne-Brass Header Bar
-    const hdrGrad = ctx.createLinearGradient(0, 20, 0, 130);
-    hdrGrad.addColorStop(0.0, '#FFE38E');
-    hdrGrad.addColorStop(1.0, '#D99B2B');
-    ctx.fillStyle = hdrGrad;
-    ctx.fillRect(20, 20, w - 40, 110);
-    ctx.fillStyle = '#FFF9E6';
-    ctx.fillRect(20, 128, w - 40, 6);
+    paintMechanicalWalnutSlats('#6E3B20', '#381B0D');
 
     const lockHeader = extras.isRovingSpotlightBoard
-      ? '✦ AWAITING SPOTLIGHT'
+      ? 'AWAITING SPOT'
       : extras.hasBrassKeyOnBoard
-        ? '★ SAFE SHUTTERED · NEED KEY'
-        : '▲ SHUTTERED · WIN ADJACENT';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#241309';
-    drawFittedBoldText(ctx, lockHeader, w * 0.5, 76, w - 110, 52, 34, displayFont);
+        ? '🔒 NEED KEY'
+        : 'SHUTTERED';
+    paintRivetedSteelTag(Math.round(w * 0.15), 34, Math.round(w * 0.66), 78, lockHeader, 44);
+    paintCornerBrassPadlock(w - 72, 68);
 
     const catText =
       isBlindCategory && tile.blindCategoryHidden !== false ? '★ ? · ? · ? ★' : displayCategory;
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#FFF6E3';
-    drawFittedBoldText(ctx, catText, w * 0.5, 224, w - 108, 86, 52, displayFont);
+    drawFittedBoldText(ctx, catText, w * 0.5, 228, w - 96, 82, 46, displayFont);
 
     const stakeText =
       isMysteryCash && tile.mysteryCashHidden !== false ? '$???' : `$${shownChips}`;
     ctx.fillStyle = '#FFE082';
-    drawFittedBoldText(ctx, stakeText, w * 0.5, 368, w - 120, 138, 84, numericFont);
+    drawFittedBoldText(ctx, stakeText, w * 0.5, 372, w - 110, 136, 80, numericFont);
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#D9A441', false);
     return;
   }
 
   // -------------------------------------------------------------------------
-  // B. LOCKED GOLD VAULT (`isVaultLocked === true`) — 24K Gold Bank Vault Bars!
+  // B. LOCKED GOLD VAULT (`isVaultLocked === true`) — Unobstructed $500 Above Lower 3D Vault Louver!
   // -------------------------------------------------------------------------
   if (isLockedVault) {
-    const vaultGrad = ctx.createLinearGradient(0, 0, 0, h);
-    vaultGrad.addColorStop(0, '#6A3B1F');
-    vaultGrad.addColorStop(0.5, '#4A2714');
-    vaultGrad.addColorStop(1, '#5D331B');
+    const vaultGrad = ctx.createRadialGradient(w * 0.5, h * 0.46, 30, w * 0.5, h * 0.46, w * 0.65);
+    vaultGrad.addColorStop(0, '#B56918');
+    vaultGrad.addColorStop(0.55, '#633210');
+    vaultGrad.addColorStop(1, '#2E1507');
     ctx.fillStyle = vaultGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // Horizontal burnished bronze vault cross-beam behind vertical gold bars
-    ctx.fillStyle = '#8C5A2B';
-    ctx.fillRect(28, 238, w - 56, 26);
-
-    // 7 Sculpted Cylindrical 24K Gold Bank Vault Bars spanning behind the $500 badge!
-    for (let bx = 116; bx <= w - 116; bx += 132) {
-      const barG = ctx.createLinearGradient(bx - 16, 0, bx + 16, 0);
-      barG.addColorStop(0.0, '#8C5208');
-      barG.addColorStop(0.35, '#FFF3B0');
-      barG.addColorStop(0.65, '#F4A91F');
-      barG.addColorStop(1.0, '#703F04');
-      ctx.fillStyle = barG;
-      ctx.fillRect(bx - 15, 134, 30, h - 158);
-    }
-
-    // Top Gold Vault Header Band (dedicated right-hand bay reserved for sculpted 3D Gold Padlock!)
-    ctx.fillStyle = '#F4A91F';
-    ctx.fillRect(20, 20, w - 40, 114);
-
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#241309';
-    drawFittedBoldText(ctx, '★ LOCKED GOLD VAULT', 48, 78, w - 264, 60, 40, displayFont);
+    // Top Brushed-Gold Category Header
+    ctx.fillStyle = '#E8A325';
+    ctx.fillRect(20, 20, w - 40, 104);
+    ctx.fillStyle = '#FFF3B8';
+    ctx.fillRect(20, 120, w - 40, 6);
     ctx.textAlign = 'center';
+    ctx.fillStyle = '#141B29';
+    drawFittedBoldText(ctx, displayCategory, w * 0.5, 73, w - 96, 62, 38, displayFont);
 
-    // High-contrast sunlit espresso-walnut backing plate behind $500 so gold vault bars frame it cleanly
-    drawRoundedRectPath(ctx, 244, 150, w - 488, 156, 24);
-    ctx.fillStyle = 'rgba(56, 28, 13, 0.95)';
+    // Crystal-Clear Unobstructed Gold Vault Purse in Upper-Center Window (above lower 3D steel louver!)
+    const vaultLabel = `$${shownChips}`;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#1A0B03';
+    drawFittedBoldText(ctx, vaultLabel, w * 0.5 + 4, 232, w - 96, 154, 92, numericFont);
+    ctx.fillStyle = '#FFF2B2';
+    drawFittedBoldText(ctx, vaultLabel, w * 0.5, 226, w - 96, 154, 92, numericFont);
+
+    // Lower Vault Recess Behind 3D Steel Grate + Riveted VAULT Nameplate
+    ctx.fillStyle = 'rgba(18, 8, 3, 0.58)';
+    drawRoundedRectPath(ctx, Math.round(w * 0.1), 328, Math.round(w * 0.8), 150, 18);
     ctx.fill();
-    ctx.strokeStyle = '#FFD56B';
-    ctx.lineWidth = 6;
-    ctx.stroke();
+    paintRivetedSteelTag(Math.round(w * 0.14), h - 104, Math.round(w * 0.58), 72, '🔒 VAULT', 40);
 
-    ctx.fillStyle = '#FFD56B';
-    ctx.font = `900 152px ${numericFont}`;
-    ctx.fillText('$500', w * 0.5, 232);
-
-    // Clear, large mobile-legible unlock rule ribbon
-    drawRoundedRectPath(ctx, 38, 336, w - 76, 132, 20);
-    ctx.fillStyle = 'rgba(56, 28, 13, 0.96)';
-    ctx.fill();
-    ctx.strokeStyle = '#FFD56B';
-    ctx.lineWidth = 6;
-    ctx.stroke();
-
-    ctx.fillStyle = '#FFF9EC';
-    drawFittedBoldText(ctx, 'WIN ADJACENT OR 2× STREAK', w * 0.5, 404, w - 108, 72, 48, displayFont);
-
-    drawAnodizedOuterBezelAndRivets(ctx, w, h, '#F4A91F', isKeyholderShielded);
+    drawAnodizedOuterBezelAndRivets(ctx, w, h, '#D9A441', isKeyholderShielded);
     return;
   }
 
   // -------------------------------------------------------------------------
-  // C. REVEALED SECRET SQUARE — Blazing 1966 Gold Sunburst & Starburst Foil Seal
+  // C. REVEALED SECRET SQUARE — Blazing 1966 Gold Sunburst (Strictly 3 Elements!)
   // -------------------------------------------------------------------------
   if (isSecretRevealed) {
     const sunGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, w * 0.64);
@@ -2184,22 +2159,23 @@ function renderTilePlaqueCanvas(
     ctx.fillRect(20, 20, w - 40, 120);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FFD56B';
-    drawFittedBoldText(ctx, '★ 2X SECRET SQUARE!', w * 0.5, 82, w - 96, 66, 44, displayFont);
+    drawFittedBoldText(ctx, displayCategory, w * 0.5, 80, w - 88, 66, 42, displayFont);
 
-    drawStarburstFoilSeal(ctx, 134, 356, 74, 16);
+    drawStarburstFoilSeal(ctx, Math.round(w * 0.19), 296, 56, 16);
 
-    ctx.fillStyle = '#121A2B';
-    drawFittedBoldText(ctx, displayCategory, w * 0.54, 224, w - 260, 96, 54, displayFont);
-    drawFittedBoldText(
-      ctx,
-      `$${shownChips} · 2×`,
-      w * 0.56,
-      382,
-      w - 280,
-      142,
-      80,
-      numericFont,
-    );
+    ctx.fillStyle = '#141B29';
+    drawFittedBoldText(ctx, `$${shownChips}`, w * 0.58, 276, Math.round(w * 0.58), 146, 82, numericFont);
+
+    const secPillX = Math.round(w * 0.16);
+    const secPillW = Math.round(w * 0.68);
+    drawRoundedRectPath(ctx, secPillX, h - 108, secPillW, 78, 18);
+    ctx.fillStyle = '#5C301B';
+    ctx.fill();
+    ctx.strokeStyle = '#FFD56B';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.fillStyle = '#FFD56B';
+    drawFittedBoldText(ctx, '★ 2× SECRET', w * 0.5, h - 68, secPillW - 44, 46, 32, displayFont);
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#3E2012', isKeyholderShielded);
     return;
@@ -2231,40 +2207,41 @@ function renderTilePlaqueCanvas(
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FFD56B';
-    drawFittedBoldText(ctx, '★ MYSTERY SUBJECT · ???', w * 0.5, 78, w - 108, 60, 40, displayFont);
+    drawFittedBoldText(ctx, '★ MYSTERY SUBJECT · ???', w * 0.5, 78, w - 92, 56, 34, displayFont);
 
     const blindHidden = tile.blindCategoryHidden !== false;
     if (blindHidden) {
-      // Sculpted 1966 Gold & Walnut Mystery Question Medallion (`? · ★ · ?` — zero duplicate "BLIND CATEGORY" label!)
-      drawRoundedRectPath(ctx, 184, 160, w - 368, 116, 58);
+      const medX = Math.round(w * 0.14);
+      const medW = Math.round(w * 0.72);
+      drawRoundedRectPath(ctx, medX, 160, medW, 116, 58);
       ctx.fillStyle = '#5C301B';
       ctx.fill();
       ctx.strokeStyle = '#F4A91F';
       ctx.lineWidth = 7;
       ctx.stroke();
 
-      drawStarburstFoilSeal(ctx, w * 0.5, 218, 42, 12);
+      drawStarburstFoilSeal(ctx, w * 0.5, 218, 40, 12);
       ctx.fillStyle = '#FFD56B';
-      ctx.font = `900 80px ${numericFont}`;
-      ctx.fillText('?', 278, 222);
-      ctx.fillText('?', w - 278, 222);
+      ctx.font = `900 74px ${numericFont}`;
+      ctx.fillText('?', Math.round(w * 0.27), 222);
+      ctx.fillText('?', Math.round(w * 0.73), 222);
       ctx.fillStyle = '#FFF9EC';
-      ctx.font = `900 58px ${numericFont}`;
-      ctx.fillText('?', 372, 220);
-      ctx.fillText('?', w - 372, 220);
+      ctx.font = `900 54px ${numericFont}`;
+      ctx.fillText('?', Math.round(w * 0.37), 220);
+      ctx.fillText('?', Math.round(w * 0.63), 220);
     } else {
-      drawRoundedRectPath(ctx, 72, 166, w - 144, 108, 18);
+      drawRoundedRectPath(ctx, 56, 166, w - 112, 108, 18);
       ctx.fillStyle = '#FFF9EC';
       ctx.fill();
       ctx.strokeStyle = '#121A2B';
       ctx.lineWidth = 6;
       ctx.stroke();
       ctx.fillStyle = '#121A2B';
-      drawFittedBoldText(ctx, displayCategory, w * 0.5, 222, w - 184, 78, 48, displayFont);
+      drawFittedBoldText(ctx, displayCategory, w * 0.5, 222, w - 148, 74, 44, displayFont);
     }
 
     ctx.fillStyle = '#121A2B';
-    drawFittedBoldText(ctx, `$${shownChips}`, w * 0.5, 396, w - 120, 178, 112, numericFont);
+    drawFittedBoldText(ctx, `$${shownChips}`, w * 0.5, 396, w - 108, 168, 100, numericFont);
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#F4A91F', isKeyholderShielded);
     return;
@@ -2285,62 +2262,63 @@ function renderTilePlaqueCanvas(
     ctx.fillStyle = '#F4A91F';
     ctx.fillRect(20, 132, w - 40, 8);
 
-    drawCategoryBrassGlyph(ctx, tile.category, 78, 78, 36, '#FFF9EC');
+    drawCategoryBrassGlyph(ctx, tile.category, 72, 78, 32, '#FFF9EC');
     ctx.textAlign = 'left';
     ctx.fillStyle = '#FFF9EC';
-    drawFittedBoldText(ctx, '✦ MYSTERY CASH', 132, 78, w - 180, 58, 38, displayFont);
+    drawFittedBoldText(ctx, '✦ MYSTERY CASH', 120, 78, w - 156, 54, 34, displayFont);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#121A2B';
-    drawFittedBoldText(ctx, displayCategory, w * 0.5, 214, w - 96, 104, 58, displayFont);
+    drawFittedBoldText(ctx, displayCategory, w * 0.5, 214, w - 88, 96, 52, displayFont);
 
-    // 1966 Golden-Manila Prize Envelope + 12-Lobe Scalloped Crimson Wax Seal in lower half
+    // Proportional 1966 Golden-Manila Prize Envelope + 12-Lobe Scalloped Crimson Wax Seal
+    const envX = Math.round(w * 0.075);
+    const envW = Math.round(w * 0.37);
+    const envY = 286;
+    const envH = 170;
+    const wx = envX + envW * 0.5;
+    const wy = envY + envH * 0.55;
     ctx.save();
-    drawRoundedRectPath(ctx, 78, 294, 320, 174, 18);
+    drawRoundedRectPath(ctx, envX + 6, envY + 8, envW, envH, 16);
     ctx.fillStyle = 'rgba(79, 41, 23, 0.18)';
     ctx.fill();
-    drawRoundedRectPath(ctx, 70, 284, 320, 174, 18);
-    const envGrad = ctx.createLinearGradient(70, 284, 70, 458);
+    drawRoundedRectPath(ctx, envX, envY, envW, envH, 16);
+    const envGrad = ctx.createLinearGradient(envX, envY, envX, envY + envH);
     envGrad.addColorStop(0.0, '#FFE9B5');
     envGrad.addColorStop(1.0, '#F1C66D');
     ctx.fillStyle = envGrad;
     ctx.fill();
     ctx.strokeStyle = '#1E140E';
-    ctx.lineWidth = 5.5;
+    ctx.lineWidth = 5;
     ctx.stroke();
 
-    // Inner parchment treasury rule
-    drawRoundedRectPath(ctx, 82, 296, 296, 150, 12);
+    drawRoundedRectPath(ctx, envX + 10, envY + 10, envW - 20, envH - 20, 11);
     ctx.strokeStyle = 'rgba(140, 82, 8, 0.35)';
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    // Bottom pocket diagonal fold creases + top V-flap
     ctx.strokeStyle = 'rgba(79, 41, 23, 0.34)';
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(78, 450);
-    ctx.lineTo(188, 368);
-    ctx.moveTo(382, 450);
-    ctx.lineTo(272, 368);
+    ctx.moveTo(envX + 6, envY + envH - 8);
+    ctx.lineTo(wx - envW * 0.14, wy - 8);
+    ctx.moveTo(envX + envW - 6, envY + envH - 8);
+    ctx.lineTo(wx + envW * 0.14, wy - 8);
     ctx.stroke();
 
     ctx.strokeStyle = '#1E140E';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
-    ctx.moveTo(76, 290);
-    ctx.lineTo(230, 382);
-    ctx.lineTo(384, 290);
+    ctx.moveTo(envX + 5, envY + 6);
+    ctx.lineTo(wx, wy + 2);
+    ctx.lineTo(envX + envW - 5, envY + 6);
     ctx.stroke();
 
-    // 12-Lobe Scalloped Crimson Sealing-Wax Rosette + Specular Rim + Gold `$` Stamp
-    const wx = 230;
-    const wy = 380;
     ctx.fillStyle = '#B81442';
     ctx.beginPath();
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
-      const r = i % 2 === 0 ? 41 : 35;
+      const r = i % 2 === 0 ? 36 : 30;
       const px = wx + Math.cos(a) * r;
       const py = wy + Math.sin(a) * r;
       if (i === 0) ctx.moveTo(px, py);
@@ -2349,26 +2327,26 @@ function renderTilePlaqueCanvas(
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = '#6E0824';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
     ctx.fillStyle = '#E01E5A';
     ctx.beginPath();
-    ctx.arc(wx, wy, 27, 0, Math.PI * 2);
+    ctx.arc(wx, wy, 23, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#FFD56B';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
     ctx.fillStyle = '#FFF9EC';
-    ctx.font = `900 36px ${numericFont}`;
+    ctx.font = `900 32px ${numericFont}`;
     ctx.textAlign = 'center';
     ctx.fillText('$', wx, wy + 2);
     ctx.restore();
 
     const cashLabel = tile.mysteryCashHidden !== false ? '$???' : `$${shownChips}`;
     ctx.fillStyle = '#121A2B';
-    drawFittedBoldText(ctx, cashLabel, 668, 382, 500, 172, 108, numericFont);
+    drawFittedBoldText(ctx, cashLabel, Math.round(w * 0.72), 378, Math.round(w * 0.44), 160, 92, numericFont);
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#00796B', isKeyholderShielded);
     return;
@@ -2391,31 +2369,22 @@ function renderTilePlaqueCanvas(
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FFF9EC';
-    drawFittedBoldText(ctx, '★ BIG WHEEL SPIN!', w * 0.5, 78, w - 108, 60, 40, displayFont);
+    drawFittedBoldText(ctx, '🎡 BIG WHEEL', w * 0.5, 78, w - 92, 56, 36, displayFont);
 
-    // Colorful 20-wedge 1966 Studio Wheel on left bay
-    drawBigWheel20WedgeEmblem(ctx, 162, 318, 110);
+    // Colorful 20-wedge 1966 Studio Wheel on left bay (proportional to canvas width!)
+    drawBigWheel20WedgeEmblem(ctx, Math.round(w * 0.22), 318, Math.round(Math.min(98, w * 0.14)));
 
-    // Crisp category + stake on right bay (>= 130px clean cream gap before `SPIN!` badge!)
-    ctx.fillStyle = '#121A2B';
-    drawFittedBoldText(ctx, displayCategory, 632, 220, 612, 94, 52, displayFont);
-    drawFittedBoldText(ctx, `$${shownChips}`, 478, 386, 316, 144, 92, numericFont);
-
-    drawRoundedRectPath(ctx, w - 246, 332, 198, 108, 18);
-    ctx.fillStyle = '#F4A91F';
-    ctx.fill();
-    ctx.strokeStyle = '#121A2B';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.fillStyle = '#121A2B';
-    drawFittedBoldText(ctx, 'SPIN!', w - 147, 388, 172, 56, 36, displayFont);
+    // Crisp category + stake on right bay
+    ctx.fillStyle = '#141B29';
+    drawFittedBoldText(ctx, displayCategory, Math.round(w * 0.66), 224, Math.round(w * 0.54), 88, 46, displayFont);
+    drawFittedBoldText(ctx, `$${shownChips}`, Math.round(w * 0.66), 384, Math.round(w * 0.5), 160, 94, numericFont);
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#C2185B', isKeyholderShielded);
     return;
   }
 
   // -------------------------------------------------------------------------
-  // D4. BRASS SAFE KEY (`🗝️ BRASS SAFE KEY`!)
+  // D4. BRASS SAFE KEY (`🗝️ SAFE KEY`)
   // -------------------------------------------------------------------------
   if (isBrassKey) {
     const creamGrad = ctx.createRadialGradient(w * 0.55, h * 0.55, 36, w * 0.5, h * 0.55, w * 0.65);
@@ -2431,29 +2400,20 @@ function renderTilePlaqueCanvas(
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FFD56B';
-    drawFittedBoldText(ctx, '★ BRASS SAFE KEY', w * 0.5, 78, w - 108, 60, 40, displayFont);
+    drawFittedBoldText(ctx, '🗝️ SAFE KEY', w * 0.5, 78, w - 92, 56, 36, displayFont);
 
-    drawBrassSafeKeyEmblem(ctx, 164, 322, 1.2);
+    drawBrassSafeKeyEmblem(ctx, Math.round(w * 0.22), 322, Math.min(1.12, w / 680));
 
-    ctx.fillStyle = '#121A2B';
-    drawFittedBoldText(ctx, displayCategory, 632, 220, 612, 94, 52, displayFont);
-    drawFittedBoldText(ctx, `$${shownChips}`, 476, 386, 312, 144, 92, numericFont);
-
-    drawRoundedRectPath(ctx, w - 252, 332, 204, 108, 18);
-    ctx.fillStyle = '#5C301B';
-    ctx.fill();
-    ctx.strokeStyle = '#FFD56B';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.fillStyle = '#FFD56B';
-    drawFittedBoldText(ctx, '+KEY!', w - 150, 388, 176, 54, 36, displayFont);
+    ctx.fillStyle = '#141B29';
+    drawFittedBoldText(ctx, displayCategory, Math.round(w * 0.66), 224, Math.round(w * 0.54), 88, 46, displayFont);
+    drawFittedBoldText(ctx, `$${shownChips}`, Math.round(w * 0.66), 384, Math.round(w * 0.5), 160, 94, numericFont);
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#F4A91F', isKeyholderShielded);
     return;
   }
 
   // -------------------------------------------------------------------------
-  // D5. PRESS YOUR LUCK GREMLIN SPIN (`⚡ GREMLIN SPIN`!)
+  // D5. PRESS YOUR LUCK GREMLIN SPIN (`⚡ GREMLIN`)
   // -------------------------------------------------------------------------
   if (isPressLuckSpin) {
     const creamGrad = ctx.createRadialGradient(w * 0.5, h * 0.56, 36, w * 0.5, h * 0.56, w * 0.65);
@@ -2469,7 +2429,7 @@ function renderTilePlaqueCanvas(
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FFF9EC';
-    drawFittedBoldText(ctx, '⚡ GREMLIN LIGHT-SPIN!', w * 0.5, 78, w - 108, 58, 38, displayFont);
+    drawFittedBoldText(ctx, '⚡ GREMLIN', w * 0.5, 78, w - 108, 58, 38, displayFont);
 
     // Chasing 1966 light-board mini squares flanking left & right edges
     const sqColors = ['#0096A6', '#F4A91F', '#E63B7A', '#1E56C5', '#FF6738'];
@@ -2478,24 +2438,15 @@ function renderTilePlaqueCanvas(
       for (const sx of [38, w - 76]) {
         ctx.fillStyle = sqColors[(i + (sx > 100 ? 2 : 0)) % sqColors.length];
         ctx.fillRect(sx, sy, 38, 48);
-        ctx.strokeStyle = '#121A2B';
+        ctx.strokeStyle = '#141B29';
         ctx.lineWidth = 3;
         ctx.strokeRect(sx, sy, 38, 48);
       }
     }
 
-    ctx.fillStyle = '#121A2B';
-    drawFittedBoldText(ctx, displayCategory, w * 0.5, 220, w - 210, 98, 54, displayFont);
-    drawFittedBoldText(ctx, `$${shownChips}`, 338, 390, 328, 148, 94, numericFont);
-
-    drawRoundedRectPath(ctx, w - 354, 336, 254, 106, 18);
-    ctx.fillStyle = '#121A2B';
-    ctx.fill();
-    ctx.strokeStyle = '#FF6738';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.fillStyle = '#FFD56B';
-    drawFittedBoldText(ctx, '+SPINS!', w - 227, 390, 224, 54, 36, displayFont);
+    ctx.fillStyle = '#141B29';
+    drawFittedBoldText(ctx, displayCategory, w * 0.5, 224, w - 210, 98, 54, displayFont);
+    drawFittedBoldText(ctx, `$${shownChips}`, w * 0.5, 384, w - 240, 176, 112, numericFont);
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#FF6738', isKeyholderShielded);
     return;
@@ -2503,12 +2454,11 @@ function renderTilePlaqueCanvas(
 
   // -------------------------------------------------------------------------
   // D6. STANDARD, VIP BLUFF, UNLOCKED VAULT, MYSTERY CURTAIN, OPPONENT CHOICE & SHOWCASE
+  //     Strictly <= 3 clean elements:
+  //       1. Category Title (top band, bold geometric ALL CAPS, max 2 short words)
+  //       2. Big Dollar Value ($200..$500, massive center numeral)
+  //       3. At most 1 Clear Twist Emblem (ONLY on twist tiles; standard tiles show NO badge!)
   // -------------------------------------------------------------------------
-  const vipSpec =
-    isVipBluff && tile.vipId
-      ? VIP_CELEB_CATALOG_V9.find((v) => v.targetId === tile.vipId)
-      : undefined;
-
   const seasonSpec = extras.seasonSpec;
   const seasonNum = seasonSpec?.season ?? 1;
   const isDefaultCreamStyle = trilonStyle.id === 'trilon_acrylite_cream' && Boolean(seasonSpec);
@@ -2525,64 +2475,71 @@ function renderTilePlaqueCanvas(
   let headerBg = trilonStyle.headerBgOverride ?? pal.primaryHex;
   let headerInk = trilonStyle.headerBgOverride ? '#FFFDF7' : pal.headerInkHex;
   let frameStroke = trilonStyle.frameStrokeOverride ?? defaultSeasonFrameStroke;
-  let badgeText = pal.label;
-  let vipBadgeLabel = '';
 
-  if (isVipBluff) {
-    headerBg = '#E6397A';
-    headerInk = '#FFFDF7';
-    frameStroke = '#E6397A';
-    vipBadgeLabel = vipSpec ? vipSpec.name.toUpperCase() : 'VIP GUEST';
-    badgeText = '★ VIP BLUFF';
-  } else if (isUnlockedVault) {
+  type SingleTwistEmblem = {
+    readonly label: string;
+    readonly bg: string;
+    readonly ink: string;
+    readonly stroke: string;
+  };
+  let twistEmblem: SingleTwistEmblem | null = null;
+
+  if (isUnlockedVault) {
     headerBg = '#F4A91F';
-    headerInk = '#1E140E';
+    headerInk = '#141B29';
     frameStroke = '#F4A91F';
-    badgeText = '★ VAULT OPEN!';
+    twistEmblem = { label: '🔓 VAULT OPEN', bg: '#5C301B', ink: '#FFD56B', stroke: '#F4A91F' };
   } else if (isMysteryCurtain) {
     headerBg = '#B81448';
     headerInk = '#FFF9EC';
     frameStroke = '#C2185B';
-    badgeText = extras.rolledMysteryOutcome
-      ? `CURTAIN #${extras.curtainNumber} WILD!`
-      : `★ CURTAIN #${extras.curtainNumber}`;
+    twistEmblem = { label: '❓ MYSTERY', bg: '#9E103C', ink: '#FFF9EC', stroke: '#FFD56B' };
   } else if (isOpponentPick) {
     headerBg = '#B81D48';
     headerInk = '#FFF9EC';
     frameStroke = '#C2185B';
-    badgeText = "◆ RIVAL'S DARE";
+    twistEmblem = { label: '🎭 DARE', bg: '#B81D48', ink: '#FFF9EC', stroke: '#FFD56B' };
   } else if (isInstantBargain) {
     headerBg = '#D9480F';
     headerInk = '#FFF9EC';
     frameStroke = '#FF6738';
-    badgeText = '★ BARGAIN BELL';
+    twistEmblem = { label: '🔔 BARGAIN', bg: '#D9480F', ink: '#FFF9EC', stroke: '#FFD56B' };
   } else if (isShowcaseBonus) {
     headerBg = '#007C8A';
     headerInk = '#FFF9EC';
     frameStroke = '#F4A91F';
-    badgeText = '★ TV SHOWCASE';
+    twistEmblem = { label: '📺 BONUS', bg: '#007C8A', ink: '#FFF9EC', stroke: '#FFD56B' };
+  } else if (isVipBluff) {
+    headerBg = '#E6397A';
+    headerInk = '#FFFDF7';
+    frameStroke = '#E6397A';
+    twistEmblem = { label: '🎭 VIP BLUFF', bg: '#C2185B', ink: '#FFF9EC', stroke: '#FFD56B' };
   } else if (isSpotlightTile) {
     headerBg = '#F2A922';
-    headerInk = '#1E140E';
+    headerInk = '#141B29';
     frameStroke = '#F2A922';
-    badgeText = boardModeV9 === 'SHIFTING_SPOTLIGHT' ? '🔦 1.5×/2× SPOTLIGHT' : '✦ SPOTLIGHT LIVE';
-  } else if (boardModeV9 === 'LIVE_WIRE_FUSE') {
-    headerBg = '#15803D';
-    headerInk = '#FFFDF7';
-    frameStroke = '#15803D';
-    badgeText = '▶ PLAY · LIVE CIRCUIT';
+    twistEmblem = {
+      label: boardModeV9 === 'SHIFTING_SPOTLIGHT' ? '★ 2× SPOTLIGHT' : '✦ SPOTLIGHT',
+      bg: '#F4A91F',
+      ink: '#141B29',
+      stroke: '#5C301B',
+    };
+  } else if (tvTwist === 'SECRET_SQUARE') {
+    headerBg = '#5C301B';
+    headerInk = '#FFD56B';
+    frameStroke = '#F4A91F';
+    twistEmblem = { label: '★ 2× SECRET', bg: '#5C301B', ink: '#FFD56B', stroke: '#F4A91F' };
   } else if (boardModeV9 === 'PRESSURE_COOKER' && (extras.pressureCookerMult ?? 1) > 1) {
     const pMult = extras.pressureCookerMult ?? 1;
     headerBg = pMult >= 2 ? '#FF6B35' : '#D9820B';
     headerInk = '#FFFDF7';
     frameStroke = headerBg;
-    badgeText = `♨️ BOILER ×${pMult.toFixed(2)}`;
-  } else if (extras.dominoAdjacentHint && boardModeV9 === 'GOLDEN_DOMINO_CASCADE') {
-    badgeText = '🟨 DOMINO LINK';
-  } else if (tile.isWheelhouse) {
-    badgeText = '★ WEAK SPOT';
-  } else if (tile.isRiggedSolenoid) {
-    badgeText = 'HOT SPOT';
+    twistEmblem = {
+      label: `♨️ ×${pMult.toFixed(1)}`,
+      bg: headerBg,
+      ink: '#FFF9EC',
+      stroke: '#FFD56B',
+    };
   }
 
   // 1. NTSC-Safe Luminous Warm Broadcast Cream / Equipped Trilon Cosmetic Face!
@@ -2621,14 +2578,14 @@ function renderTilePlaqueCanvas(
   ctx.fillStyle = windowGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // Seasonal Mid-Century Plaque Corner Motifs (strictly outside text/pill zones!)
+  // Seasonal Mid-Century Plaque Corner Motifs (strictly outside text zones!)
   if (isDefaultCreamStyle && !isMysteryCurtain && !isVipBluff) {
     if (seasonNum === 1) {
       ctx.strokeStyle = '#008B94';
       ctx.lineWidth = 4;
       for (const [cx, cy, dx, dy] of [
-        [42, 150, 26, 26],
-        [w - 42, 150, -26, 26],
+        [42, 160, 26, 26],
+        [w - 42, 160, -26, 26],
         [42, h - 42, 26, -26],
         [w - 42, h - 42, -26, -26],
       ] as const) {
@@ -2639,8 +2596,8 @@ function renderTilePlaqueCanvas(
         ctx.stroke();
       }
     } else if (seasonNum === 2) {
-      drawFourPointStarburst(ctx, 54, 166, 16, 5, '#FF6B35');
-      drawFourPointStarburst(ctx, w - 54, 166, 16, 5, '#E6397A');
+      drawFourPointStarburst(ctx, 54, 174, 16, 5, '#FF6B35');
+      drawFourPointStarburst(ctx, w - 54, 174, 16, 5, '#E6397A');
       drawFourPointStarburst(ctx, 54, h - 54, 16, 5, '#E6397A');
       drawFourPointStarburst(ctx, w - 54, h - 54, 16, 5, '#FF6B35');
     } else if (seasonNum === 3) {
@@ -2649,27 +2606,12 @@ function renderTilePlaqueCanvas(
       ctx.strokeRect(32, 32, w - 64, h - 64);
       ctx.strokeStyle = '#15803D';
       ctx.lineWidth = 2;
-      ctx.strokeRect(38, 142, w - 76, h - 180);
-      for (const [dx, dy] of [
-        [54, 166],
-        [w - 54, 166],
-        [54, h - 54],
-        [w - 54, h - 54],
-      ] as const) {
-        ctx.fillStyle = '#15803D';
-        ctx.beginPath();
-        ctx.moveTo(dx, dy - 12);
-        ctx.lineTo(dx + 12, dy);
-        ctx.lineTo(dx, dy + 12);
-        ctx.lineTo(dx - 12, dy);
-        ctx.closePath();
-        ctx.fill();
-      }
+      ctx.strokeRect(38, 150, w - 76, h - 188);
     } else if (seasonNum === 4) {
       ctx.lineWidth = 6;
       for (const [cx, cy, sx, sy] of [
-        [34, 146, 1, 1],
-        [w - 34, 146, -1, 1],
+        [34, 154, 1, 1],
+        [w - 34, 154, -1, 1],
         [34, h - 34, 1, -1],
         [w - 34, h - 34, -1, -1],
       ] as const) {
@@ -2693,24 +2635,19 @@ function renderTilePlaqueCanvas(
     for (let x = 24; x < w - 24; x += chk * 2) {
       ctx.fillStyle = 'rgba(230, 57, 122, 0.24)';
       ctx.fillRect(x, h - 42, chk, 20);
-      ctx.fillRect(x + chk, 136, chk, 14);
+      ctx.fillRect(x + chk, 144, chk, 14);
     }
   }
 
-  // Scalloped 1966 Crimson Velvet Valance & Side Drape Pleats on `MYSTERY_CURTAIN` (compact scallops — zero category overlap!)
+  // Scalloped 1966 Crimson Velvet Valance on `MYSTERY_CURTAIN`
   if (isMysteryCurtain) {
-    ctx.fillStyle = 'rgba(184, 20, 72, 0.13)';
-    for (let sx = 28; sx < 92; sx += 24) {
-      ctx.fillRect(sx, 136, 14, h - 160);
-      ctx.fillRect(w - sx - 14, 136, 14, h - 160);
-    }
     ctx.fillStyle = '#9E103C';
     const scallops = 16;
     const sw = (w - 56) / scallops;
     for (let s = 0; s < scallops; s++) {
       const cx = 28 + (s + 0.5) * sw;
       ctx.beginPath();
-      ctx.arc(cx, 136, sw * 0.5, 0, Math.PI);
+      ctx.arc(cx, 144, sw * 0.5, 0, Math.PI);
       ctx.fill();
     }
     ctx.strokeStyle = '#F4A91F';
@@ -2718,244 +2655,61 @@ function renderTilePlaqueCanvas(
     ctx.beginPath();
     for (let s = 0; s < scallops; s++) {
       const cx = 28 + (s + 0.5) * sw;
-      ctx.arc(cx, 136, sw * 0.5, 0, Math.PI);
+      ctx.arc(cx, 144, sw * 0.5, 0, Math.PI);
     }
     ctx.stroke();
   }
 
-  // Crisscrossing Studio Follow-Spotlight Beams on `OPPONENT_CHOICE`!
-  if (isOpponentPick) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(244, 169, 31, 0.16)';
-    ctx.beginPath();
-    ctx.moveTo(40, 136);
-    ctx.lineTo(220, 136);
-    ctx.lineTo(w * 0.72, h - 24);
-    ctx.lineTo(w * 0.34, h - 24);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(230, 59, 122, 0.12)';
-    ctx.beginPath();
-    ctx.moveTo(w - 40, 136);
-    ctx.lineTo(w - 220, 136);
-    ctx.lineTo(w * 0.28, h - 24);
-    ctx.lineTo(w * 0.66, h - 24);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Top Header Band (`y = 20..136`) — Iconic Living Color Category / Twist Ribbon
+  // ELEMENT 1: TOP CATEGORY HEADER BAND (`y = 20..144`) — Bold Geometric ALL CAPS (zero ellipsis!)
   ctx.fillStyle = headerBg;
-  ctx.fillRect(20, 20, w - 40, 116);
+  ctx.fillRect(20, 20, w - 40, 124);
 
-  if (isDefaultCreamStyle && !isShowcaseBonus && !isUnlockedVault && seasonNum === 2) {
-    ctx.fillStyle = '#FF6B35';
-    ctx.fillRect(20, 132, w - 40, 4);
-    ctx.fillStyle = '#E6397A';
-    ctx.fillRect(20, 136, w - 40, 4);
-  } else if (isDefaultCreamStyle && !isShowcaseBonus && !isUnlockedVault && seasonNum === 3) {
-    ctx.fillStyle = '#D9A441';
-    ctx.fillRect(20, 132, w - 40, 6);
-    ctx.fillStyle = '#15803D';
-    ctx.fillRect(20, 138, w - 40, 3);
-  } else if (isDefaultCreamStyle && !isShowcaseBonus && !isUnlockedVault && seasonNum === 4) {
-    ctx.fillStyle = '#1746A2';
-    ctx.fillRect(20, 132, (w - 40) * 0.5, 8);
-    ctx.fillStyle = '#F2A922';
-    ctx.fillRect(20 + (w - 40) * 0.5, 132, (w - 40) * 0.5, 8);
-  } else {
-    ctx.fillStyle =
-      isShowcaseBonus || isUnlockedVault
-        ? '#F4A91F'
-        : trilonStyle.frameStrokeOverride
-          ? trilonStyle.frameStrokeOverride
-          : (seasonSpec?.tileAccentHex ?? 'rgba(79, 41, 23, 0.26)');
-    ctx.fillRect(20, 132, w - 40, 8);
-  }
+  ctx.fillStyle =
+    isShowcaseBonus || isUnlockedVault
+      ? '#F4A91F'
+      : trilonStyle.frameStrokeOverride
+        ? trilonStyle.frameStrokeOverride
+        : (seasonSpec?.tileAccentHex ?? 'rgba(79, 41, 23, 0.26)');
+  ctx.fillRect(20, 138, w - 40, 8);
 
-  // Left: Category Vector Glyph inside crisp medallion
-  drawCategoryBrassGlyph(ctx, tile.category, 78, 78, 36, headerInk);
-
-  // Right: High-Contrast Multiplier Pill if active (e.g. `1.5×`, `+0.5×`)
-  const multBonus = tile.boardMultBonus;
-  const showMultPill = multBonus >= 0.1 || isOpponentPick;
-  let rightReserved = 42;
-  if (showMultPill) {
-    const multText = isOpponentPick
-      ? '1.5×'
-      : `+${multBonus.toFixed((multBonus * 10) % 1 === 0 ? 1 : 2)}×`;
-    const pillW = 204;
-    const pillH = 80;
-    const pillX = w - pillW - 36;
-    const pillY = 38;
-    rightReserved = pillW + 56;
-
-    drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 16);
-    ctx.fillStyle = highContrastBadges ? '#1E140E' : '#5C301B';
-    ctx.fill();
-    ctx.strokeStyle = '#FFD56B';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFD56B';
-    drawFittedBoldText(ctx, multText, pillX + pillW * 0.5, pillY + pillH * 0.53, pillW - 22, 54, 36, numericFont);
-  }
-
-  // Header Status / Twist Badge Text
-  ctx.textAlign = 'left';
-  ctx.fillStyle = headerInk;
-  const headerMaxW = w - 140 - rightReserved;
-  drawFittedBoldText(
-    ctx,
-    badgeText,
-    132,
-    78,
-    headerMaxW,
-    isVipBluff ? 62 : 54,
-    isVipBluff ? 42 : 34,
-    displayFont,
-  );
-
-  const showChampTargetPill = Boolean(tile.isRivalTarget && !isMysteryCurtain);
-  const hasBottomStatusPill = showChampTargetPill || isKeyholderShielded;
-  const useVipBottomPill = isVipBluff && !hasBottomStatusPill;
-  const useVipMidPill = isVipBluff && hasBottomStatusPill;
-  const elevateStandardBody = hasBottomStatusPill || useVipBottomPill;
-
-  // 4. HERO LEGIBILITY FIRST: BOLD 1966 GEOMETRIC CATEGORY TITLE (`#121A2B` >= 13.7:1 contrast!)
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#121A2B';
+  ctx.fillStyle = headerInk;
   drawFittedBoldText(
     ctx,
     displayCategory,
     w * 0.5,
-    useVipMidPill ? 182 : isMysteryCurtain ? 242 : elevateStandardBody ? 196 : 224,
-    w - (isMysteryCurtain ? 156 : 96),
-    useVipMidPill ? 76 : elevateStandardBody ? 94 : 112,
-    useVipMidPill ? 46 : elevateStandardBody ? 54 : 62,
+    82,
+    w - 76,
+    76,
+    40,
     displayFont,
   );
 
-  if (useVipMidPill) {
-    drawRoundedRectPath(ctx, 64, 224, w - 128, 66, 14);
-    ctx.fillStyle = '#FFFDF7';
-    ctx.fill();
-    ctx.strokeStyle = '#E6397A';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#9E103C';
-    drawFittedBoldText(ctx, `🎭 ${vipBadgeLabel}`, w * 0.5, 257, w - 168, 44, 34, displayFont);
-  } else {
-    // Clean horizontal mid-century domain accent rule
-    const ruleY = elevateStandardBody ? 256 : 298;
-    ctx.strokeStyle =
-      isDefaultCreamStyle && seasonNum === 4
-        ? '#1746A2'
-        : isDefaultCreamStyle && seasonNum === 3
-          ? '#15803D'
-          : isDefaultCreamStyle && seasonNum === 2
-            ? '#FF6B35'
-            : pal.primaryHex;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(84, ruleY);
-    ctx.lineTo(w - 84, ruleY);
-    ctx.stroke();
-  }
-
-  // Subtle connoisseur gold starburst foil seal on unrevealed `SECRET_SQUARE`!
-  if (tvTwist === 'SECRET_SQUARE' && !isSecretRevealed) {
-    drawStarburstFoilSeal(ctx, 88, elevateStandardBody ? 332 : 424, 36, 12);
-  }
-
-  // 5. MONUMENTAL DOLLAR SLAB (`#121A2B` Kodalith Ink >= 13.7:1 contrast!)
+  // ELEMENT 2: MONUMENTAL DOLLAR VALUE (`#141B29` Kodalith Ink >= 13:1 contrast, true 1:1 unstretched proportions!)
   const dollarLabel = `$${shownChips}`;
-
-  if (isMysteryCurtain && !extras.rolledMysteryOutcome) {
-    ctx.fillStyle = '#121A2B';
-    ctx.font = `900 144px ${numericFont}`;
-    ctx.textAlign = 'left';
-    ctx.fillText(dollarLabel, 76, 400);
-
-    drawRoundedRectPath(ctx, w - 424, 338, 356, 114, 20);
-    ctx.fillStyle = '#B81448';
-    ctx.fill();
-    ctx.strokeStyle = '#121A2B';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFF9EC';
-    drawFittedBoldText(ctx, 'WILD SPIN!', w - 246, 397, 322, 60, 40, displayFont);
-  } else if (useVipMidPill) {
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#121A2B';
-    drawFittedBoldText(ctx, dollarLabel, w * 0.5, 344, w - 104, 102, 74, numericFont);
-  } else if (elevateStandardBody) {
-    // Elevated centered dollar baseline gives generous cream breathing room above enlarged mobile sub-pills!
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#121A2B';
-    drawFittedBoldText(ctx, dollarLabel, w * 0.5, 322, w - 104, 122, 86, numericFont);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#141B29';
+  if (twistEmblem) {
+    drawFittedBoldText(ctx, dollarLabel, w * 0.5, 276, w - 96, 156, 92, numericFont);
   } else {
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#121A2B';
-    drawFittedBoldText(ctx, dollarLabel, w * 0.5, 398, w - 104, 184, 114, numericFont);
+    drawFittedBoldText(ctx, dollarLabel, w * 0.5, 324, w - 88, 198, 114, numericFont);
   }
 
-  // Bold Mobile-Readable Bottom Status Banner (`84–92px` tall, `34–44px` bold caps — crisp even on 390x660 5-row phones!)
-  if (isKeyholderShielded && showChampTargetPill) {
-    drawRoundedRectPath(ctx, 56, h - 106, 444, 80, 16);
-    ctx.fillStyle = '#5C301B';
+  // ELEMENT 3: AT MOST 1 CLEAR TWIST EMBLEM (ONLY on twist tiles; standard tiles show NO badge!)
+  if (twistEmblem) {
+    const badgeColor = highContrastBadges ? '#141B29' : twistEmblem.bg;
+    const inkColor = highContrastBadges ? '#FFF9EC' : twistEmblem.ink;
+    const embX = Math.round(w * 0.12);
+    const embW = Math.round(w * 0.76);
+    drawRoundedRectPath(ctx, embX, h - 110, embW, 80, 18);
+    ctx.fillStyle = badgeColor;
     ctx.fill();
-    ctx.strokeStyle = '#FFD56B';
+    ctx.strokeStyle = twistEmblem.stroke;
     ctx.lineWidth = 5;
     ctx.stroke();
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFD56B';
-    drawFittedBoldText(ctx, '★ SAFE SHIELD', 278, h - 65, 404, 44, 34, displayFont);
-
-    drawRoundedRectPath(ctx, w - 500, h - 106, 444, 80, 16);
-    ctx.fillStyle = '#C81E3A';
-    ctx.fill();
-    ctx.strokeStyle = '#FFD56B';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFF9EC';
-    drawFittedBoldText(ctx, '★ CHAMP TARGET', w - 278, h - 65, 404, 44, 34, displayFont);
-  } else if (isKeyholderShielded) {
-    drawRoundedRectPath(ctx, 84, h - 108, w - 168, 82, 16);
-    ctx.fillStyle = '#5C301B';
-    ctx.fill();
-    ctx.strokeStyle = '#FFD56B';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFD56B';
-    drawFittedBoldText(ctx, '★ SAFE SHIELD', w * 0.5, h - 66, w - 216, 48, 38, displayFont);
-  } else if (showChampTargetPill) {
-    drawRoundedRectPath(ctx, 84, h - 108, w - 168, 82, 16);
-    ctx.fillStyle = '#C81E3A';
-    ctx.fill();
-    ctx.strokeStyle = '#FFD56B';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFF9EC';
-    drawFittedBoldText(ctx, '★ CHAMP TARGET', w * 0.5, h - 66, w - 216, 48, 38, displayFont);
-  } else if (useVipBottomPill) {
-    drawRoundedRectPath(ctx, 42, h - 114, w - 84, 90, 18);
-    ctx.fillStyle = '#FFFDF7';
-    ctx.fill();
-    ctx.strokeStyle = '#E6397A';
-    ctx.lineWidth = 6;
-    ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#9E103C';
-    drawFittedBoldText(ctx, `🎭 ${vipBadgeLabel}`, w * 0.5, h - 68, w - 128, 54, 42, displayFont);
+    ctx.fillStyle = inkColor;
+    drawFittedBoldText(ctx, twistEmblem.label, w * 0.5, h - 69, embW - 36, 46, 28, displayFont);
   }
 
   // Brushed Anodized Outer Frame + 4 Sculpted 24K Brass Jewel Rivets!
@@ -3141,6 +2895,9 @@ export class InteractiveBoard3DControllerV7 {
   private activeVetoedCategories: CategoryIdV7[] = [];
   private activeVibePackId: VibePackIdV9 | undefined;
   private activeBoardModeV9: BoardPlayModeV9 = 'CLASSIC_TOTE';
+  private headerFasciaLabel = 'ROUND 1 - CATEGORIES';
+  private headerFasciaCanvas: HTMLCanvasElement | null = null;
+  private headerFasciaTex: THREE.CanvasTexture | null = null;
   private boardOwnedDisposables: { geometries: Set<THREE.BufferGeometry>; materials: Set<THREE.Material>; textures: Set<THREE.Texture> } = {
     geometries: new Set(),
     materials: new Set(),
@@ -3309,6 +3066,72 @@ export class InteractiveBoard3DControllerV7 {
     this.mercyLampMat = null;
     this.overheadCrosshairGroup = null;
     this.currentBeamTiltRad = 0;
+    this.headerFasciaCanvas = null;
+    this.headerFasciaTex = null;
+  }
+
+  private paintHeaderFasciaCanvas(): void {
+    if (!this.headerFasciaCanvas) return;
+    const c = this.headerFasciaCanvas;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    const w = c.width;
+    const h = c.height;
+
+    // Recessed baked Peacock-Espresso enamel backing plate
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0.0, '#165A64');
+    bg.addColorStop(0.5, '#0E3E46');
+    bg.addColorStop(1.0, '#09272D');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Brushed chrome & 24K gold double molding border
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+    ctx.strokeStyle = '#F4A91F';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(20, 20, w - 40, h - 40);
+
+    // Subtle horizontal louvered broadcast texture lines
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+    for (let y = 28; y < h - 28; y += 10) {
+      ctx.fillRect(28, y, w - 56, 3);
+    }
+
+    // True 1:1 Unstretched 3D Extruded Brushed-Brass Typography (`★ ROUND 1 - CATEGORIES ★`)
+    const rawLabel = (this.headerFasciaLabel || 'ROUND 1 - CATEGORIES').toUpperCase();
+    const label = rawLabel.includes('★') ? rawLabel : `★  ${rawLabel}  ★`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let fontPx = Math.round(h * 0.62);
+    while (fontPx > 42) {
+      ctx.font = `900 ${fontPx}px "Jost", "Futura", "Arial Black", sans-serif`;
+      if (ctx.measureText(label).width <= w - 96) break;
+      fontPx -= 3;
+    }
+    ctx.fillStyle = '#1E0E04';
+    ctx.fillText(label, w * 0.5 + 5, h * 0.5 + 8, w - 88);
+    ctx.fillStyle = '#9E5806';
+    ctx.fillText(label, w * 0.5 + 2.5, h * 0.5 + 4, w - 88);
+    const goldGrad = ctx.createLinearGradient(0, h * 0.16, 0, h * 0.84);
+    goldGrad.addColorStop(0.0, '#FFFDF2');
+    goldGrad.addColorStop(0.45, '#FFE07A');
+    goldGrad.addColorStop(1.0, '#D9820B');
+    ctx.fillStyle = goldGrad;
+    ctx.fillText(label, w * 0.5, h * 0.5 + 1, w - 88);
+
+    if (this.headerFasciaTex) {
+      this.headerFasciaTex.needsUpdate = true;
+    }
+  }
+
+  public setHeaderFasciaText(label: string): void {
+    const clean = (label || 'ROUND 1 - CATEGORIES').trim();
+    if (!clean || clean === this.headerFasciaLabel) return;
+    this.headerFasciaLabel = clean;
+    this.paintHeaderFasciaCanvas();
   }
 
   /**
@@ -3900,56 +3723,201 @@ export class InteractiveBoard3DControllerV7 {
       }),
     );
 
-    // A. Grounded Mid-Century Sculpted American Teak & Satin Aluminum Pedestal Base + Contact AO
-    const plinthW = this.isPortraitMode ? 1.98 : 3.24;
+    // A. Grounded Stepped American Walnut & Brushed-Brass Upright Cabinet Plinth (`y = 0..0.18m`)
+    const daisW = this.isPortraitMode ? 2.98 : 4.78;
+    const daisD = this.isPortraitMode ? 1.18 : 1.34;
+    const daisOffsetZ = 0.04;
     this.addBoardContactShadow(
       this.pedestalGroup,
-      plinthW * 0.68,
-      1.24,
-      0.0135,
+      daisW * 0.62,
+      daisD * 0.72,
+      0.006,
       0,
-      -0.02,
-      0.62,
+      daisOffsetZ,
+      0.78,
     );
+
     const plinthSlab = new THREE.Mesh(
-      this.trackGeom(createChamferedSlabGeometry(plinthW, 0.09, 1.72, 0.08, 0.016)),
+      this.trackGeom(createChamferedSlabGeometry(daisW, 0.075, daisD, 0.12, 0.016)),
       woodMat,
     );
+    plinthSlab.position.set(0, 0.0375, daisOffsetZ);
     plinthSlab.receiveShadow = true;
     plinthSlab.castShadow = true;
     this.pedestalGroup.add(plinthSlab);
 
+    const footlightCoveMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xffd56b,
+        emissive: 0xffb838,
+        emissiveIntensity: 1.05,
+        roughness: 0.2,
+        metalness: 0.12,
+      }),
+    );
+    const footlightFront = new THREE.Mesh(
+      this.trackGeom(createChamferedSlabGeometry(daisW - 0.22, 0.024, 0.026, 0.008, 0.004)),
+      footlightCoveMat,
+    );
+    footlightFront.position.set(0, 0.02, daisOffsetZ + daisD * 0.5 + 0.005);
+    this.pedestalGroup.add(footlightFront);
+
     const brassStep = new THREE.Mesh(
-      this.trackGeom(createChamferedSlabGeometry(plinthW - 0.22, 0.045, 1.5, 0.06, 0.01)),
+      this.trackGeom(createChamferedSlabGeometry(daisW - 0.16, 0.05, daisD - 0.16, 0.09, 0.012)),
       brassMat,
     );
-    brassStep.position.y = 0.092;
+    brassStep.position.set(0, 0.096, daisOffsetZ);
+    brassStep.receiveShadow = true;
+    brassStep.castShadow = true;
     this.pedestalGroup.add(brassStep);
 
-    const colTopY = (this.isPortraitMode ? PORTRAIT_PIVOT_Y : TABLE_PIVOT_Y) - 0.13;
-    const colProfile = [
-      new THREE.Vector2(0.2, 0.0),
-      new THREE.Vector2(0.18, 0.08),
-      new THREE.Vector2(0.115, 0.14),
-      new THREE.Vector2(0.105, colTopY * 0.78),
-      new THREE.Vector2(0.165, colTopY * 0.9),
-      new THREE.Vector2(0.205, colTopY),
-    ];
-    const colGeom = this.trackGeom(new THREE.LatheGeometry(colProfile, 28));
-    const colSpan = this.isPortraitMode ? 0.58 : 1.04;
-    for (const sx of [-colSpan, colSpan]) {
-      const stanchion = new THREE.Mesh(colGeom, aluminumMat);
-      stanchion.position.set(sx, 0.135, -0.06);
-      stanchion.castShadow = true;
-      this.pedestalGroup.add(stanchion);
-    }
-
-    // B. Raked Sunlit American Teak Under-Hull & Rich 1966 Broadcast Navy Shadowbox Bed
-    const underHull = new THREE.Mesh(
-      this.trackGeom(createChamferedSlabGeometry(bedW, 0.11, bedD, 0.075, 0.014)),
+    const upperDaisDeck = new THREE.Mesh(
+      this.trackGeom(createChamferedSlabGeometry(daisW - 0.32, 0.058, daisD - 0.3, 0.08, 0.012)),
       woodMat,
     );
-    underHull.position.y = -0.115;
+    upperDaisDeck.position.set(0, 0.148, daisOffsetZ);
+    upperDaisDeck.receiveShadow = true;
+    upperDaisDeck.castShadow = true;
+    this.pedestalGroup.add(upperDaisDeck);
+
+    // Baked Peacock-Turquoise Enamel & Brushed-Chrome Upright Cabinet Base Skirt seating monolith solidly onto dais!
+    const cabinetEnamelMat = this.trackMat(
+      new THREE.MeshPhysicalMaterial({
+        color: this.activeSeason === 2 ? 0xb82458 : this.activeSeason === 3 ? 0x166838 : this.activeSeason === 4 ? 0x1b4ca8 : 0x227e8c,
+        roughness: 0.24,
+        metalness: 0.22,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.12,
+      }),
+    );
+    const baseSkirt = new THREE.Mesh(
+      this.trackGeom(createChamferedSlabGeometry(bedW + 0.16, 0.24, 0.66, 0.08, 0.014)),
+      cabinetEnamelMat,
+    );
+    baseSkirt.position.set(0, 0.26, 0.04);
+    baseSkirt.castShadow = true;
+    baseSkirt.receiveShadow = true;
+    const baseChromeBumper = new THREE.Mesh(
+      this.trackGeom(createChamferedSlabGeometry(bedW + 0.22, 0.048, 0.72, 0.08, 0.01)),
+      aluminumMat,
+    );
+    baseChromeBumper.position.set(0, 0.185, 0.04);
+    this.pedestalGroup.add(baseSkirt, baseChromeBumper);
+
+    // B. Deep 8-Foot Upright Baked-Enamel & Brushed-Chrome Network Tote Monolith Body (`rakedChassisGroup`)
+    const totalMonolithDepthZ = bedD + 0.44;
+    const monolithCenterZ = -0.22;
+    const cabinetBackBox = new THREE.Mesh(
+      this.trackGeom(createChamferedSlabGeometry(bedW + 0.18, 0.32, totalMonolithDepthZ, 0.11, 0.018)),
+      cabinetEnamelMat,
+    );
+    cabinetBackBox.position.set(0, -0.31, monolithCenterZ);
+    cabinetBackBox.castShadow = true;
+    cabinetBackBox.receiveShadow = true;
+    this.rakedChassisGroup.add(cabinetBackBox);
+
+    // Upper Turquoise Enamel Header Forehead Panel (`lz = -bedD * 0.5 - 0.22`)
+    const upperHeaderEnamel = new THREE.Mesh(
+      this.trackGeom(createChamferedSlabGeometry(bedW + 0.12, 0.11, 0.42, 0.05, 0.01)),
+      cabinetEnamelMat,
+    );
+    upperHeaderEnamel.position.set(0, -0.02, -bedD * 0.5 - 0.22);
+    this.rakedChassisGroup.add(upperHeaderEnamel);
+
+    // Brushed-Chrome Outer Wrap-Around Side Cheeks & Rounded Crown Molding Arch
+    const sideCheekGeom = this.trackGeom(
+      createChamferedSlabGeometry(0.055, 0.38, totalMonolithDepthZ - 0.06, 0.02, 0.008),
+    );
+    for (const cx of [-(bedW * 0.5 + 0.095), bedW * 0.5 + 0.095]) {
+      const cheek = new THREE.Mesh(sideCheekGeom, aluminumMat);
+      cheek.position.set(cx, -0.26, monolithCenterZ);
+      this.rakedChassisGroup.add(cheek);
+    }
+    const crownChromeMolding = new THREE.Mesh(
+      this.trackGeom(createChamferedSlabGeometry(bedW + 0.24, 0.39, 0.09, 0.04, 0.012)),
+      aluminumMat,
+    );
+    crownChromeMolding.position.set(0, -0.26, -bedD * 0.5 - 0.43);
+    this.rakedChassisGroup.add(crownChromeMolding);
+
+    // Upper `ROUND 1 - CATEGORIES` 3D Extruded Brass/Enamel Header Fascia Bay (True 1:1 Aspect!)
+    const fasciaW = bedW - 0.14;
+    const fasciaD = this.isPortraitMode ? 0.32 : 0.36;
+    const fasciaZ = -bedD * 0.5 - 0.22;
+    const fasciaPlaneW = fasciaW - 0.06;
+    const fasciaPlaneD = fasciaD - 0.04;
+    const fasciaHousing = new THREE.Mesh(
+      this.trackGeom(createChamferedSlabGeometry(fasciaW, 0.045, fasciaD, 0.03, 0.006)),
+      aluminumMat,
+    );
+    fasciaHousing.position.set(0, 0.088, fasciaZ);
+    this.rakedChassisGroup.add(fasciaHousing);
+
+    if (typeof document !== 'undefined') {
+      this.headerFasciaCanvas = document.createElement('canvas');
+      this.headerFasciaCanvas.height = 192;
+      this.headerFasciaCanvas.width = Math.max(
+        768,
+        Math.min(3072, Math.round(192 * (fasciaPlaneW / Math.max(0.1, fasciaPlaneD)))),
+      );
+      this.headerFasciaTex = this.trackTex(new THREE.CanvasTexture(this.headerFasciaCanvas));
+      this.headerFasciaTex.colorSpace = THREE.SRGBColorSpace;
+      this.headerFasciaTex.anisotropy = 16;
+      this.paintHeaderFasciaCanvas();
+
+      const fasciaPlaneGeom = this.trackGeom(new THREE.PlaneGeometry(fasciaPlaneW, fasciaPlaneD));
+      fasciaPlaneGeom.rotateX(-Math.PI * 0.5);
+      const fasciaFaceMat = this.trackMat(
+        new THREE.MeshBasicMaterial({
+          map: this.headerFasciaTex,
+          toneMapped: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        }),
+      );
+      const fasciaFaceMesh = new THREE.Mesh(fasciaPlaneGeom, fasciaFaceMat);
+      fasciaFaceMesh.position.set(0, 0.138, fasciaZ);
+      this.rakedChassisGroup.add(fasciaFaceMesh);
+    }
+
+    // Left-Side Electro-Mechanical Hand-Cranks & Riveted Chrome Service Panel
+    if (!this.isPortraitMode) {
+      const leftSideX = -(bedW * 0.5 + 0.13);
+      const servicePlate = new THREE.Mesh(
+        this.trackGeom(createChamferedSlabGeometry(0.03, 0.22, 0.92, 0.02, 0.005)),
+        aluminumMat,
+      );
+      servicePlate.position.set(leftSideX, -0.22, 0.18);
+      this.rakedChassisGroup.add(servicePlate);
+      for (const crankZ of [-0.08, 0.42] as const) {
+        const crankHub = new THREE.Mesh(
+          this.trackGeom(new THREE.CylinderGeometry(0.055, 0.055, 0.06, 16)),
+          brassMat,
+        );
+        crankHub.rotation.z = Math.PI * 0.5;
+        crankHub.position.set(leftSideX - 0.035, -0.14, crankZ);
+        const crankWheel = new THREE.Mesh(
+          this.trackGeom(new THREE.TorusGeometry(0.11, 0.016, 10, 24)),
+          aluminumMat,
+        );
+        crankWheel.rotation.y = Math.PI * 0.5;
+        crankWheel.position.set(leftSideX - 0.068, -0.14, crankZ);
+        const crankKnob = new THREE.Mesh(
+          this.trackGeom(new THREE.CylinderGeometry(0.018, 0.018, 0.075, 12)),
+          woodMat,
+        );
+        crankKnob.rotation.z = Math.PI * 0.5;
+        crankKnob.position.set(leftSideX - 0.105, -0.14, crankZ + 0.075);
+        this.rakedChassisGroup.add(crankHub, crankWheel, crankKnob);
+      }
+    }
+
+    const underHull = new THREE.Mesh(
+      this.trackGeom(createChamferedSlabGeometry(bedW, 0.11, bedD, 0.075, 0.014)),
+      cabinetEnamelMat,
+    );
+    underHull.position.y = -0.065;
     underHull.castShadow = true;
     underHull.receiveShadow = true;
     this.rakedChassisGroup.add(underHull);
@@ -3966,6 +3934,21 @@ export class InteractiveBoard3DControllerV7 {
     recessedBed.position.y = -0.022;
     recessedBed.receiveShadow = true;
     this.rakedChassisGroup.add(recessedBed);
+
+    // Horizontal Polished-Chrome Trilon Spindle Rods spanning across each tile row!
+    const uniqueRowZs = Array.from(
+      new Set((this.tiles.length > 0 ? this.tiles : spec.slots).map((s) => Number(s.z.toFixed(2)))),
+    );
+    const spindleSpanW = bedW - railW * 2 - 0.04;
+    const horizSpindleGeom = this.trackGeom(
+      new THREE.CylinderGeometry(0.014, 0.014, spindleSpanW, 14),
+    );
+    horizSpindleGeom.rotateZ(Math.PI * 0.5);
+    for (const rz of uniqueRowZs) {
+      const rod = new THREE.Mesh(horizSpindleGeom, aluminumMat);
+      rod.position.set(0, 0.095, rz);
+      this.rakedChassisGroup.add(rod);
+    }
 
     // Backlit Peacock Acrylite Perimeter Light Cove Bars inside the Shadowbox (`y = 0.012m`, zero overlap!)
     const coveInsetX = bedW * 0.5 - railW - 0.022;
@@ -4429,16 +4412,16 @@ export class InteractiveBoard3DControllerV7 {
     ];
     const bulbGeom = this.trackGeom(new THREE.LatheGeometry(bulbProfile, 10));
     const socketGeom = this.trackGeom(new THREE.CylinderGeometry(0.029, 0.033, 0.016, 10));
-    const haloScale = this.isPortraitMode ? 0.145 : 0.165;
+    const haloScale = this.isPortraitMode ? 0.175 : 0.195;
     const haloQuadGeom = this.trackGeom(new THREE.PlaneGeometry(haloScale, haloScale));
-    haloQuadGeom.rotateX(-0.78); // Tilted cleanly toward the overhead studio camera!
+    haloQuadGeom.rotateX(-Math.PI * 0.5); // Faces forward (+Y local -> +Z world) on Upright Tote Monolith!
 
     const positions: Array<[number, number, number]> = [];
     const railX = bedW * 0.5 - railW * 0.5;
     const topZ = -bedD * 0.5 + (this.isPortraitMode ? 0.048 : 0.058);
     const botZ = bedD * 0.5 - (this.isPortraitMode ? 0.044 : 0.05);
-    const topBotCount = this.isPortraitMode ? 6 : 10;
-    const sideCount = this.isPortraitMode ? 7 : 6;
+    const topBotCount = this.isPortraitMode ? 10 : 16;
+    const sideCount = this.isPortraitMode ? 12 : 10;
 
     // Top row (left -> right)
     for (let i = 0; i < topBotCount; i++) {
@@ -6925,26 +6908,26 @@ export class InteractiveBoard3DControllerV7 {
     return { tileW: 0.74, tileD: 0.54 };
   }
 
-  private buildSculptedVaultPadlock(): THREE.Group {
+  private buildSculptedVaultPadlock(tileW = 0.74, tileD = 0.54): THREE.Group {
     const lockGroup = new THREE.Group();
-    lockGroup.name = 'VaultPadlock3D';
+    lockGroup.name = 'VaultCageAndPadlock3D';
 
     const goldLockMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
         color: 0xf6bc33,
         emissive: 0x7c4a00,
-        emissiveIntensity: 0.45,
+        emissiveIntensity: 0.42,
         roughness: 0.18,
         metalness: 0.92,
         clearcoat: 0.7,
       }),
     );
-    const steelShackleMat = this.trackMat(
+    const steelBarMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0xe6edf5,
-        roughness: 0.2,
+        color: 0xdbe4ee,
+        roughness: 0.18,
         metalness: 0.94,
-        clearcoat: 0.5,
+        clearcoat: 0.55,
       }),
     );
     const keyholeMat = this.trackMat(
@@ -6955,29 +6938,51 @@ export class InteractiveBoard3DControllerV7 {
       }),
     );
 
-    // Sculpted chamfered gold padlock body
+    // 5 Real 3D Cylindrical Steel Vault Bars framed strictly in the LOWER louver window (leaving Category & `$500` 100% unobstructed!)
+    const cageSpanW = tileW * 0.74;
+    const barLenD = tileD * 0.24;
+    const cageCenterZ = tileD * 0.265;
+    const vertBarGeom = this.trackGeom(new THREE.CylinderGeometry(0.0075, 0.0075, barLenD, 12));
+    vertBarGeom.rotateX(Math.PI * 0.5);
+    for (let bi = 0; bi < 5; bi++) {
+      const bx = -cageSpanW * 0.5 + (bi / 4) * cageSpanW;
+      const bar = new THREE.Mesh(vertBarGeom, steelBarMat);
+      bar.position.set(bx, 0.011, cageCenterZ);
+      bar.castShadow = true;
+      lockGroup.add(bar);
+    }
+    const railSlabGeom = this.trackGeom(
+      createChamferedSlabGeometry(cageSpanW + 0.028, 0.013, 0.016, 0.004, 0.002),
+    );
+    for (const rz of [-barLenD * 0.48, barLenD * 0.48] as const) {
+      const rail = new THREE.Mesh(railSlabGeom, steelBarMat);
+      rail.position.set(0, 0.014, cageCenterZ + rz);
+      lockGroup.add(rail);
+    }
+
+    // Compact Brushed-Brass & Steel Corner Padlock Badge in lower-right recess (zero `$500` digit overlap!)
+    const padX = cageSpanW * 0.36;
+    const padZ = cageCenterZ + 0.008;
     const body = new THREE.Mesh(
-      this.trackGeom(createChamferedSlabGeometry(0.12, 0.036, 0.105, 0.018, 0.006)),
+      this.trackGeom(createChamferedSlabGeometry(0.074, 0.026, 0.068, 0.011, 0.004)),
       goldLockMat,
     );
-    body.position.set(0, 0.0, 0.03);
+    body.position.set(padX, 0.024, padZ + 0.018);
     lockGroup.add(body);
 
-    // Curved brushed-steel U-shackle arch
     const shackle = new THREE.Mesh(
-      this.trackGeom(new THREE.TorusGeometry(0.038, 0.011, 10, 20, Math.PI)),
-      steelShackleMat,
+      this.trackGeom(new THREE.TorusGeometry(0.022, 0.007, 10, 20, Math.PI)),
+      steelBarMat,
     );
     shackle.rotation.x = -Math.PI * 0.5;
-    shackle.position.set(0, 0.018, -0.02);
+    shackle.position.set(padX, 0.024, padZ - 0.014);
     lockGroup.add(shackle);
 
-    // Keyhole escutcheon detail on top face of lock
     const keyhole = new THREE.Mesh(
-      this.trackGeom(new THREE.CylinderGeometry(0.013, 0.013, 0.008, 12)),
+      this.trackGeom(new THREE.CylinderGeometry(0.008, 0.008, 0.007, 12)),
       keyholeMat,
     );
-    keyhole.position.set(0, 0.036, 0.024);
+    keyhole.position.set(padX, 0.038, padZ + 0.018);
     lockGroup.add(keyhole);
 
     return lockGroup;
@@ -7267,13 +7272,17 @@ export class InteractiveBoard3DControllerV7 {
     champagneCoreMesh.receiveShadow = false;
     trilonFlipGroup.add(champagneCoreMesh);
 
-    // 4c. Ultra-HD `1024x512` Mipmapped `CanvasTexture` Living Color Front Plaque (fills 92% x 90% of tile!)
+    // 4c. True 1:1 Aspect Mipmapped `CanvasTexture` Living Color Front Plaque (fills 92% x 90% of tile!)
+    const plaqueW = tileW * (tile.shape === 'HEX' ? 0.8 : 0.92);
+    const plaqueD = tileD * (tile.shape === 'HEX' ? 0.78 : 0.9);
+    const plaqueAspect = Math.max(0.95, Math.min(2.2, plaqueW / Math.max(0.1, plaqueD)));
+
     let plaqueCanvas: HTMLCanvasElement | null = null;
     let plaqueTexture: THREE.CanvasTexture | null = null;
     if (typeof document !== 'undefined') {
       plaqueCanvas = document.createElement('canvas');
-      plaqueCanvas.width = 1024;
       plaqueCanvas.height = 512;
+      plaqueCanvas.width = Math.round(512 * plaqueAspect);
       const breakdown = this.twistsEngine.evaluateTileModifiers(tile, this.tiles);
       renderTilePlaqueCanvas(plaqueCanvas, tile, breakdown, this.highContrastBadges, {
         secretRevealed: this.twistsEngine.isSecretSquareRevealed(tile.index),
@@ -7305,8 +7314,6 @@ export class InteractiveBoard3DControllerV7 {
       plaqueTexture.needsUpdate = true;
     }
 
-    const plaqueW = tileW * (tile.shape === 'HEX' ? 0.8 : 0.92);
-    const plaqueD = tileD * (tile.shape === 'HEX' ? 0.78 : 0.9);
     const plaqueGeom = this.trackGeom(new THREE.PlaneGeometry(plaqueW, plaqueD));
     plaqueGeom.rotateX(-Math.PI * 0.5);
     // `toneMapped: false` prevents AgXToneMapping from crushing `#FFF9EC` backlit cream into `#CBC5BA` putty-grey!
@@ -7352,10 +7359,10 @@ export class InteractiveBoard3DControllerV7 {
     }
     liftGroup.add(new THREE.Mesh(this.trackGeom(mergeNonIndexed(collarParts)), brassPinMat));
 
-    // 4d. Sculpted 3D Gold Padlock Emblem (nestled cleanly in dedicated top-right clasp bay — zero text overlap!)
-    const vaultLockGroup = this.buildSculptedVaultPadlock();
-    vaultLockGroup.position.set(tileW * 0.36, 0.028, -tileD * 0.33);
-    vaultLockGroup.scale.setScalar(0.76);
+    // 4d. Sculpted 3D Steel Vault Prison-Bar Cage + Heavy Center Brass/Steel Padlock!
+    const vaultLockGroup = this.buildSculptedVaultPadlock(tileW, tileD);
+    vaultLockGroup.position.set(0, 0.028, 0);
+    vaultLockGroup.scale.setScalar(1.0);
     vaultLockGroup.visible = tile.tvTwist === 'LOCKED_VAULT' && Boolean(tile.isVaultLocked);
     trilonFlipGroup.add(vaultLockGroup);
 
@@ -7645,6 +7652,9 @@ export class InteractiveBoard3DControllerV7 {
   }
 
   private syncDynamicBoardVisuals(): void {
+    const mountVisible =
+      this.rootGroup.visible && (this.rootGroup.parent ? this.rootGroup.parent.visible : true);
+    this.pedestalGroup.visible = mountVisible && this.rakedChassisGroup.visible;
     const gState = this.twistsEngine.getGimmickState();
 
     // Update Hex-Bridge glowing Living Color Acrylite conduits when adjacent tiles are claimed (ZERO dark brown mud!)
@@ -8268,6 +8278,8 @@ export class InteractiveBoard3DControllerV7 {
     const dt = Math.min(0.05, Math.max(0.0001, dtSec));
     const choreoDt = Math.min(0.25, Math.max(0.0001, dtSec));
     this.elapsedSec += dt;
+    const mountVisible = this.rootGroup.visible && (this.rootGroup.parent ? this.rootGroup.parent.visible : true);
+    this.pedestalGroup.visible = mountVisible && this.rakedChassisGroup.visible;
     const gState = this.twistsEngine.getGimmickState();
     const motionScale = this.reducedMotion ? 0.15 : 1.0;
 

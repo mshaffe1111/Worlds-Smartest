@@ -982,6 +982,13 @@ export class ReliefGlobeContraptionV7 {
     }
   }
 
+  public lockPinAtCenter(): void {
+    if (this.isLocked || this.disposed) return;
+    this.velLat = 0;
+    this.velLng = 0;
+    this.plantPin(this.camLatDeg, this.camLngDeg);
+  }
+
   /**
    * Completes the 280ms lock and reveals:
    *  1. `fwidth()`-smooth Dashed Gold `350 KM` (`1.0x` Bullseye) geodesic ring

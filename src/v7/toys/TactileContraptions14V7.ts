@@ -51,6 +51,7 @@ import {
   type CyanotypeZoneIndexV7,
 } from './CyanotypePlates20V7';
 import { mountReliefGlobeContraptionV7 } from './ReliefGlobeContraptionV7';
+import { renderPictureMonitorPlateV10 } from '../../v10/PictureMonitorPlatesV10';
 
 export interface ShutterToyResolutionV8 extends ToyResolutionV7 {
   readonly shutterSolvedAtCount?: number;
@@ -117,8 +118,16 @@ export interface MountedTactileContraptionV7 {
    * right onto each live option pad (or audience consensus overlay on showcase toys).
    */
   showAudiencePollOverlay(percentages: readonly number[]): void;
+  /**
+   * Re-arms the capture-phase input gate (e.g. after dismissing a Coach modal),
+   * resetting `sawFreshPointerDown`, clearing any half-thrown drag state, and
+   * enforcing a fresh `ms` (default 320ms) anti-bleed window.
+   */
+  rearmInputWindow?(ms?: number): void;
   dispose(): void;
 }
+
+export type MountedContraptionV7 = MountedTactileContraptionV7;
 
 export interface ToyContraptionMetaV7 {
   readonly toyId: ToyIdV7;
@@ -723,33 +732,42 @@ function ensureTactileContraptionsStylesV7(): void {
       flex: 0 0 auto;
     }
 
-    /* Illuminated 1966 Backlit Acrylite Warm TV Cream Plaque w/ Fine Cotton Micro-Grain */
+    /* Illuminated 1966 Backlit Acrylite & Brushed-Brass Console Choice Paddle */
     .ws7-cream-plaque {
       position: relative;
       overflow: hidden;
       background:
         repeating-linear-gradient(
           0deg,
-          rgba(148, 112, 54, 0.028) 0px,
-          rgba(148, 112, 54, 0.028) 1px,
+          rgba(148, 112, 54, 0.03) 0px,
+          rgba(148, 112, 54, 0.03) 1px,
           transparent 1px,
           transparent 4px
         ),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0) 44%),
-        linear-gradient(180deg, #FFFDF8 0%, #FFF6E3 68%, #F0DFBF 100%);
+        linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 42%),
+        linear-gradient(180deg, #FFFDF8 0%, #FFF5DE 65%, #EDD6AE 100%);
       color: #141B29;
-      border: none;
-      border-radius: 13px;
+      border: 2px solid #C8963E;
+      border-radius: 14px;
       box-shadow:
         inset 0 2px 0 #FFFFFF,
-        inset 0 -1.5px 0 rgba(186, 158, 108, 0.6),
-        0 3.5px 0 #BFA576,
-        0 7px 15px rgba(30, 20, 14, 0.28);
+        inset 0 -1.5px 0 rgba(168, 126, 62, 0.55),
+        0 4px 0 #7E4E22,
+        0 8px 18px rgba(28, 14, 6, 0.34);
+      transition: transform 0.1s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+
+    .ws7-cream-plaque:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow:
+        inset 0 1.5px 0 #FFFFFF,
+        0 1.5px 0 #7E4E22,
+        0 4px 10px rgba(28, 14, 6, 0.28);
     }
 
     .ws7-choice-copy {
       font-family: var(--ws7-toy-sans);
-      font-size: clamp(15px, 1.8vw, 17px);
+      font-size: clamp(15.5px, 1.85vw, 18px);
       font-weight: 700;
       line-height: 1.22;
       color: #141B29;
@@ -1350,9 +1368,10 @@ function ensureTactileContraptionsStylesV7(): void {
       flex: 0 0 auto;
     }
     .ws7-picture-screen {
-      flex: 0 0 132px;
-      width: 132px;
-      height: 83px;
+      flex: 0 0 144px;
+      width: 144px;
+      height: auto;
+      aspect-ratio: 16 / 9;
       border-radius: 11px;
       padding: 2.5px;
       background: linear-gradient(155deg, #FFF3B0 0%, #F2A922 48%, #8F5A12 100%);
@@ -1362,10 +1381,30 @@ function ensureTactileContraptionsStylesV7(): void {
         0 1px 0 rgba(255, 246, 227, 0.55);
       overflow: hidden;
     }
-    @container ws7toy (max-width: 420px) {
-      .ws7-picture-dials {
-        display: none;
-      }
+    .ws10-picture-plate-frame {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 8px;
+      background: #141B29;
+    }
+    .ws10-picture-plate-frame--bespoke {
+      background: transparent;
+    }
+    .ws10-picture-plate-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .ws10-picture-plate-frame--bespoke .ws10-picture-plate-img {
+      object-fit: contain;
+    }
+    .ws7-picture-screen .ws10-picture-plate-caption {
+      display: none;
     }
     .ws7-picture-color-dots {
       display: inline-flex;
@@ -1448,6 +1487,36 @@ function ensureTactileContraptionsStylesV7(): void {
         inset 5px 0 0 #00B2C4,
         0 4px 0 #9BB3C9,
         0 7px 16px rgba(30, 20, 14, 0.32);
+    }
+    @container ws7toy (max-width: 450px) {
+      .ws7-picture-dials,
+      .ws7-picture-color-dots {
+        display: none;
+      }
+      .ws7-picture-ch-tag {
+        font-size: 13px;
+        letter-spacing: 0.015em;
+        line-height: 1.12;
+      }
+      .ws7-picture-sub {
+        font-size: 13.5px;
+        line-height: 1.15;
+      }
+    }
+    @media (max-width: 480px) {
+      .ws7-picture-dials,
+      .ws7-picture-color-dots {
+        display: none;
+      }
+      .ws7-picture-ch-tag {
+        font-size: 13px;
+        letter-spacing: 0.015em;
+        line-height: 1.12;
+      }
+      .ws7-picture-sub {
+        font-size: 13.5px;
+        line-height: 1.15;
+      }
     }
 
     /* --- CARD STYLE 4: SPOT_THE_MYTH (Cerise/Vermilion Klaxon Alert Frame) --- */
@@ -1546,49 +1615,32 @@ function ensureTactileContraptionsStylesV7(): void {
       background: linear-gradient(180deg, #D98A1A 0%, #A95C06 100%);
     }
 
-    /* --- CARD STYLES 7, 8, 9: ODD_ONE_OUT / FINISH_THE_LINE / WHO_WHAT_AM_I --- */
+    /* --- CARD STYLES 7, 8, 9: ODD_ONE_OUT / FINISH_THE_LINE / WHO_WHAT_AM_I (Borderless Editorial Kicker) --- */
     .ws7-cue-style-banner {
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 6px 12px;
-      border-radius: 10px;
+      padding: 2px 6px 4px;
+      border: none;
+      background: transparent;
+      box-shadow: none;
       font-family: var(--ws7-toy-caps);
-      font-size: 14.5px;
+      font-size: 13.5px;
       font-weight: 900;
-      letter-spacing: 0.045em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
       text-align: center;
-      line-height: 1.18;
+      line-height: 1.2;
+      color: #ffd56b;
       flex: 0 0 auto;
     }
     .ws7-cue-style-banner--odd {
-      background: linear-gradient(90deg, #00747C 0%, #008B94 55%, #D9651B 100%);
-      color: #FFFDF7;
-      border: 2px solid #FFD166;
-      box-shadow: 0 4px 12px rgba(42, 22, 10, 0.28);
-    }
-    .ws7-style-odd_one_out .ws7-classic-pads-grid {
-      padding: 6px;
-      border-radius: 15px;
-      background: linear-gradient(135deg, rgba(0, 139, 148, 0.14) 0%, rgba(255, 107, 53, 0.14) 100%);
-      box-shadow: inset 0 0 0 2px rgba(217, 164, 65, 0.65);
+      color: #ffd56b;
     }
     .ws7-cue-style-banner--line {
-      background:
-        repeating-linear-gradient(
-          90deg,
-          rgba(217, 164, 65, 0.1) 0px,
-          rgba(217, 164, 65, 0.1) 12px,
-          transparent 12px,
-          transparent 24px
-        ),
-        linear-gradient(180deg, #FAF2DF 0%, #EFE0BE 100%);
-      color: #3E2012;
-      border: 2px solid #6E3B23;
-      box-shadow: inset 0 1px 0 #FFFDF7, 0 4px 10px rgba(42, 22, 10, 0.24);
+      color: #ffe8a3;
     }
     .ws7-style-finish_the_line .ws7-studio-pad {
       box-shadow:
@@ -1596,12 +1648,6 @@ function ensureTactileContraptionsStylesV7(): void {
         inset 6px 0 0 #D9A441,
         0 4px 0 #9E7C44,
         0 7px 15px rgba(42, 22, 10, 0.26);
-    }
-    .ws7-cue-style-banner--riddle {
-      background: linear-gradient(90deg, #5C301B 0%, #6E3B23 50%, #00747C 100%);
-      color: #FAF2DF;
-      border: 2px solid #D9A441;
-      box-shadow: 0 4px 12px rgba(42, 22, 10, 0.3);
     }
     .ws7-style-who_what_am_i .ws7-studio-pad {
       box-shadow:
@@ -1747,9 +1793,9 @@ function ensureTactileContraptionsStylesV7(): void {
         .ws7-picture-screen {
           flex: 0 0 auto;
           width: 100%;
-          max-width: 216px;
+          max-width: 224px;
           height: auto;
-          aspect-ratio: 160 / 100;
+          aspect-ratio: 16 / 9;
         }
         .ws7-picture-meta {
           align-items: center;
@@ -1770,9 +1816,10 @@ function ensureTactileContraptionsStylesV7(): void {
         padding: 5px 9px;
       }
       .ws7-picture-screen {
-        flex: 0 0 124px;
-        width: 124px;
-        height: 78px;
+        flex: 0 0 136px;
+        width: 136px;
+        height: auto;
+        aspect-ratio: 16 / 9;
       }
     }
 
@@ -2124,7 +2171,7 @@ function ensureTactileContraptionsStylesV7(): void {
     /* 5. TOY_05_RELIEF_GLOBE_3D Walnut & Brushed-Brass Turntable Rim */
     .ws7-globe-cradle-frame {
       width: 100%;
-      height: clamp(192px, 32vh, 252px);
+      height: clamp(166px, 25vh, 224px);
       border-radius: 15px;
       padding: 4px;
       background:
@@ -2940,14 +2987,25 @@ function ensureTactileContraptionsStylesV7(): void {
         min-height: 48px;
         padding: 5px 10px 5px 8px;
       }
+      .ws7-picture-shell {
+        gap: 5px;
+      }
       .ws7-picture-crt {
         padding: 4px 8px;
         gap: 8px;
       }
       .ws7-picture-screen {
-        flex: 0 0 112px;
-        width: 112px;
-        height: 70px;
+        flex: 0 0 116px;
+        width: 116px;
+        height: auto;
+        aspect-ratio: 16 / 9;
+      }
+      .ws7-style-picture_monitor .ws7-classic-pads-grid {
+        gap: 5px;
+      }
+      .ws7-style-picture_monitor .ws7-studio-pad:not(.ws7-binary-paddle) {
+        min-height: 44px;
+        padding: 4px 10px 4px 8px;
       }
       .ws7-scale-svg-wrap {
         height: 92px;
@@ -3035,9 +3093,10 @@ function ensureTactileContraptionsStylesV7(): void {
         gap: 8px;
       }
       .ws7-picture-screen {
-        flex: 0 0 104px;
-        width: 104px;
-        height: 65px;
+        flex: 0 0 112px;
+        width: 112px;
+        height: auto;
+        aspect-ratio: 16 / 9;
       }
       .ws7-picture-dials {
         display: none;
@@ -3048,12 +3107,12 @@ function ensureTactileContraptionsStylesV7(): void {
       }
       .ws7-classic-pads-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 7px;
+        gap: 5px;
       }
       .ws7-studio-pad:not(.ws7-binary-paddle) {
-        min-height: 54px;
-        gap: 8px;
-        padding: 6px 10px 6px 8px;
+        min-height: 46px;
+        gap: 7px;
+        padding: 5px 9px 5px 8px;
       }
       .ws7-studio-pad.ws7-binary-paddle {
         min-height: 98px;
@@ -3711,19 +3770,22 @@ export function mountTactileContraptionV7(
   let resolved = false;
   let locking = false;
   let disposed = false;
-  const mountedAtMs = typeof performance !== 'undefined' ? performance.now() : 0;
+  const nowMs = (): number =>
+    typeof performance !== 'undefined' ? performance.now() : Date.now();
+  let armDeadlineMs = nowMs() + 320;
   let sawFreshPointerDown = false;
   const timers: number[] = [];
   const cleanups: Array<() => void> = [];
+  const dragResetHandlers: Array<() => void> = [];
 
   // --------------------------------------------------------------------------
-  // v7.5.1 Capture-Phase Input-Arming Safety (220ms + fresh pointerdown gate!)
+  // v7.5.1 / R1 Capture-Phase Input-Arming Safety (320ms + fresh pointerdown gate!)
   // Preserves keyboard Enter/Space & synthetic `.click()` (`ev.detail === 0`)
-  // after 220ms while 100% blocking stale tile-tap click/pointerup bleed!
+  // after `armDeadlineMs` while 100% blocking stale tile-tap/coach click/pointerup/key bleed!
   // --------------------------------------------------------------------------
   const onRootPointerDownCapture = (ev: PointerEvent): void => {
-    const elapsed = typeof performance !== 'undefined' ? performance.now() - mountedAtMs : 999;
-    if (elapsed < 220) {
+    if (nowMs() < armDeadlineMs) {
+      sawFreshPointerDown = false;
       ev.preventDefault();
       ev.stopPropagation();
       ev.stopImmediatePropagation();
@@ -3731,25 +3793,39 @@ export function mountTactileContraptionV7(
     }
     sawFreshPointerDown = true;
   };
+  const onRootPointerUpCapture = (ev: PointerEvent): void => {
+    if (nowMs() < armDeadlineMs || !sawFreshPointerDown) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.stopImmediatePropagation();
+    }
+  };
   const onRootClickCapture = (ev: MouseEvent): void => {
-    const elapsed = typeof performance !== 'undefined' ? performance.now() - mountedAtMs : 999;
-    if (elapsed < 220 || (ev.detail > 0 && !sawFreshPointerDown)) {
+    if (nowMs() < armDeadlineMs || (ev.detail > 0 && !sawFreshPointerDown)) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.stopImmediatePropagation();
+    }
+  };
+  const onRootKeyDownCapture = (ev: KeyboardEvent): void => {
+    if (nowMs() < armDeadlineMs) {
       ev.preventDefault();
       ev.stopPropagation();
       ev.stopImmediatePropagation();
     }
   };
   root.addEventListener('pointerdown', onRootPointerDownCapture, true);
+  root.addEventListener('pointerup', onRootPointerUpCapture, true);
   root.addEventListener('click', onRootClickCapture, true);
+  root.addEventListener('keydown', onRootKeyDownCapture, true);
   cleanups.push(() => {
     root.removeEventListener('pointerdown', onRootPointerDownCapture, true);
+    root.removeEventListener('pointerup', onRootPointerUpCapture, true);
     root.removeEventListener('click', onRootClickCapture, true);
+    root.removeEventListener('keydown', onRootKeyDownCapture, true);
   });
 
-  const isInputArmed = (): boolean => {
-    if (typeof performance === 'undefined') return true;
-    return performance.now() - mountedAtMs >= 220;
-  };
+  const isInputArmed = (): boolean => nowMs() >= armDeadlineMs;
 
   const schedule = (fn: () => void, ms: number): void => {
     const delay = context.reducedMotion ? Math.min(80, ms) : ms;
@@ -3993,8 +4069,15 @@ export function mountTactileContraptionV7(
             }
           });
 
-          pad.addEventListener('click', () => {
-            if (resolved || locking || disposed || cutIndices.has(choiceIdx) || !isInputArmed()) {
+          pad.addEventListener('click', (ev: MouseEvent) => {
+            if (
+              resolved ||
+              locking ||
+              disposed ||
+              cutIndices.has(choiceIdx) ||
+              !isInputArmed() ||
+              (ev.detail > 0 && !sawFreshPointerDown)
+            ) {
               return;
             }
             const res = buildChoiceResolution(clue, choiceIdx, 1.0);
@@ -4056,32 +4139,39 @@ export function mountTactileContraptionV7(
         } else if (resolvedCardStyle === 'ODD_ONE_OUT') {
           const oddBanner = document.createElement('div');
           oddBanner.className = 'ws7-cue-style-banner ws7-cue-style-banner--odd';
-          const oddSvg = `<svg width="18" height="18" viewBox="0 0 20 20" style="flex:0 0 auto;" aria-hidden="true"><circle cx="5" cy="7" r="2.6" fill="#FFFDF7"/><circle cx="11" cy="7" r="2.6" fill="#FFFDF7"/><circle cx="5" cy="13" r="2.6" fill="#FFFDF7"/><polygon points="13.5,10 14.7,12.5 17.5,12.9 15.5,14.8 16,17.5 13.5,16.2 11,17.5 11.5,14.8 9.5,12.9 12.3,12.5" fill="#FFD166" stroke="#3E2012" stroke-width="0.9"/></svg>`;
-          oddBanner.innerHTML = `${oddSvg}<span>3 BELONG · 1 CRASHER — ODD ONE OUT!</span>${renderDomainCrestMicroSvgV7(clue.domain)}`;
+          oddBanner.innerHTML = `<span>3 BELONG · 1 CRASHER — ODD ONE OUT</span>`;
           root.appendChild(oddBanner);
         } else if (resolvedCardStyle === 'FINISH_THE_LINE') {
           const lineBanner = document.createElement('div');
           lineBanner.className = 'ws7-cue-style-banner ws7-cue-style-banner--line';
-          const quoteSvg = `<svg width="18" height="18" viewBox="0 0 20 20" style="flex:0 0 auto;" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="3" fill="#6E3B23" stroke="#D9A441" stroke-width="1.4"/><circle cx="7.5" cy="11.5" r="2" fill="#FFD166"/><line x1="9.5" y1="11.5" x2="9.5" y2="6.5" stroke="#FFD166" stroke-width="1.6" stroke-linecap="round"/><line x1="9.5" y1="6.5" x2="13.5" y2="7.5" stroke="#FFD166" stroke-width="1.6" stroke-linecap="round"/></svg>`;
-          lineBanner.innerHTML = `${quoteSvg}<span>CUE-CARD SPOTLIGHT · FINISH THE LINE!</span>${renderDomainCrestMicroSvgV7(clue.domain)}`;
+          lineBanner.innerHTML = `<span>CUE-CARD SPOTLIGHT · FINISH THE LINE</span>`;
           root.appendChild(lineBanner);
         } else if (resolvedCardStyle === 'WHO_WHAT_AM_I') {
-          const riddleBanner = document.createElement('div');
-          riddleBanner.className = 'ws7-cue-style-banner ws7-cue-style-banner--riddle';
-          const maskSvg = `<svg width="18" height="18" viewBox="0 0 20 20" style="flex:0 0 auto;" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#FAF2DF" stroke="#D9A441" stroke-width="1.6"/><path d="M7.6 7.5 C7.6 6 12.4 6 12.4 8 C12.4 9.6 10 9.8 10 11.6" fill="none" stroke="#5C301B" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="14.2" r="1.2" fill="#FF6B35"/></svg>`;
-          riddleBanner.innerHTML = `${maskSvg}<span>MYSTERY GUEST · WHO OR WHAT AM I?</span>${renderDomainCrestMicroSvgV7(clue.domain)}`;
-          root.appendChild(riddleBanner);
+          // Clean unified monitor — omit extra "MYSTERY GUEST" dark sub-banner box!
         } else if (resolvedCardStyle === 'PICTURE_MONITOR') {
           const shell = document.createElement('div');
           shell.className = 'ws7-picture-shell';
 
+          const plateResult = renderPictureMonitorPlateV10({
+            qid: clue.qid,
+            category: clue.category,
+            stem: clue.stem,
+            cardStyle: clue.cardStyle,
+            choices: [...clue.choices],
+            answer: clue.choices[clue.answerIdx],
+          });
           const crt = document.createElement('div');
           crt.className = 'ws7-picture-crt';
-          const chLabel = PICTURE_MONITOR_CHANNEL_LABELS_V7[clue.category] ?? clue.category;
+          const chLabel = plateResult.isBespokeVisualPlate
+            ? plateResult.deskLabel
+            : (plateResult.deskSubtitle ?? PICTURE_MONITOR_CHANNEL_LABELS_V7[clue.category] ?? clue.category);
+          const screenBadgeText = plateResult.isBespokeVisualPlate
+            ? 'CH 6 · VISUAL PLATE'
+            : 'CATEGORY DESK MONITOR';
           crt.innerHTML = `
-            <div class="ws7-picture-screen">${renderCategoryMonitorSvg(clue.category)}</div>
+            <div class="ws7-picture-screen">${plateResult.html}</div>
             <div class="ws7-picture-meta">
-              <span class="ws7-picture-ch-tag"><span class="ws7-picture-onair-led" aria-hidden="true"></span>CH 6 · IN LIVING COLOR<span class="ws7-picture-color-dots" aria-hidden="true"><i style="background:#00C4D4;"></i><i style="background:#FFD166;"></i><i style="background:#FF6B35;"></i><i style="background:#E6397A;"></i></span></span>
+              <span class="ws7-picture-ch-tag"><span class="ws7-picture-onair-led" aria-hidden="true"></span>${escHtml(screenBadgeText)}<span class="ws7-picture-color-dots" aria-hidden="true"><i style="background:#00C4D4;"></i><i style="background:#FFD166;"></i><i style="background:#FF6B35;"></i><i style="background:#E6397A;"></i></span></span>
               <span class="ws7-picture-sub">${escHtml(chLabel)}</span>
             </div>
             <div class="ws7-picture-dials" aria-hidden="true">
@@ -4139,8 +4229,15 @@ export function mountTactileContraptionV7(
             }
           });
 
-          pad.addEventListener('click', () => {
-            if (resolved || locking || disposed || cutIndices.has(idx) || !isInputArmed()) {
+          pad.addEventListener('click', (ev: MouseEvent) => {
+            if (
+              resolved ||
+              locking ||
+              disposed ||
+              cutIndices.has(idx) ||
+              !isInputArmed() ||
+              (ev.detail > 0 && !sawFreshPointerDown)
+            ) {
               return;
             }
             const res = buildChoiceResolution(clue, idx, 1.0);
@@ -4559,6 +4656,10 @@ export function mountTactileContraptionV7(
       let dragging = false;
       let lastAngle: number | null = null;
       let lastX = 0;
+      dragResetHandlers.push(() => {
+        dragging = false;
+        lastAngle = null;
+      });
 
       const commitDialSelection = (): void => {
         if (resolved || locking || disposed || !isInputArmed()) return;
@@ -4713,7 +4814,7 @@ export function mountTactileContraptionV7(
         fiftyArcEl.setAttribute('stroke-opacity', '0.88');
         upsertLifelineRibbon(
           'fifty',
-          `<span class="ws7-stamp-fifty">50/50 CUT</span><span>NARROWED ZONE: ${escHtml(formatVal(low))} – ${escHtml(formatVal(high))}</span>`,
+          `<span class="ws7-stamp-fifty">NARROW RANGE</span><span>TARGET ZONE: ${escHtml(formatVal(low))} – ${escHtml(formatVal(high))}</span>`,
         );
         context.onTactileSfx?.('SHUTTER_CLACK');
         return [0, 1];
@@ -5033,7 +5134,7 @@ export function mountTactileContraptionV7(
     // 5. TOY_05_RELIEF_GLOBE_3D: 1966 Mid-Century World Atlas Studio Globe
     // ------------------------------------------------------------------------
     case 'TOY_05_RELIEF_GLOBE_3D': {
-      appendShowcasePromptBanner(root, 'Tap the spot on the World Globe!');
+      appendShowcasePromptBanner(root, 'Tap the Globe OR rotate & tap LOCK PIN!');
 
       const geo = resolveGeoPayload(clue);
       const cradleFrame = document.createElement('div');
@@ -5042,6 +5143,18 @@ export function mountTactileContraptionV7(
       globeHost.style.cssText = 'width:100%;height:100%;border-radius:11px;overflow:hidden;';
       cradleFrame.appendChild(globeHost);
       root.appendChild(cradleFrame);
+
+      const lockBar = document.createElement('div');
+      lockBar.className = 'ws7-globe-lock-bar';
+      const lockHint = document.createElement('span');
+      lockHint.className = 'ws7-globe-lock-hint';
+      lockHint.textContent = 'Drag to spin · Tap target or press Lock Pin';
+      const lockPinBtn = document.createElement('button');
+      lockPinBtn.type = 'button';
+      lockPinBtn.className = 'ws7-globe-lock-btn';
+      lockPinBtn.textContent = '📍 LOCK PIN';
+      lockBar.append(lockHint, lockPinBtn);
+      root.appendChild(lockBar);
 
       const globe = mountReliefGlobeContraptionV7(globeHost, {
         targetLat: geo.lat,
@@ -5052,10 +5165,13 @@ export function mountTactileContraptionV7(
         confirmLockMs: 280,
         revealDwellMs: 360,
         onPinPlanted: () => {
+          lockPinBtn.disabled = true;
+          lockPinBtn.textContent = 'LOCKING...';
           context.onLockInStart?.(isClutch);
           context.onTactileSfx?.('PIN_PLANT');
         },
         onLock: (result) => {
+          lockPinBtn.disabled = true;
           const isHit = result.accuracyRatio > 0;
           context.onRevealFlash?.(isHit);
           emitOnce({
@@ -5069,6 +5185,10 @@ export function mountTactileContraptionV7(
           });
         },
       });
+      lockPinBtn.addEventListener('click', () => {
+        if (resolved || disposed || lockPinBtn.disabled) return;
+        globe.lockPinAtCenter();
+      });
       cleanups.push(() => globe.dispose());
 
       applyFiftyFiftyImpl = () => {
@@ -5077,7 +5197,7 @@ export function mountTactileContraptionV7(
         const ew = geo.lng >= 0 ? 'EASTERN' : 'WESTERN';
         upsertLifelineRibbon(
           'fifty',
-          `<span class="ws7-stamp-fifty">50/50 CUT</span><span>HEMISPHERE LOCK: ${ns}-${ew} · ${escHtml(geo.regionHint)}</span>`,
+          `<span class="ws7-stamp-fifty">HEMISPHERE LOCK</span><span>${ns}-${ew} · ${escHtml(geo.regionHint)}</span>`,
         );
         context.onTactileSfx?.('SHUTTER_CLACK');
         return [0, 1];
@@ -5484,6 +5604,10 @@ export function mountTactileContraptionV7(
       rightBtn.addEventListener('click', () => sortInto(1));
 
       let swipeStartX: number | null = null;
+      dragResetHandlers.push(() => {
+        swipeStartX = null;
+        sorting = false;
+      });
       centerDeck.addEventListener('pointerdown', (e: PointerEvent) => {
         if (!isInputArmed()) return;
         swipeStartX = e.clientX;
@@ -5881,6 +6005,10 @@ export function mountTactileContraptionV7(
         }
       };
       cleanups.push(clearCordDrag);
+      dragResetHandlers.push(() => {
+        clearCordDrag();
+        if (!disposed) drawCatenaryCords();
+      });
 
       patch.callers.forEach((callerLabel, cIdx) => {
         const btn = document.createElement('button');
@@ -6268,6 +6396,9 @@ export function mountTactileContraptionV7(
 
       track.addEventListener('pointerup', stopSlide);
       track.addEventListener('pointercancel', stopSlide);
+      dragResetHandlers.push(() => {
+        sliding = false;
+      });
 
       layout.append(inclineBox, controlsRow);
       root.appendChild(layout);
@@ -6596,6 +6727,9 @@ export function mountTactileContraptionV7(
       };
 
       let lassoDragging = false;
+      dragResetHandlers.push(() => {
+        lassoDragging = false;
+      });
 
       lasso.cards.slice(0, 9).forEach((cardLabel, idx) => {
         const card = document.createElement('button');
@@ -6948,6 +7082,20 @@ export function mountTactileContraptionV7(
       queueMicrotask(() => {
         if (!disposed) enhanceMountedQuestionChassisV7(container);
       });
+    },
+    rearmInputWindow(ms: number = 320): void {
+      if (disposed) return;
+      const safeMs = Math.max(0, Number.isFinite(ms) ? ms : 320);
+      sawFreshPointerDown = false;
+      armDeadlineMs = nowMs() + safeMs;
+      for (const resetDrag of dragResetHandlers) {
+        resetDrag();
+      }
+      if (!resolved && !locking) {
+        root.querySelectorAll('.is-thrown, .is-amber-lock').forEach((el) => {
+          el.classList.remove('is-thrown', 'is-amber-lock');
+        });
+      }
     },
     dispose(): void {
       if (disposed) return;

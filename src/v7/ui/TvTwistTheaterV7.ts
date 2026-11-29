@@ -107,6 +107,8 @@ export interface PressYourLuckGremlinResultV7 {
   readonly headline: string;
   readonly skitPlayed?: GremlinSkitIdV8;
   readonly gremlinCount?: number;
+  readonly gremlinScoreBefore?: number;
+  readonly gremlinZapLoss?: number;
 }
 
 export interface TvTwistTheaterCallbacksV7 {
@@ -122,6 +124,11 @@ export interface TvTwistTheaterCallbacksV7 {
   readonly onGremlinZonkSfx?: () => void;
   readonly onGremlinBoingSfx?: () => void;
   readonly onGremlinVoiceSting?: (skitId: GremlinSkitIdV8) => void;
+  readonly onStudioWingZoneChange?: (
+    zone: 'LEFT_APPARATUS' | 'RIGHT_SHOWCASE' | null,
+    spinWheelBoost?: boolean,
+    overlayMode?: 'NONE' | 'BIG_WHEEL' | 'GREMLIN' | 'CURTAINS',
+  ) => void;
 }
 
 interface NormalizedCurtainCardV7 {
@@ -1125,9 +1132,10 @@ export class TvTwistTheaterV7 {
     outcomesPreview?: MysteryCurtainOutcomesPreviewV7,
   ): Promise<1 | 2 | 3> {
     this.cancelActive();
+    this.callbacks.onStudioWingZoneChange?.('RIGHT_SHOWCASE', false, 'CURTAINS');
     const cards = normalizeThreeCurtains(outcomesPreview);
 
-    return new Promise<1 | 2 | 3>((resolve) => {
+    const runPromise = new Promise<1 | 2 | 3>((resolve) => {
       let picked: 1 | 2 | 3 | null = null;
       let canFastAdvance = false;
       let finished = false;
@@ -1318,6 +1326,9 @@ export class TvTwistTheaterV7 {
       this.rootEl.classList.remove('wst7-hidden');
       archButtons[0]?.focus({ preventScroll: true });
     });
+    return runPromise.finally(() => {
+      if (!this.isActive()) this.callbacks.onStudioWingZoneChange?.(null);
+    });
   }
 
   // --------------------------------------------------------------------------
@@ -1448,11 +1459,12 @@ export class TvTwistTheaterV7 {
 
   public playBigWheelSpin(opts?: BigWheelSpinOptionsV7): Promise<BigWheelSpinResultV7> {
     this.cancelActive();
+    this.callbacks.onStudioWingZoneChange?.('LEFT_APPARATUS', true, 'BIG_WHEEL');
     const rng = createSeededRng(opts?.seed);
     const isAutoCpu = Boolean(opts?.autoCpuName && opts.autoCpuName.trim().length > 0);
     const cpuDisplayName = opts?.autoCpuName?.trim() || 'CHAMPION';
 
-    return new Promise<BigWheelSpinResultV7>((resolve) => {
+    const runPromise = new Promise<BigWheelSpinResultV7>((resolve) => {
       let wheelAngleDeg = rng() * 360;
       let angularVelDeg = 0;
       let flapperAngleDeg = 0;
@@ -1568,7 +1580,10 @@ export class TvTwistTheaterV7 {
         : 'DRAG & FLICK THE WHEEL WITH YOUR FINGER OR TAP SPIN!';
 
       controlCol.append(readoutPill, spinBtn, subNote);
-      stage.append(header, wheelArena, controlCol);
+      const rightConsoleCard = document.createElement('div');
+      rightConsoleCard.className = 'wst7-wing-console-card';
+      rightConsoleCard.append(header, controlCol);
+      stage.append(wheelArena, rightConsoleCard);
       overlay.appendChild(stage);
 
       const emitPegTick = (speed01: number): void => {
@@ -1906,6 +1921,9 @@ export class TvTwistTheaterV7 {
         overlay.focus({ preventScroll: true });
       }
     });
+    return runPromise.finally(() => {
+      if (!this.isActive()) this.callbacks.onStudioWingZoneChange?.(null);
+    });
   }
 
   // --------------------------------------------------------------------------
@@ -1955,6 +1973,7 @@ export class TvTwistTheaterV7 {
     opts: PressYourLuckGremlinOptionsV7,
   ): Promise<PressYourLuckGremlinResultV7> {
     this.cancelActive();
+    this.callbacks.onStudioWingZoneChange?.('LEFT_APPARATUS', false, 'GREMLIN');
     const rng = createSeededRng(opts.seed);
     const isAutoCpu = Boolean(opts.autoCpuMode);
     const rivalFullName = opts.rivalName?.trim() || 'Champion';
@@ -1962,7 +1981,7 @@ export class TvTwistTheaterV7 {
     const hasExplicitRivalCash =
       typeof opts.rivalCash === 'number' && Number.isFinite(opts.rivalCash);
 
-    return new Promise<PressYourLuckGremlinResultV7>((resolve) => {
+    const runPromise = new Promise<PressYourLuckGremlinResultV7>((resolve) => {
       let spinsRemaining = Math.max(1, Math.min(6, Math.floor(opts.spinsEarned || 1)));
       let extraSpinsAwarded = 0;
       let spinsTaken = 0;
@@ -1972,6 +1991,8 @@ export class TvTwistTheaterV7 {
       let rivalCashDelta = 0;
       let passedSpinsToRival = 0;
       let hitGremlin = false;
+      let gremlinScoreBeforeZap: number | undefined;
+      let gremlinZapLossAmt: number | undefined;
       let skitPlayed: GremlinSkitIdV8 | undefined;
       let updatedGremlinCount: number | undefined = opts.gremlinCount;
       let finalHeadline = 'LIGHT-BOARD BONANZA COMPLETE!';
@@ -2136,13 +2157,16 @@ export class TvTwistTheaterV7 {
       passBtn.type = 'button';
       passBtn.className = 'wst7-action-btn wst7-btn-pyl-pass';
       passBtn.dataset.action = 'pyl-pass';
-      passBtn.textContent = `PASS ${spinsRemaining} SPIN${spinsRemaining === 1 ? '' : 'S'} TO ${rivalShortName} →`;
+      passBtn.textContent = `PASS ${spinsRemaining} SPIN${spinsRemaining === 1 ? '' : 'S'} TO ${rivalShortName}\u00A0→`;
       if (isAutoCpu) {
         passBtn.style.display = 'none';
       }
 
       controls.append(stopBtn, passBtn);
-      stage.append(header, boardFrame, controls);
+      const rightConsoleCard = document.createElement('div');
+      rightConsoleCard.className = 'wst7-wing-console-card';
+      rightConsoleCard.append(header, controls);
+      stage.append(boardFrame, rightConsoleCard);
       overlay.appendChild(stage);
 
       const emitBounceTick = (): void => {
@@ -2183,7 +2207,7 @@ export class TvTwistTheaterV7 {
           passBtn.dataset.recommended = ev.shouldRecommendPass ? 'true' : 'false';
           if (spinsRemaining >= 1) {
             const recTag = ev.shouldRecommendPass ? '★ RECOMMENDED: ' : '';
-            passBtn.textContent = `${recTag}PASS ${spinsRemaining} SPIN${spinsRemaining === 1 ? '' : 'S'} TO ${rivalShortName} →`;
+            passBtn.textContent = `${recTag}PASS ${spinsRemaining} SPIN${spinsRemaining === 1 ? '' : 'S'} TO ${rivalShortName}\u00A0→`;
           } else {
             passBtn.textContent = 'NO SPINS LEFT TO PASS';
           }
@@ -2226,6 +2250,10 @@ export class TvTwistTheaterV7 {
         headline: finalHeadline,
         ...(skitPlayed ? { skitPlayed } : {}),
         ...(updatedGremlinCount !== undefined ? { gremlinCount: updatedGremlinCount } : {}),
+        ...(gremlinScoreBeforeZap !== undefined
+          ? { gremlinScoreBefore: gremlinScoreBeforeZap }
+          : {}),
+        ...(gremlinZapLossAmt !== undefined ? { gremlinZapLoss: gremlinZapLossAmt } : {}),
       });
 
       const cleanupAll = (): void => {
@@ -2281,9 +2309,11 @@ export class TvTwistTheaterV7 {
           passBtn.disabled = true;
           hitGremlin = true;
           const scoreBeforeZap = liveCash;
-          const zapLoss = Math.round((liveCash * 0.4) / 25) * 25;
+          const zapLoss = Math.min(scoreBeforeZap, Math.round((liveCash * 0.4) / 25) * 25);
+          gremlinScoreBeforeZap = scoreBeforeZap;
+          gremlinZapLossAmt = zapLoss;
           netCashDelta -= zapLoss;
-          liveCash = Math.max(0, liveCash - zapLoss);
+          liveCash = Math.max(0, scoreBeforeZap - zapLoss);
           spinsRemaining = 0;
           updatedGremlinCount = Math.min(4, Math.max(1, Math.floor((opts.gremlinCount ?? 0) + 1)));
           finalHeadline =
@@ -2470,6 +2500,9 @@ export class TvTwistTheaterV7 {
         overlay.tabIndex = -1;
         overlay.focus({ preventScroll: true });
       }
+    });
+    return runPromise.finally(() => {
+      if (!this.isActive()) this.callbacks.onStudioWingZoneChange?.(null);
     });
   }
 }

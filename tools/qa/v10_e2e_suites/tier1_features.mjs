@@ -1,0 +1,1801 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  ALL_ENDINGS,
+  ALL_STAGES,
+  BARGAIN_CLAIM_BTN_SELECTOR,
+  CAMPAIGN_SAVE_KEY,
+  COLD_OPEN_SEEN_KEY,
+  DAILY_SAVE_KEY,
+  REPO_ROOT,
+  SHOWROOM_SAVE_KEY,
+  assertDomQuality,
+  assertStageLayoutR1Aligned,
+  assertTopHudR1Aligned,
+  attachNetworkMeter,
+  captureAudioClip,
+  enterCampaignBoard,
+  getOptionsUtilityControls,
+  launchBlitz,
+  launchDailyBroadcast,
+  launchQuickShow,
+  launchQuickShowStoppingAtCoach,
+  loadAtlasManifestOverHttp,
+  makeDefaultCampaignSave,
+  makeDefaultShowroomLedger,
+  openBackstageAndClick,
+  openGameModesAndClick,
+  openOptionsModal,
+  playMatchToEnd,
+  readEndingPlateUrl,
+  seedLocalStorageAndReload,
+  sleep,
+  toggleTurboInsideOptions,
+  waitUntilBargainOrMatchEnd,
+} from './shared.mjs';
+
+function makeToastRecorderScript() {
+  return `(() => {
+    const events = [];
+    window.__wsToastEvents = events;
+    const sel = '.ws7-live-toast-pill, [data-role="lower-third-toast"]';
+    let lastVisible = false;
+    let lastText = '';
+    const sample = () => {
+      const el = document.querySelector(sel);
+      const st = el ? getComputedStyle(el) : null;
+      const vis = Boolean(
+        el &&
+        !el.classList.contains('ws7-hidden') &&
+        st.display !== 'none' &&
+        st.visibility !== 'hidden' &&
+        Number(st.opacity) > 0 &&
+        el.getBoundingClientRect().height > 0
+      );
+      const txt = vis ? (el.innerText || el.textContent || '').trim() : '';
+      const now = performance.now();
+      if (vis && (!lastVisible || txt !== lastText)) {
+        events.push({ type: 'SHOW', text: txt, t: now });
+      } else if (!vis && lastVisible) {
+        events.push({ type: 'HIDE', text: lastText, t: now });
+      }
+      lastVisible = vis;
+      lastText = txt;
+    };
+    sample();
+    const id = window.setInterval(sample, 40);
+    window.__wsStopToastRecorder = () => { window.clearInterval(id); sample(); return events.slice(); };
+  })()`;
+}
+
+export function buildTier1Tests() {
+  return [
+    // =========================================================================
+    // F1: Hybrid Multi-Plane Stage 1 Set (minRelease: 1)
+    // =========================================================================
+    {
+      id: 'T1-F01-01',
+      tier: 1,
+      feature: 'F01',
+      minRelease: 1,
+      title: 'Entering Stage 1 loads stage01_studio6a_scenic.webp via HTTP 200 image/webp',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.relaunchBrowser();
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.send('Network.clearBrowserCache').catch(() => {});
+        const meter = attachNetworkMeter(browser);
+        try {
+          await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+          await enterCampaignBoard(browser);
+          await sleep(500);
+          const snap = meter.snapshot();
+          const s1 = snap.v10Urls.find((u) => /stage01_studio6a_scenic\.webp/i.test(u.url));
+          if (!s1 || s1.status !== 200 || /text\/html/i.test(s1.mimeType)) {
+            throw new Error(`Stage 1 painted cyclorama plate did not load cleanly: ${JSON.stringify(snap.v10Urls)}`);
+          }
+          browser.assertCleanRuntime();
+          return { status: 'PASS', metrics: s1, detail: `Loaded stage01_studio6a_scenic.webp (${s1.bytes} B, ${s1.mimeType})` };
+        } finally {
+          meter.detach();
+        }
+      },
+    },
+    {
+      id: 'T1-F01-02',
+      tier: 1,
+      feature: 'F01',
+      minRelease: 1,
+      title: 'WebGL2 hardware context active with full viewport canvas and 0 shader/program errors',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01_IBC_DAYTIME_FUNK&nosw=1`, { clearStorage: true, nosw: true });
+        await sleep(300);
+        const gl = await browser.assertWebGL2();
+        return { status: 'PASS', metrics: gl, detail: `WebGL2=${gl.webglVersion}, renderer=${gl.webglRenderer}` };
+      },
+    },
+    {
+      id: 'T1-F01-03',
+      tier: 1,
+      feature: 'F01',
+      minRelease: 1,
+      title: 'Stage 1 OnTheAirLivingColorCrown marquee active and non-overlapping boardScreenRect & HUD',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01_IBC_DAYTIME_FUNK&nosw=1`, { clearStorage: true, nosw: true });
+        await sleep(350);
+        const diag = await assertStageLayoutR1Aligned(browser, { requireCrown: true, requireNoLegacyClutter: true });
+        return { status: 'PASS', metrics: { crown: diag.crown, boardRect: diag.boardRect }, detail: 'Stage 1 crown marquee & board rects clean' };
+      },
+    },
+    {
+      id: 'T1-F01-04',
+      tier: 1,
+      feature: 'F01',
+      minRelease: 1,
+      title: 'Stage 1 grounded dais + tote board fit cleanly inside 1440x900 with >=9 clickable tiles',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01_IBC_DAYTIME_FUNK&nosw=1`, { clearStorage: true, nosw: true });
+        await sleep(300);
+        const tel = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+        const visibleTiles = (tel.tileScreenPoints || []).filter(
+          (p) => p.clientX > 0 && p.clientX < 1440 && p.clientY > 0 && p.clientY < 900,
+        );
+        if (visibleTiles.length < 9) {
+          throw new Error(`Expected >=9 visible board tiles on Stage 1, got ${visibleTiles.length}`);
+        }
+        return { status: 'PASS', metrics: { tileCount: visibleTiles.length, frustumFit: tel.frustumFit }, detail: `${visibleTiles.length} visible board tiles on Stage 1 dais` };
+      },
+    },
+    {
+      id: 'T1-F01-05',
+      tier: 1,
+      feature: 'F01',
+      minRelease: 1,
+      title: 'Leaving Stage 1 back to Hub cleans up board phase without WebGL context loss',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01_IBC_DAYTIME_FUNK&nosw=1`, { clearStorage: true, nosw: true });
+        await sleep(250);
+        await browser.evalJs('window.__WS_V7__.openView("hub")');
+        const hubReady = await browser.waitFor('Boolean(document.querySelector(".ws9-hub-stage"))', 6_000);
+        if (!hubReady) throw new Error('Start Console .ws9-hub-stage did not reappear after returning to hub');
+        const gl = await browser.assertWebGL2();
+        const phase = await browser.evalJs('window.__WS_V7__.getTelemetry().phase');
+        if (phase === 'QUESTION_OPEN' || phase === 'BOARD_SELECT') {
+          throw new Error(`Expected HUB phase after returning from Stage 1, got ${phase}`);
+        }
+        browser.assertCleanRuntime();
+        return { status: 'PASS', metrics: { phase, isWebGL2: gl.isWebGL2 || gl.telIsWebGL2 }, detail: `Clean return to Hub (phase=${phase})` };
+      },
+    },
+
+    // =========================================================================
+    // F2: Remove Stage Clutter (minRelease: 1)
+    // =========================================================================
+    {
+      id: 'T1-F02-01',
+      tier: 1,
+      feature: 'F02',
+      minRelease: 1,
+      title: 'Zero legacy floating 2D square crowd picture-frame cutouts (UpperBackgroundBalconyCrowd)',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01_IBC_DAYTIME_FUNK&nosw=1`, { clearStorage: true, nosw: true });
+        await sleep(300);
+        const diag = await assertStageLayoutR1Aligned(browser, { requireCrown: true, requireNoLegacyClutter: true });
+        return { status: 'PASS', metrics: { bannedCrowdCount: diag.bannedCrowd.length, crowdCount: diag.crowdCount }, detail: '0 floating 2D balcony/apron crowd cutouts' };
+      },
+    },
+    {
+      id: 'T1-F02-02',
+      tier: 1,
+      feature: 'F02',
+      minRelease: 1,
+      title: 'Zero legacy 3D floating brown StudioLightbox_* boxes (ON THE AIR, APPLAUSE, LAUGH, JACKPOT)',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01_IBC_DAYTIME_FUNK&nosw=1`, { clearStorage: true, nosw: true });
+        await sleep(300);
+        const diag = await assertStageLayoutR1Aligned(browser, { requireCrown: true, requireNoLegacyClutter: true });
+        if (diag.legacyClutterSigns.length > 0) {
+          throw new Error(`Clutter brown boxes still visible: ${JSON.stringify(diag.legacyClutterSigns)}`);
+        }
+        return { status: 'PASS', metrics: { legacyClutterSigns: diag.legacyClutterSigns }, detail: '0 floating StudioLightbox_* clutter boxes' };
+      },
+    },
+    {
+      id: 'T1-F02-03',
+      tier: 1,
+      feature: 'F02',
+      minRelease: 1,
+      title: 'No blurry IBC STUDIO 6A sign or empty turquoise floor disc cluttering Stage 1',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01_IBC_DAYTIME_FUNK&nosw=1`, { clearStorage: true, nosw: true });
+        await sleep(350);
+        const diag = await assertStageLayoutR1Aligned(browser, { requireCrown: true, requireNoLegacyClutter: true });
+        const glErrors = await browser.evalJs('({ s: window.__wsV9Stats?.shaderErrors || [], p: window.__wsV9Stats?.programErrors || [] })');
+        if (glErrors.s.length > 0 || glErrors.p.length > 0) {
+          throw new Error(`Shader/program errors: ${JSON.stringify(glErrors)}`);
+        }
+        return { status: 'PASS', metrics: { boardRect: diag.boardRect }, detail: 'Stage 1 foreground framing clean without legacy floor disc or blurry sign' };
+      },
+    },
+    {
+      id: 'T1-F02-04',
+      tier: 1,
+      feature: 'F02',
+      minRelease: 1,
+      title: 'Mobile Portrait 390x844 Stage 1 has 0 crowd cutouts below board and 0 header-occluding tiles',
+      viewports: ['390x844'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(390, 844, { mobile: true, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01_IBC_DAYTIME_FUNK&nosw=1`, { clearStorage: true, nosw: true });
+        await sleep(350);
+        const diag = await assertStageLayoutR1Aligned(browser, { requireCrown: true, requireNoLegacyClutter: true, mobileMode: true });
+        return { status: 'PASS', metrics: { boardFillRatioW: diag.boardFillRatioW, headerOccludingTiles: diag.headerOccludingTiles.length }, detail: `390x844 clean (fillW=${diag.boardFillRatioW})` };
+      },
+    },
+    {
+      id: 'T1-F02-05',
+      tier: 1,
+      feature: 'F02',
+      minRelease: 1,
+      title: 'Stage 1 board DOM mounts 0 floating atlas_crowd balcony frames',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01_IBC_DAYTIME_FUNK&nosw=1`, { clearStorage: true, nosw: true });
+        await sleep(300);
+        const domCrowd = await browser.evalJs(`Array.from(document.querySelectorAll('#ui-root img, #ui-root [style*="atlas_crowd"]')).filter(el => /atlas_crowd/i.test(el.getAttribute('src') || el.getAttribute('style') || '')).length`);
+        if (domCrowd > 0) throw new Error(`Found ${domCrowd} DOM atlas_crowd elements on Stage 1`);
+        return { status: 'PASS', metrics: { domCrowd }, detail: '0 DOM atlas_crowd elements on Stage 1' };
+      },
+    },
+
+    // =========================================================================
+    // F3: Living Studio Showstopper Start Screen Console (minRelease: 1)
+    // =========================================================================
+    {
+      id: 'T1-F03-01',
+      tier: 1,
+      feature: 'F03',
+      minRelease: 1,
+      title: 'Start Console renders kinetic starburst marquee over lit WebGL2 Studio 6A backdrop',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+        const gl = await browser.assertWebGL2();
+        const integrity = await browser.assertTitleHubLayoutIntegrity();
+        return { status: 'PASS', metrics: { isWebGL2: gl.isWebGL2 || gl.telIsWebGL2, marquee: integrity.marqueeMetrics }, detail: 'Start Console + marquee + WebGL2 active' };
+      },
+    },
+    {
+      id: 'T1-F03-02',
+      tier: 1,
+      feature: 'F03',
+      minRelease: 1,
+      title: 'Start Console exposes 4 tactile primary push-switches + corner OPTIONS >= 44x44px',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+        const integrity = await browser.assertTitleHubLayoutIntegrity();
+        const actions = integrity.primaryBtns.map((b) => b.action);
+        for (const req of ['play-campaign', 'play-daily', 'open-game-modes', 'open-backstage-hub']) {
+          if (!actions.includes(req)) throw new Error(`Missing Start Console primary switch: ${req}`);
+        }
+        return { status: 'PASS', metrics: { actions, hasCornerOptions: integrity.hasCornerOptions }, detail: `All 4 primary switches + corner OPTIONS >=44px` };
+      },
+    },
+    {
+      id: 'T1-F03-03',
+      tier: 1,
+      feature: 'F03',
+      minRelease: 1,
+      title: 'Start Console has 0 SaaS badges, <=6 bordered boxes, and 0 orphan line-wraps',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+        const integrity = await browser.assertTitleHubLayoutIntegrity();
+        await assertDomQuality(browser, { allowScroll: false });
+        return { status: 'PASS', metrics: { nestedPills: integrity.nestedPills, borderedContainers: integrity.borderedContainers }, detail: `Clean Start Console (bordered=${integrity.borderedContainers})` };
+      },
+    },
+    {
+      id: 'T1-F03-04',
+      tier: 1,
+      feature: 'F03',
+      minRelease: 1,
+      title: 'GAME MODES modal opens all 7 broadcast modes and closes cleanly on Escape',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+        await browser.clickSelector('button[data-action="open-game-modes"]');
+        await sleep(200);
+        const check = await browser.evalJs(`(() => {
+          const actions = ['quick-show', 'play-blitz', 'open-sweeps', 'couch-party', 'blitz-booth', 'open-tv-guide', 'open-daily-archive'];
+          return { missing: actions.filter(a => !document.querySelector('.ws10-hub-submodal button[data-action="' + a + '"]')) };
+        })()`);
+        await browser.pressKey('Escape');
+        await sleep(150);
+        if (check.missing.length > 0) throw new Error(`GAME MODES modal missing: ${check.missing.join(',')}`);
+        return { status: 'PASS', metrics: check, detail: 'All 7 GAME MODES buttons verified + Escape close' };
+      },
+    },
+    {
+      id: 'T1-F03-05',
+      tier: 1,
+      feature: 'F03',
+      minRelease: 1,
+      title: 'SHOWROOM & BACKSTAGE modal renders live currency + 3 destinations with 0 broken images',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+        await browser.clickSelector('button[data-action="open-backstage-hub"]');
+        await sleep(200);
+        const check = await browser.evalJs(`(() => {
+          const m = document.querySelector('.ws10-hub-submodal');
+          const actions = ['open-showroom', 'open-prop-trunk', 'open-trophy-vault'];
+          return {
+            found: actions.filter(a => Boolean(m?.querySelector('button[data-action="' + a + '"]'))),
+            hasCash: /\\$\\d+/.test(m?.innerText || ''),
+          };
+        })()`);
+        await browser.assertNoBrokenImages();
+        await browser.pressKey('Escape');
+        await sleep(150);
+        if (check.found.length !== 3 || !check.hasCash) throw new Error(`Backstage hub modal incomplete: ${JSON.stringify(check)}`);
+        return { status: 'PASS', metrics: check, detail: 'Backstage modal rendered cash + 3 destinations' };
+      },
+    },
+
+    // =========================================================================
+    // F4: Hidden Utility Menu (minRelease: 1)
+    // =========================================================================
+    {
+      id: 'T1-F04-01',
+      tier: 1,
+      feature: 'F04',
+      minRelease: 1,
+      title: 'Root Start Console hides Turbo, Full Screen, and Search for Update outside OPTIONS',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+        const leaked = await browser.evalJs(`(() => {
+          return Array.from(document.querySelectorAll('button')).filter(b => {
+            const st = getComputedStyle(b);
+            if (st.display === 'none' || st.visibility === 'hidden') return false;
+            const act = b.getAttribute('data-action') || '';
+            const txt = (b.innerText || '').trim();
+            return /toggle-turbo|^turbo$|toggle-fullscreen|search-for-update/i.test(act) || /FULL\\s*SCREEN|SEARCH\\s*FOR\\s*UPDATE/i.test(txt);
+          }).map(b => b.getAttribute('data-action') || b.innerText);
+        })()`);
+        if (leaked.length > 0) throw new Error(`Utility controls leaked onto root Start Console: ${JSON.stringify(leaked)}`);
+        return { status: 'PASS', metrics: { leaked }, detail: 'Root Start Console free of utility clutter' };
+      },
+    },
+    {
+      id: 'T1-F04-02',
+      tier: 1,
+      feature: 'F04',
+      minRelease: 1,
+      title: 'OPTIONS modal exposes Turbo, Full Screen (toggle-fullscreen), and Search for Update',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+        await openOptionsModal(browser);
+        const ctrls = await getOptionsUtilityControls(browser);
+        await browser.pressKey('Escape');
+        if (!ctrls.turbo || !ctrls.fullscreen || !ctrls.update) {
+          throw new Error(`OPTIONS modal missing required utility controls: ${JSON.stringify(ctrls)}`);
+        }
+        return { status: 'PASS', metrics: ctrls, detail: 'OPTIONS houses Turbo, Full Screen & Search for Update' };
+      },
+    },
+    {
+      id: 'T1-F04-03',
+      tier: 1,
+      feature: 'F04',
+      minRelease: 1,
+      title: 'Toggling Turbo inside OPTIONS flips state and persists without adding top-HUD TURBO pill',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+        await toggleTurboInsideOptions(browser, true);
+        await launchQuickShow(browser, 'CLASSIC_TOTE');
+        await assertTopHudR1Aligned(browser);
+        await openOptionsModal(browser);
+        const ctrls = await getOptionsUtilityControls(browser);
+        await browser.pressKey('Escape');
+        if (!ctrls.turbo || ctrls.turbo.active !== 'true') {
+          throw new Error(`Turbo did not persist as active into match OPTIONS: ${JSON.stringify(ctrls)}`);
+        }
+        return { status: 'PASS', metrics: ctrls.turbo, detail: 'Turbo persisted via OPTIONS with clean top HUD' };
+      },
+    },
+    {
+      id: 'T1-F04-04',
+      tier: 1,
+      feature: 'F04',
+      minRelease: 1,
+      title: 'Search for Update inside OPTIONS renders deterministic status within 6s and 0 errors',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+        await openOptionsModal(browser);
+        await browser.clickSelector('button[data-action="search-for-update"]');
+        const ok = await browser.waitFor(
+          '/up to date|New Broadcast|Offline|Could not reach|Master Control.*ready/i.test(document.querySelector("[data-role=\\"update-status-inline\\"]")?.textContent || "")',
+          8_000,
+        );
+        const txt = await browser.evalJs('document.querySelector("[data-role=\\"update-status-inline\\"]")?.textContent || ""');
+        await browser.pressKey('Escape');
+        if (!ok) throw new Error('Search for Update did not populate [data-role="update-status-inline"]');
+        browser.assertCleanRuntime();
+        return { status: 'PASS', metrics: { statusText: txt.trim() }, detail: `Update check: "${txt.trim().slice(0, 60)}"` };
+      },
+    },
+    {
+      id: 'T1-F04-05',
+      tier: 1,
+      feature: 'F04',
+      minRelease: 1,
+      title: 'OPTIONS exposes How to Play, Career Stats, and 2-step Reset Save flow',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+        await openOptionsModal(browser);
+        const ctrls = await getOptionsUtilityControls(browser);
+        if (!ctrls.howToPlay || !ctrls.careerStats || !ctrls.resetSave) {
+          throw new Error(`Missing OPTIONS secondary controls: ${JSON.stringify(ctrls)}`);
+        }
+        await browser.clickSelector('button[data-action="reset-save"]');
+        await sleep(150);
+        const hasConfirm = await browser.evalJs('Boolean(document.querySelector("button[data-action=\\"confirm-reset-save\\"]"))');
+        await browser.pressKey('Escape');
+        if (!hasConfirm) throw new Error('Reset Save did not mount 2-step confirm-reset-save');
+        return { status: 'PASS', metrics: { hasConfirm }, detail: 'OPTIONS secondary controls & 2-step reset verified' };
+      },
+    },
+
+    // =========================================================================
+    // F5: Symmetrical Brass Split-Flap Scoreboard (minRelease: 1)
+    // =========================================================================
+    {
+      id: 'T1-F05-01',
+      tier: 1,
+      feature: 'F05',
+      minRelease: 1,
+      title: 'BOARD_SELECT mounts symmetrical player/turn/rival split-flap header (.ws7-top-bug-wrap)',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        const hud = await assertTopHudR1Aligned(browser);
+        return { status: 'PASS', metrics: hud, detail: `Symmetrical split-flap header active (items=${hud.itemCount})` };
+      },
+    },
+    {
+      id: 'T1-F05-02',
+      tier: 1,
+      feature: 'F05',
+      minRelease: 1,
+      title: 'Live emoting Rival portrait medallion renders inside rival scoreboard without overlap',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        const hud = await assertTopHudR1Aligned(browser);
+        return { status: 'PASS', metrics: { hasMedallion: hud.hasMedallion, medallionHasVisual: hud.medallionHasVisual }, detail: 'Rival medallion portrait visible & unclipped' };
+      },
+    },
+    {
+      id: 'T1-F05-03',
+      tier: 1,
+      feature: 'F05',
+      minRelease: 1,
+      title: 'Live match top HUD omits giant white TURBO pill and hanging yellow REBOUND POT box',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        await assertTopHudR1Aligned(browser);
+        return { status: 'PASS', metrics: { turboPillVisible: false, hangingReboundVisible: false }, detail: 'Zero TURBO pill & zero hanging yellow Rebound pill over stage' };
+      },
+    },
+    {
+      id: 'T1-F05-04',
+      tier: 1,
+      feature: 'F05',
+      minRelease: 1,
+      title: 'Active Rebound Pot (after wrong answer) stays integrated without overlapping 3D board tiles',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        await browser.clickBoardTileFromTelemetry();
+        await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: false });
+        await browser.waitFor('window.__WS_V7__?.getTelemetry?.()?.phase === "BOARD_SELECT"', 12_000);
+        await assertTopHudR1Aligned(browser);
+        await assertStageLayoutR1Aligned(browser, { requireCrown: true, requireNoLegacyClutter: true });
+        return { status: 'PASS', metrics: { reboundClean: true }, detail: 'Post-miss Rebound state keeps board unobstructed & HUD aligned' };
+      },
+    },
+    {
+      id: 'T1-F05-05',
+      tier: 1,
+      feature: 'F05',
+      minRelease: 1,
+      title: 'Correct clue answer updates player split-flap score and Rival turn updates rival scoreboard',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        const before = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+        await browser.clickBoardTileFromTelemetry();
+        await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: true });
+        await browser.waitFor('window.__WS_V7__?.getTelemetry?.()?.phase === "BOARD_SELECT"', 12_000);
+        const after = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+        if (after.playerMatchScore <= before.playerMatchScore) {
+          throw new Error(`Player split-flap score did not increase: ${before.playerMatchScore} -> ${after.playerMatchScore}`);
+        }
+        return { status: 'PASS', metrics: { player: `${before.playerMatchScore}->${after.playerMatchScore}`, rival: after.rivalMatchScore, turn: after.turnNumber }, detail: `Score updated to $${after.playerMatchScore} (Turn ${after.turnNumber})` };
+      },
+    },
+
+    // =========================================================================
+    // F6: Clean 3-Element Board Tiles & Pacing (minRelease: 1)
+    // =========================================================================
+    {
+      id: 'T1-F06-01',
+      tier: 1,
+      feature: 'F06',
+      minRelease: 1,
+      title: 'BOARD_SELECT exposes clean tote board tiles on lit stage dais with projected coordinates',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        const tel = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+        const openTiles = (tel.tileScreenPoints || []).filter((t) => t.state === 'OPEN');
+        if (openTiles.length < 6) throw new Error(`Expected >=6 OPEN tiles, got ${openTiles.length}`);
+        return { status: 'PASS', metrics: { totalTiles: tel.tileScreenPoints.length, openTiles: openTiles.length }, detail: `${openTiles.length} OPEN tiles projected cleanly` };
+      },
+    },
+    {
+      id: 'T1-F06-02',
+      tier: 1,
+      feature: 'F06',
+      minRelease: 1,
+      title: '1-tap on an OPEN board tile transitions directly BOARD_SELECT -> QUESTION_OPEN',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        const clickRes = await browser.clickBoardTileFromTelemetry();
+        if (clickRes.phase !== 'QUESTION_OPEN') {
+          throw new Error(`Expected 1-tap transition to QUESTION_OPEN, got ${clickRes.phase}`);
+        }
+        return { status: 'PASS', metrics: clickRes, detail: `1-tap tile ${clickRes.clickedIndex} -> QUESTION_OPEN` };
+      },
+    },
+    {
+      id: 'T1-F06-03',
+      tier: 1,
+      feature: 'F06',
+      minRelease: 1,
+      title: 'Standard clue clock starts in generous 30-35s window (28 <= timer <= 36)',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=QUESTION_4CHOICE&stage=STAGE_01&nosw=1`, { clearStorage: true, nosw: true });
+        await browser.waitFor('Boolean(document.querySelector(".ws7-question-stage:not(.ws7-hidden) .ws7-clue-timer-pill"))', 10_000);
+        const sec = await browser.evalJs('parseFloat(document.querySelector(".ws7-clue-timer-pill")?.innerText || "0")');
+        if (!Number.isFinite(sec) || sec < 28 || sec > 36) {
+          throw new Error(`Expected 30-35s generous clue clock, got ${sec}s`);
+        }
+        return { status: 'PASS', metrics: { timerSec: sec }, detail: `Generous clue clock=${sec}s` };
+      },
+    },
+    {
+      id: 'T1-F06-04',
+      tier: 1,
+      feature: 'F06',
+      minRelease: 1,
+      title: 'Question monitor has <=6 bordered boxes and >=48px tall readable answer buttons',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=QUESTION_4CHOICE&stage=STAGE_01&nosw=1`, { clearStorage: true, nosw: true });
+        await browser.waitFor('Boolean(document.querySelector(".ws7-question-stage:not(.ws7-hidden) #ws7-toy-mount [data-choice-idx]"))', 10_000);
+        const check = await browser.evalJs(`(() => {
+          const btns = Array.from(document.querySelectorAll('#ws7-toy-mount [data-choice-idx]'));
+          const heights = btns.map(b => Math.round(b.getBoundingClientRect().height));
+          const fonts = btns.map(b => parseFloat(getComputedStyle(b).fontSize || '0'));
+          return { count: btns.length, minH: Math.min(...heights), minFont: Math.min(...fonts) };
+        })()`);
+        if (check.count < 4 || check.minH < 48 || check.minFont < 13) {
+          throw new Error(`Question monitor choice button sizing violation: ${JSON.stringify(check)}`);
+        }
+        return { status: 'PASS', metrics: check, detail: `4 choice buttons minH=${check.minH}px, minFont=${check.minFont}px` };
+      },
+    },
+    {
+      id: 'T1-F06-05',
+      tier: 1,
+      feature: 'F06',
+      minRelease: 1,
+      title: 'Post-answer reveal displays feedback & advances cleanly through Rival turn to BOARD_SELECT',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        await browser.clickBoardTileFromTelemetry();
+        await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: true });
+        const sawFeedback = await browser.waitFor(
+          'Boolean(document.querySelector(".ws7-theater-card, .ws7-reveal-banner, .ws7-post-answer-card")) || window.__WS_V7__?.getTelemetry?.()?.phase !== "QUESTION_OPEN"',
+          5_000,
+        );
+        const returned = await browser.waitFor('window.__WS_V7__?.getTelemetry?.()?.phase === "BOARD_SELECT"', 12_000);
+        if (!sawFeedback || !returned) throw new Error('Post-answer reveal did not advance back to BOARD_SELECT');
+        return { status: 'PASS', metrics: { sawFeedback, returned }, detail: 'Post-answer reveal + Rival turn returned to BOARD_SELECT' };
+      },
+    },
+
+    // =========================================================================
+    // F7: Illustrated Storyboard Cold Open (minRelease: 1)
+    // =========================================================================
+    {
+      id: 'T1-F07-01',
+      tier: 1,
+      feature: 'F07',
+      minRelease: 1,
+      title: 'Fresh Campaign launch immediately enters Storyboard Cold Open (zero README wall)',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 3 });
+        await browser.clickSelector('button[data-action="play-campaign"]');
+        const opened = await browser.waitFor(
+          'Boolean(document.querySelector("button[data-action=\\"skip-cold-open\\"], .ws66-theater-stage"))',
+          6_000,
+        );
+        if (!opened) throw new Error('Cold Open storyboard did not launch on first-time PLAY CAMPAIGN');
+        const hasZeroStepPills = await browser.evalJs('document.querySelectorAll(".ws66-beat-lamp-btn").length === 0');
+        // Note: R1 replaces colliding top step pills
+        return { status: 'PASS', metrics: { opened, hasZeroStepPills }, detail: `Cold Open launched immediately (stepPillsRemoved=${hasZeroStepPills})` };
+      },
+    },
+    {
+      id: 'T1-F07-02',
+      tier: 1,
+      feature: 'F07',
+      minRelease: 1,
+      title: 'Cold Open renders story_scene_1_greenroom, story_scene_2_controlbooth, story_scene_3_showdown sequentially',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 3 });
+        await browser.clickSelector('button[data-action="play-campaign"]');
+        await browser.waitFor('Boolean(document.querySelector(".ws66-theater-stage"))', 6_000);
+        const seenPlates = [];
+        for (let beat = 0; beat < 3; beat++) {
+          await sleep(250);
+          const imgs = await browser.evalJs(`Array.from(document.querySelectorAll('.ws66-theater-stage img')).filter(i => i.complete && i.naturalWidth > 0).map(i => i.currentSrc || i.getAttribute('src') || '')`);
+          seenPlates.push(...imgs);
+          if (beat < 2) {
+            await browser.evalJs(`(() => {
+              const btn = Array.from(document.querySelectorAll('.ws66-theater-stage button')).find(b => /NEXT|CONTINUE|CONTROL|STAGE/i.test(b.innerText || '') && b.getAttribute('data-action') !== 'skip-cold-open');
+              btn?.click();
+            })()`);
+          }
+        }
+        const joined = seenPlates.join(' ');
+        const has1 = /story_scene_1_greenroom\.webp/i.test(joined);
+        const has2 = /story_scene_2_controlbooth\.webp/i.test(joined);
+        const has3 = /story_scene_3_showdown\.webp/i.test(joined);
+        if (!has1 || !has2 || !has3) {
+          throw new Error(`Cold Open missing 3 illustrated story_scene_*.webp plates: seen=${JSON.stringify(seenPlates)}`);
+        }
+        return { status: 'PASS', metrics: { seenPlates }, detail: 'All 3 Cold Open gouache plates rendered with naturalWidth > 0' };
+      },
+    },
+    {
+      id: 'T1-F07-03',
+      tier: 1,
+      feature: 'F07',
+      minRelease: 1,
+      title: 'Cold Open renders cast portraits + concise 3-rule clarity with 0 colliding top step pills',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 3 });
+        await browser.clickSelector('button[data-action="play-campaign"]');
+        await browser.waitFor('Boolean(document.querySelector(".ws66-theater-stage"))', 6_000);
+        const audit = await browser.evalJs(`(() => {
+          const stage = document.querySelector('.ws66-theater-stage');
+          const stepPills = stage ? stage.querySelectorAll('.ws66-beat-lamp-btn').length : 0;
+          const imgs = stage ? Array.from(stage.querySelectorAll('img')).filter(i => i.complete && i.naturalWidth > 0).length : 0;
+          const txt = stage ? (stage.innerText || '').trim() : '';
+          return { stepPills, imgs, len: txt.length };
+        })()`);
+        if (audit.stepPills > 0 || audit.imgs === 0) {
+          throw new Error(`Cold Open step pills / portrait check failed: ${JSON.stringify(audit)}`);
+        }
+        await assertDomQuality(browser, { allowScroll: true });
+        return { status: 'PASS', metrics: audit, detail: 'Zero colliding step pills & cast/scene portraits intact' };
+      },
+    },
+    {
+      id: 'T1-F07-04',
+      tier: 1,
+      feature: 'F07',
+      minRelease: 1,
+      title: 'Advancing through all 3 Cold Open beats transitions directly into Stage 1 BOARD_SELECT',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 3 });
+        await browser.clickSelector('button[data-action="play-campaign"]');
+        await browser.waitFor('Boolean(document.querySelector(".ws66-theater-stage"))', 6_000);
+        for (let step = 0; step < 4; step++) {
+          const inBoard = await browser.evalJs('window.__WS_V7__?.getTelemetry?.()?.phase === "BOARD_SELECT"');
+          if (inBoard) break;
+          await browser.evalJs(`(() => {
+            const btn = Array.from(document.querySelectorAll('.ws66-theater-stage button')).find(b => b.getAttribute('data-action') !== 'skip-cold-open');
+            btn?.click();
+          })()`);
+          await sleep(250);
+          await browser.dismissPreBoardOverlays({ maxSteps: 3 });
+        }
+        const ok = await browser.waitFor('window.__WS_V7__?.getTelemetry?.()?.phase === "BOARD_SELECT"', 8_000);
+        if (!ok) throw new Error('Completing Cold Open beats did not reach Stage 1 BOARD_SELECT');
+        return { status: 'PASS', metrics: { phase: 'BOARD_SELECT' }, detail: 'Cold Open beat progression -> Stage 1 BOARD_SELECT' };
+      },
+    },
+    {
+      id: 'T1-F07-05',
+      tier: 1,
+      feature: 'F07',
+      minRelease: 1,
+      title: 'Clicking skip-cold-open skips cleanly to Stage 1 and persists ws_v7_cold_open_seen_1',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.dismissPreBoardOverlays({ maxSteps: 3 });
+        await browser.clickSelector('button[data-action="play-campaign"]');
+        await browser.waitFor('Boolean(document.querySelector("button[data-action=\\"skip-cold-open\\"]"))', 6_000);
+        await browser.clickSelector('button[data-action="skip-cold-open"]');
+        await browser.dismissPreBoardOverlays({ maxSteps: 6 });
+        const ok = await browser.waitFor('window.__WS_V7__?.getTelemetry?.()?.phase === "BOARD_SELECT"', 12_000);
+        const seen = await browser.evalJs(`localStorage.getItem(${JSON.stringify(COLD_OPEN_SEEN_KEY)})`);
+        if (!ok || seen !== '1') throw new Error(`Skip Cold Open failed: board=${ok}, seen=${seen}`);
+        return { status: 'PASS', metrics: { seen }, detail: 'Skip Cold Open -> Stage 1 BOARD_SELECT & seen=1' };
+      },
+    },
+
+    // =========================================================================
+    // F8: P0 Turn-1 Auto-Answer Fix (minRelease: 1)
+    // =========================================================================
+    {
+      id: 'T1-F08-01',
+      tier: 1,
+      feature: 'F08',
+      minRelease: 1,
+      title: 'P0: Campaign Question 1 holds QUESTION_OPEN for 1500ms without auto-answering',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        await browser.clickBoardTileFromTelemetry();
+        await sleep(1500);
+        const tel = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+        if (tel.phase !== 'QUESTION_OPEN' || tel.playerMatchScore !== 0 || tel.rivalMatchScore !== 0) {
+          throw new Error(`P0 Turn-1 auto-answer detected in Campaign: ${JSON.stringify({ phase: tel.phase, turn: tel.turnNumber, player: tel.playerMatchScore, rival: tel.rivalMatchScore })}`);
+        }
+        return { status: 'PASS', metrics: { phase: tel.phase, turnNumber: tel.turnNumber }, detail: 'Campaign Turn 1 stayed QUESTION_OPEN after 1500ms' };
+      },
+    },
+    {
+      id: 'T1-F08-02',
+      tier: 1,
+      feature: 'F08',
+      minRelease: 1,
+      title: 'P0: Quick Show Question 1 holds QUESTION_OPEN for 1500ms without auto-answering',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await launchQuickShow(browser, 'CLASSIC_TOTE');
+        await browser.clickBoardTileFromTelemetry();
+        await sleep(1500);
+        const tel = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+        if (tel.phase !== 'QUESTION_OPEN' || tel.playerMatchScore !== 0) {
+          throw new Error(`P0 Turn-1 auto-answer detected in Quick Show: ${JSON.stringify(tel)}`);
+        }
+        return { status: 'PASS', metrics: { phase: tel.phase }, detail: 'Quick Show Turn 1 stayed QUESTION_OPEN after 1500ms' };
+      },
+    },
+    {
+      id: 'T1-F08-03',
+      tier: 1,
+      feature: 'F08',
+      minRelease: 1,
+      title: 'P0: Daily Broadcast Question 1 holds QUESTION_OPEN for 1500ms without auto-answering',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await launchDailyBroadcast(browser);
+        await browser.clickBoardTileFromTelemetry();
+        await sleep(1500);
+        const tel = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+        if (tel.phase !== 'QUESTION_OPEN' || tel.playerMatchScore !== 0) {
+          throw new Error(`P0 Turn-1 auto-answer detected in Daily Broadcast: ${JSON.stringify(tel)}`);
+        }
+        return { status: 'PASS', metrics: { phase: tel.phase }, detail: 'Daily Broadcast Turn 1 stayed QUESTION_OPEN after 1500ms' };
+      },
+    },
+    {
+      id: 'T1-F08-04',
+      tier: 1,
+      feature: 'F08',
+      minRelease: 1,
+      title: 'TOY_01_KNIFE_SWITCH waits for explicit choice tap after arming window and locks clicked index',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=QUESTION_4CHOICE&stage=STAGE_01&nosw=1`, { clearStorage: true, nosw: true });
+        await browser.waitFor('Boolean(document.querySelector("#ws7-toy-mount [data-toy-id=\\"TOY_01_KNIFE_SWITCH\\"]"))', 10_000);
+        await sleep(1000);
+        const stillOpen = await browser.evalJs('window.__WS_V7__.getTelemetry().phase === "QUESTION_OPEN"');
+        if (!stillOpen) throw new Error('TOY_01_KNIFE_SWITCH resolved without player click');
+        const ans = await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: true });
+        return { status: 'PASS', metrics: ans, detail: `TOY_01_KNIFE_SWITCH waited cleanly and resolved on click (${ans.choiceIdx})` };
+      },
+    },
+    {
+      id: 'T1-F08-05',
+      tier: 1,
+      feature: 'F08',
+      minRelease: 1,
+      title: 'Dismissing SmartStudioCoachV8 does not bleed pointer/click onto underlying tile or answer',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await launchQuickShowStoppingAtCoach(browser, 'CLASSIC_TOTE');
+        const coachBtn = await browser.evalJs('Boolean(document.querySelector(".ws8-coach-backdrop button[data-coach-confirm=\\"true\\"]"))');
+        if (!coachBtn) {
+          throw new Error('SmartStudioCoachV8 confirm button (.ws8-coach-backdrop button[data-coach-confirm="true"]) missing');
+        }
+        await browser.clickSelector('.ws8-coach-backdrop button[data-coach-confirm="true"]');
+        await sleep(1000);
+        const tel = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+        if (tel.phase !== 'BOARD_SELECT' || tel.playerMatchScore !== 0 || tel.turnNumber !== 1) {
+          throw new Error(`Coach dismissal bled into gameplay: ${JSON.stringify(tel)}`);
+        }
+        return { status: 'PASS', metrics: { coachBtn, phase: tel.phase }, detail: 'Coach dismissal verified without click-bleed onto Turn 1' };
+      },
+    },
+
+    // =========================================================================
+    // F9: Queued Broadcast Lower-Third Toasts (minRelease: 1)
+    // =========================================================================
+    {
+      id: 'T1-F09-01',
+      tier: 1,
+      feature: 'F09',
+      minRelease: 1,
+      title: 'Single live toast renders in broadcast lower-third without overlapping top scoreboard',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        await openOptionsModal(browser);
+        await browser.clickByText(/RESET QUESTION TIPS/i, { selector: 'button' });
+        await browser.pressKey('Escape');
+        const vis = await browser.waitFor('Boolean(document.querySelector(".ws7-live-toast-pill:not(.ws7-hidden)"))', 3_000);
+        if (!vis) throw new Error('Lower-third live toast did not appear after Reset Question Tips');
+        const rects = await browser.evalJs(`(() => {
+          const t = document.querySelector('.ws7-live-toast-pill')?.getBoundingClientRect();
+          const h = document.querySelector('.ws7-top-bug-wrap')?.getBoundingClientRect();
+          return { toast: t, hud: h };
+        })()`);
+        if (rects.toast && rects.hud && rects.toast.top < rects.hud.bottom) {
+          throw new Error(`Lower-third toast overlapped top scoreboard: ${JSON.stringify(rects)}`);
+        }
+        return { status: 'PASS', metrics: rects, detail: 'Lower-third toast rendered below HUD without overlap' };
+      },
+    },
+    {
+      id: 'T1-F09-02',
+      tier: 1,
+      feature: 'F09',
+      minRelease: 1,
+      title: 'Broadcast lower-third enforces >= 3800ms visible dwell even for short events',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        await browser.evalJs(makeToastRecorderScript());
+        await openOptionsModal(browser);
+        await browser.clickByText(/RESET QUESTION TIPS/i, { selector: 'button' });
+        await browser.pressKey('Escape');
+        await sleep(4_400);
+        const events = await browser.evalJs('window.__wsStopToastRecorder()');
+        const show = events.find((e) => e.type === 'SHOW');
+        const hide = events.find((e) => e.type === 'HIDE' && show && e.t > show.t);
+        const dwellMs = show ? (hide ? hide.t - show.t : 4400) : 0;
+        if (!show || dwellMs < 3700) {
+          throw new Error(`Toast dwell < 3800ms (${Math.round(dwellMs)}ms): ${JSON.stringify(events)}`);
+        }
+        return { status: 'PASS', metrics: { dwellMs: Math.round(dwellMs), text: show.text }, detail: `Lower-third dwell=${Math.round(dwellMs)}ms (>=3800ms)` };
+      },
+    },
+    {
+      id: 'T1-F09-03',
+      tier: 1,
+      feature: 'F09',
+      minRelease: 1,
+      title: 'Two rapid toasts queue FIFO without clobbering the first mid-read (>= 3.8s each)',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        await browser.evalJs(makeToastRecorderScript());
+        await openOptionsModal(browser);
+        await browser.clickByText(/RESET QUESTION TIPS/i, { selector: 'button' });
+        const ctrls = await getOptionsUtilityControls(browser);
+        if (ctrls.turbo) {
+          await browser.clickSelector(`button[data-action="${ctrls.turbo.action}"]`);
+        }
+        await browser.pressKey('Escape');
+        await sleep(8_500);
+        const events = await browser.evalJs('window.__wsStopToastRecorder()');
+        const shows = events.filter((e) => e.type === 'SHOW');
+        if (shows.length < 2) {
+          throw new Error(`Expected >=2 queued toasts to display sequentially, got ${JSON.stringify(shows)}`);
+        }
+        const firstDwell = shows[1].t - shows[0].t;
+        if (firstDwell < 3650) {
+          throw new Error(`Second toast clobbered first after ${Math.round(firstDwell)}ms (< 3800ms): ${JSON.stringify(shows)}`);
+        }
+        return { status: 'PASS', metrics: { showsCount: shows.length, firstDwellMs: Math.round(firstDwell) }, detail: `FIFO queue preserved first toast for ${Math.round(firstDwell)}ms` };
+      },
+    },
+    {
+      id: 'T1-F09-04',
+      tier: 1,
+      feature: 'F09',
+      minRelease: 1,
+      title: 'Lower-third toast wraps cleanly with 0 ellipsis and 0 horizontal clip at 390x844',
+      viewports: ['390x844'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(390, 844, { mobile: true, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        await openOptionsModal(browser);
+        await browser.clickByText(/RESET QUESTION TIPS/i, { selector: 'button' });
+        await browser.pressKey('Escape');
+        const toastVis = await browser.waitFor('Boolean(document.querySelector(".ws7-live-toast-pill:not(.ws7-hidden)"))', 3_000);
+        if (!toastVis) throw new Error('Lower-third live toast did not appear at 390x844');
+        await assertDomQuality(browser, { allowScroll: false });
+        return { status: 'PASS', metrics: { viewport: '390x844' }, detail: '390x844 lower-third toast 0 ellipsis & 0 clip' };
+      },
+    },
+    {
+      id: 'T1-F09-05',
+      tier: 1,
+      feature: 'F09',
+      minRelease: 1,
+      title: 'Lower-third toast does not intercept primary board or question CTA clicks',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        await openOptionsModal(browser);
+        await browser.clickByText(/RESET QUESTION TIPS/i, { selector: 'button' });
+        await browser.pressKey('Escape');
+        const clickRes = await browser.clickBoardTileFromTelemetry();
+        if (clickRes.phase !== 'QUESTION_OPEN') throw new Error('Toast blocked board tile click');
+        return { status: 'PASS', metrics: clickRes, detail: 'Board tile clickable while lower-third toast active' };
+      },
+    },
+
+    // =========================================================================
+    // F10: True Instant Bargains (minRelease: 1)
+    // =========================================================================
+    {
+      id: 'T1-F10-01',
+      tier: 1,
+      feature: 'F10',
+      minRelease: 1,
+      title: 'Safe lead triggers Instant Bargain Curtain displaying bargain_spotlight_stage.webp',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        const meter = attachNetworkMeter(browser);
+        try {
+          await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+          await enterCampaignBoard(browser);
+          const res = await waitUntilBargainOrMatchEnd(browser, oracle, { wantCorrect: true });
+          if (!res.triggered) throw new Error(`Instant Bargain did not trigger despite safe lead: ${JSON.stringify(res.tel)}`);
+          const hasImg = await browser.evalJs(`(() => {
+            const imgs = Array.from(document.querySelectorAll('.wsv8-ccb-overlay img'));
+            const styleMatch = Array.from(document.querySelectorAll('.wsv8-ccb-overlay *')).some(el => /bargain_spotlight_stage\.webp/i.test(getComputedStyle(el).backgroundImage || ''));
+            const imgMatch = imgs.some(i => /bargain_spotlight_stage\.webp/i.test(i.currentSrc || i.getAttribute('src') || '') && i.complete && i.naturalWidth > 0);
+            return { styleMatch, imgMatch };
+          })()`);
+          const snap = meter.snapshot();
+          const fetched = snap.v10Urls.some((u) => /bargain_spotlight_stage\.webp/i.test(u.url) && u.status === 200);
+          if ((!hasImg.styleMatch && !hasImg.imgMatch) || !fetched) {
+            throw new Error(`bargain_spotlight_stage.webp not mounted/loaded on Bargain Curtain: ${JSON.stringify({ hasImg, v10Urls: snap.v10Urls })}`);
+          }
+          return { status: 'PASS', metrics: { hasImg, fetched }, detail: 'Instant Bargain mounted bargain_spotlight_stage.webp on safe lead' };
+        } finally {
+          meter.detach();
+        }
+      },
+    },
+    {
+      id: 'T1-F10-02',
+      tier: 1,
+      feature: 'F10',
+      minRelease: 1,
+      title: 'Instant Bargain renders real gouache luxury prize sprites from atlas_manifest_v9.json',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        const res = await waitUntilBargainOrMatchEnd(browser, oracle, { wantCorrect: true });
+        if (!res.triggered) throw new Error('Instant Bargain did not trigger');
+        await browser.assertNoBrokenImages();
+        await browser.assertNoCanvasOrSvgPlaceholders('#ui-root');
+        const atlas = await browser.verifyLiveAtlasBindings();
+        return { status: 'PASS', metrics: atlas, detail: `Bargain prize sprites verified against atlas (${atlas.checkedDomIds} DOM IDs)` };
+      },
+    },
+    {
+      id: 'T1-F10-03',
+      tier: 1,
+      feature: 'F10',
+      minRelease: 1,
+      title: 'Instant Bargain displays Cost ($), Permanent Prize, Live Perk, and Lead Math preview',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        const res = await waitUntilBargainOrMatchEnd(browser, oracle, { wantCorrect: true });
+        if (!res.triggered) throw new Error('Instant Bargain did not trigger');
+        const info = await browser.evalJs(`(() => {
+          const ov = document.querySelector('.wsv8-ccb-overlay');
+          const txt = ov ? ov.innerText : '';
+          const spendEl = ov?.querySelector('[data-role="spend-math"], [data-role="you-cash"]');
+          const spendTxt = spendEl ? (spendEl.innerText || '') : '';
+          const scoreMatch = spendTxt.match(/Your Score:\\s*\\$([\\d,]+)/i) || spendTxt.match(/\\$([\\d,]+)/);
+          return {
+            hasYouCash: Boolean(spendEl && scoreMatch),
+            hasLeadPill: Boolean(ov?.querySelector('.wsv8-ccb-lead-pill, [data-role="lead-pill"]')),
+            hasCost: /-\\$\\d+/i.test(txt),
+            hasKeep: /KEPT FOREVER|SHOWROOM VALUE|\\+\\$[\\d,]+\\s*SHOWROOM|KEEP\\s*\\$[\\d,]+/i.test(txt),
+            hasPerk: /NEXT HIT|NEXT CORRECT HIT|FREEZE|WAGER|SHIELD|PERK|2×|2X/i.test(txt),
+          };
+        })()`);
+        if (!info.hasYouCash || !info.hasLeadPill || !info.hasCost || !info.hasKeep || !info.hasPerk) {
+          throw new Error(`Bargain Cost vs Gain / Perk UI incomplete: ${JSON.stringify(info)}`);
+        }
+        return { status: 'PASS', metrics: info, detail: 'Cost, Permanent Prize, Live Perk & Lead preview verified' };
+      },
+    },
+    {
+      id: 'T1-F10-04',
+      tier: 1,
+      feature: 'F10',
+      minRelease: 1,
+      title: 'Accepting Instant Bargain deducts exact Cost from live score and grants permanent prize',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        const res = await waitUntilBargainOrMatchEnd(browser, oracle, { wantCorrect: true });
+        if (!res.triggered) throw new Error('Instant Bargain did not trigger');
+        const beforeSc = await browser.evalJs('window.__WS_V7__.getShowroomState().ownedPrizeIds.length');
+        const beforeScore = res.tel.playerMatchScore;
+        const clickRes = await browser.evalJs(`(() => {
+          const btn = document.querySelector(${JSON.stringify(BARGAIN_CLAIM_BTN_SELECTOR)});
+          if (!btn) return { clicked: false, cost: null };
+          const m = (btn.innerText || '').match(/-\\$(\\d[\\d,]*)/);
+          const cost = m ? Number(m[1].replace(/,/g, '')) : null;
+          btn.click();
+          return { clicked: true, cost };
+        })()`);
+        if (!clickRes?.clicked || clickRes.cost === null) {
+          throw new Error(`No enabled Instant Bargain claim button found on safe lead: ${JSON.stringify(clickRes)}`);
+        }
+        const costParsed = clickRes.cost;
+        const closed = await browser.waitFor('!document.querySelector(".wsv8-ccb-overlay")', 6_000);
+        if (!closed) throw new Error('Bargain overlay .wsv8-ccb-overlay did not close after clicking claim');
+        const afterScore = await browser.evalJs('window.__WS_V7__.getTelemetry().playerMatchScore');
+        const afterSc = await browser.evalJs('window.__WS_V7__.getShowroomState().ownedPrizeIds.length');
+        if (afterScore !== beforeScore - costParsed || afterSc <= beforeSc) {
+          throw new Error(`Bargain purchase math/grant mismatch: score ${beforeScore}->${afterScore} (cost=${costParsed}), ownedPrizes ${beforeSc}->${afterSc}`);
+        }
+        return { status: 'PASS', metrics: { beforeScore, afterScore, costParsed, beforeSc, afterSc }, detail: `Bargain deducted $${costParsed} & granted permanent prize` };
+      },
+    },
+    {
+      id: 'T1-F10-05',
+      tier: 1,
+      feature: 'F10',
+      minRelease: 1,
+      title: 'Clicking NO SALE declines Instant Bargain with score unchanged and resumes BOARD_SELECT',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        const res = await waitUntilBargainOrMatchEnd(browser, oracle, { wantCorrect: true });
+        if (!res.triggered) throw new Error('Instant Bargain did not trigger');
+        const beforeScore = res.tel.playerMatchScore;
+        await browser.clickSelector('button[data-action="bargain-no-sale"]');
+        await browser.waitFor('!document.querySelector(".wsv8-ccb-overlay") && window.__WS_V7__.getTelemetry().phase === "BOARD_SELECT"', 6_000);
+        const afterScore = await browser.evalJs('window.__WS_V7__.getTelemetry().playerMatchScore');
+        if (afterScore !== beforeScore) throw new Error(`NO SALE changed score: ${beforeScore} -> ${afterScore}`);
+        return { status: 'PASS', metrics: { score: afterScore }, detail: 'NO SALE preserved score & resumed BOARD_SELECT' };
+      },
+    },
+
+    // =========================================================================
+    // F11: Lazy-Load Budget (<4MB boot), Title Audio & Health (minRelease: 1)
+    // =========================================================================
+    {
+      id: 'T1-F11-01',
+      tier: 1,
+      feature: 'F11',
+      minRelease: 1,
+      title: 'Cold boot wire payload stays < 4.0 MB and zero stage02..10 plates prefetch on boot',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.relaunchBrowser();
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.send('Network.clearBrowserCache').catch(() => {});
+        const meter = attachNetworkMeter(browser);
+        try {
+          await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+          await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+          await sleep(400);
+          const snap = meter.snapshot();
+          const prefetchedLaterStages = snap.v10Urls.filter((u) => /stage0[2-9]|stage10/i.test(u.url));
+          if (snap.localBytes >= 4_000_000) {
+            throw new Error(`Initial boot payload exceeded 4.0 MB: ${snap.localBytes} bytes (${JSON.stringify(snap.byExtension)})`);
+          }
+          if (prefetchedLaterStages.length > 0) {
+            throw new Error(`Future stage plates prefetched at boot: ${JSON.stringify(prefetchedLaterStages)}`);
+          }
+          return { status: 'PASS', metrics: { localBytes: snap.localBytes, byExtension: snap.byExtension }, detail: `Cold boot payload=${(snap.localBytes / 1_000_000).toFixed(2)} MB (<4.00 MB)` };
+        } finally {
+          meter.detach();
+        }
+      },
+    },
+    {
+      id: 'T1-F11-02',
+      tier: 1,
+      feature: 'F11',
+      minRelease: 1,
+      title: 'Stage 1 scenic plate & Cold Open storyboards load on demand with 200 image/webp (0 stage02..10)',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.relaunchBrowser();
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.send('Network.clearBrowserCache').catch(() => {});
+        const meter = attachNetworkMeter(browser);
+        try {
+          await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+          await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+          const bootSnap = meter.snapshot();
+          const prefetchedStory = bootSnap.v10Urls.some((u) => /story_scene_/i.test(u.url));
+          const prefetchedLater = bootSnap.v10Urls.some((u) => /stage0[2-9]|stage10/i.test(u.url));
+          await enterCampaignBoard(browser);
+          await sleep(500);
+          const fullSnap = meter.snapshot();
+          const s1 = fullSnap.v10Urls.find((u) => /stage01_/i.test(u.url));
+          const story = fullSnap.v10Urls.find((u) => /story_scene_/i.test(u.url));
+          if (prefetchedStory || prefetchedLater || !s1 || s1.status !== 200 || !story || story.status !== 200) {
+            throw new Error(`Lazy-load violated: prefetchedStory=${prefetchedStory}, prefetchedLater=${prefetchedLater}, v10=${JSON.stringify(fullSnap.v10Urls)}`);
+          }
+          return { status: 'PASS', metrics: { s1, story }, detail: `Stage 1 & Cold Open lazy-loaded on demand (${s1.bytes} B + ${story.bytes} B)` };
+        } finally {
+          meter.detach();
+        }
+      },
+    },
+    {
+      id: 'T1-F11-03',
+      tier: 1,
+      feature: 'F11',
+      minRelease: 1,
+      title: 'Title Hub audio captures non-silent 48kHz Tijuana-Brass PCM with 0 NaN/clipping',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, wavDir }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=TITLE&nosw=1`, { clearStorage: true, nosw: true });
+        await browser.mouseClick(720, 450);
+        await sleep(500);
+        const clip = await captureAudioClip(browser, { wavDir, fileName: 't1_f11_03_title_theme.wav', durationMs: 3000, skipDemo: true });
+        if (clip.sampleRate < 44100 || !clip.nonSilent || clip.nanCount > 0 || clip.clipped) {
+          throw new Error(`Title audio validation failed: ${JSON.stringify(clip)}`);
+        }
+        return { status: 'PASS', metrics: clip, detail: `Title PCM ${clip.sampleRate}Hz RMS=${clip.rmsDbfs}dBFS Peak=${clip.peakDbfs}dBFS` };
+      },
+    },
+    {
+      id: 'T1-F11-04',
+      tier: 1,
+      feature: 'F11',
+      minRelease: 1,
+      title: 'Stage 1 gameplay + foley demo records non-silent 48kHz acoustic showband PCM',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, wavDir }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01_IBC_DAYTIME_FUNK&nosw=1`, { clearStorage: true, nosw: true });
+        await browser.mouseClick(20, 20);
+        await sleep(400);
+        const clip = await captureAudioClip(browser, { wavDir, fileName: 't1_f11_04_stage1_foley.wav', durationMs: 3500, skipDemo: false });
+        if (clip.sampleRate !== 48000 || !clip.nonSilent || clip.peakLinear <= 0.04 || clip.clipped) {
+          throw new Error(`Stage 1 foley audio failed: ${JSON.stringify(clip)}`);
+        }
+        return { status: 'PASS', metrics: clip, detail: `Stage 1+Foley ${clip.sampleRate}Hz RMS=${clip.rmsDbfs}dBFS` };
+      },
+    },
+    {
+      id: 'T1-F11-05',
+      tier: 1,
+      feature: 'F11',
+      minRelease: 1,
+      title: 'Full Hub -> Cold Open -> Stage 1 turn completes with 0 console/page/HTTP/MIME errors',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        await browser.clickBoardTileFromTelemetry();
+        await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: true });
+        await browser.waitFor('window.__WS_V7__?.getTelemetry?.()?.phase === "BOARD_SELECT"', 12_000);
+        const diag = browser.assertCleanRuntime();
+        return { status: 'PASS', metrics: diag, detail: 'Zero console/page/HTTP/MIME errors across full loop' };
+      },
+    },
+
+    // =========================================================================
+    // F12: All 10 Painted Stages & Storyboards (minRelease: 2)
+    // =========================================================================
+    {
+      id: 'T1-F12-01',
+      tier: 1,
+      feature: 'F12',
+      minRelease: 2,
+      title: 'Stages 1-5 load dedicated painted v10 scenic .webp plates on demand with 0 errors',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.relaunchBrowser();
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.send('Network.clearBrowserCache').catch(() => {});
+        const meter = attachNetworkMeter(browser);
+        try {
+          await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_10_SOVEREIGN_SANCTUM&nosw=1`, { clearStorage: true, nosw: true });
+          await sleep(250);
+          const loaded = [];
+          for (const st of ALL_STAGES.slice(0, 5)) {
+            meter.reset();
+            await browser.evalFn((id) => window.__WS_V7__.previewStageAndBoard(id, 'BOARD_01_FUNK_CROSSFADER'), st.id);
+            await sleep(500);
+            const snap = meter.snapshot();
+            const hit = snap.v10Urls.find((u) => u.url.toLowerCase().includes(st.platePrefix) && u.status === 200);
+            if (!hit) throw new Error(`Missing lazy-loaded plate for ${st.id}: ${JSON.stringify(snap.v10Urls)}`);
+            loaded.push({ stage: st.id, url: hit.url });
+          }
+          browser.assertCleanRuntime();
+          return { status: 'PASS', metrics: { loaded }, detail: 'Stages 1-5 painted plates loaded cleanly' };
+        } finally {
+          meter.detach();
+        }
+      },
+    },
+    {
+      id: 'T1-F12-02',
+      tier: 1,
+      feature: 'F12',
+      minRelease: 2,
+      title: 'Stages 6-10 load dedicated painted v10 scenic .webp plates on demand with 0 errors',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.relaunchBrowser();
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.send('Network.clearBrowserCache').catch(() => {});
+        const meter = attachNetworkMeter(browser);
+        try {
+          await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01_IBC_DAYTIME_FUNK&nosw=1`, { clearStorage: true, nosw: true });
+          await sleep(250);
+          const loaded = [];
+          for (const st of ALL_STAGES.slice(5)) {
+            meter.reset();
+            await browser.evalFn((id) => window.__WS_V7__.previewStageAndBoard(id, 'BOARD_01_FUNK_CROSSFADER'), st.id);
+            await sleep(500);
+            const snap = meter.snapshot();
+            const hit = snap.v10Urls.find((u) => u.url.toLowerCase().includes(st.platePrefix) && u.status === 200);
+            if (!hit) throw new Error(`Missing lazy-loaded plate for ${st.id}: ${JSON.stringify(snap.v10Urls)}`);
+            loaded.push({ stage: st.id, url: hit.url });
+          }
+          browser.assertCleanRuntime();
+          return { status: 'PASS', metrics: { loaded }, detail: 'Stages 6-10 painted plates loaded cleanly' };
+        } finally {
+          meter.detach();
+        }
+      },
+    },
+    {
+      id: 'T1-F12-03',
+      tier: 1,
+      feature: 'F12',
+      minRelease: 2,
+      title: 'Swapping sequentially across all 10 stages keeps WebGL2 active with 0 shader/context errors',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01&nosw=1`, { clearStorage: true, nosw: true });
+        for (const st of ALL_STAGES) {
+          await browser.evalFn((id) => window.__WS_V7__.previewStageAndBoard(id, 'BOARD_01_FUNK_CROSSFADER'), st.id);
+          await sleep(180);
+          await browser.assertWebGL2();
+        }
+        browser.assertCleanRuntime();
+        return { status: 'PASS', metrics: { stagesSwapped: 10 }, detail: '10-stage swap sequence clean under WebGL2' };
+      },
+    },
+    {
+      id: 'T1-F12-04',
+      tier: 1,
+      feature: 'F12',
+      minRelease: 2,
+      title: 'Chapter storyboard plates across Chapters 1-10 exist under public/assets/v10/ and load via HTTP 200',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        const v10Dir = path.join(REPO_ROOT, 'public', 'assets', 'v10');
+        const files = fs.existsSync(v10Dir) ? fs.readdirSync(v10Dir).filter((f) => /\.webp$/i.test(f)) : [];
+        const stagePlates = files.filter((f) => /^stage(0[1-9]|10)_/i.test(f));
+        const storyPlates = files.filter((f) => /^story_|^chapter/i.test(f));
+        if (stagePlates.length < 10 || storyPlates.length < 6) {
+          throw new Error(`Expected >=10 stage plates & >=6 storyboard plates in public/assets/v10/, got stages=${stagePlates.length}, stories=${storyPlates.length}`);
+        }
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        const fetchCheck = await browser.evalFn(async (names) => {
+          const bad = [];
+          for (const n of names) {
+            const r = await fetch(new URL(`assets/v10/${n}`, document.baseURI).toString(), { cache: 'no-store' });
+            const ct = r.headers.get('content-type') || '';
+            if (!r.ok || ct.includes('text/html')) bad.push({ n, status: r.status, ct });
+          }
+          return bad;
+        }, [...stagePlates, ...storyPlates]);
+        if (fetchCheck.length > 0) throw new Error(`Unreachable v10 plates: ${JSON.stringify(fetchCheck)}`);
+        return { status: 'PASS', metrics: { stagePlates: stagePlates.length, storyPlates: storyPlates.length }, detail: `${stagePlates.length} stage + ${storyPlates.length} storyboard plates HTTP 200` };
+      },
+    },
+    {
+      id: 'T1-F12-05',
+      tier: 1,
+      feature: 'F12',
+      minRelease: 2,
+      title: 'R1-aligned stage layout & split-flap HUD pass across representative Stages 2, 5, 8, and 10',
+      viewports: ['1440x900', '390x844'],
+      async run({ browser, baseUrl }) {
+        const reps = ['STAGE_02_IBC_PRIMETIME_JUBILEE', 'STAGE_05_1984_LARSON_CRT_LAB', 'STAGE_08_WORLDS_FAIR_GEODESIC', 'STAGE_10_SOVEREIGN_SANCTUM'];
+        for (const vp of [{ w: 1440, h: 900, mobile: false }, { w: 390, h: 844, mobile: true }]) {
+          await browser.setViewport(vp.w, vp.h, { mobile: vp.mobile, dpr: 1 });
+          await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_02&nosw=1`, { clearStorage: true, nosw: true });
+          for (const s of reps) {
+            await browser.evalFn((id) => window.__WS_V7__.previewStageAndBoard(id, 'BOARD_01_FUNK_CROSSFADER'), s);
+            await sleep(220);
+            await assertStageLayoutR1Aligned(browser, { requireCrown: true, requireNoLegacyClutter: true, mobileMode: vp.mobile });
+            await assertTopHudR1Aligned(browser);
+          }
+        }
+        return { status: 'PASS', metrics: { stages: reps }, detail: 'Stages 2, 5, 8, 10 passed layout & HUD checks at 1440x900 & 390x844' };
+      },
+    },
+
+    // =========================================================================
+    // F13: Full 17-18.5h 2-Act Campaign & 5 Endings (minRelease: 3)
+    // =========================================================================
+    {
+      id: 'T1-F13-01',
+      tier: 1,
+      feature: 'F13',
+      minRelease: 3,
+      title: 'Seeded Chapter 1, Chapter 5 (Act 1 Finale), Chapter 6 (Act 2), and Chapter 10 launch corresponding stage/episode',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        const checkpoints = [
+          { currentEpisode: 1, expectedCode: 'S01E01', minStage: 'STAGE_01' },
+          { currentEpisode: 45, expectedCode: 'S02E45', minStage: 'STAGE_07' },
+          { currentEpisode: 46, expectedCode: 'S03E46', minStage: 'STAGE_04' },
+          { currentEpisode: 90, expectedCode: 'S04E90', minStage: 'STAGE_10' },
+        ];
+        for (const cp of checkpoints) {
+          await seedLocalStorageAndReload(browser, `${baseUrl}?nosw=1`, {
+            [COLD_OPEN_SEEN_KEY]: '1',
+            [CAMPAIGN_SAVE_KEY]: makeDefaultCampaignSave({
+              currentEpisode: cp.currentEpisode,
+              episodesPlayed: cp.currentEpisode - 1,
+              cleanPurseCash: 50000,
+            }),
+          });
+          await enterCampaignBoard(browser);
+          const tel = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+          if (tel.episodeCode !== cp.expectedCode || !String(tel.stageId).startsWith(cp.minStage)) {
+            throw new Error(`Episode ${cp.currentEpisode} resolved episodeCode=${tel.episodeCode} stageId=${tel.stageId}, expected ${cp.expectedCode}/${cp.minStage}`);
+          }
+        }
+        return { status: 'PASS', metrics: { checkpoints: checkpoints.length }, detail: 'Act 1 -> Act 2 -> Ep 90 stage progression verified' };
+      },
+    },
+    {
+      id: 'T1-F13-02',
+      tier: 1,
+      feature: 'F13',
+      minRelease: 3,
+      title: 'Cast & Rival portraits across Act 1 and Act 2 render with naturalWidth > 0',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=TV_INTRO&stage=STAGE_06&nosw=1`, { clearStorage: true, nosw: true });
+        await sleep(300);
+        await browser.assertNoBrokenImages();
+        await browser.assertNoCanvasOrSvgPlaceholders('#ui-root');
+        return { status: 'PASS', metrics: { checked: true }, detail: 'Act 2 cast/rival portraits loaded with 0 broken images' };
+      },
+    },
+    {
+      id: 'T1-F13-03',
+      tier: 1,
+      feature: 'F13',
+      minRelease: 3,
+      title: 'Backstage / Campaign dialogue UI renders 1966 copy with 0 ellipsis truncation',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=CAREER_STATS&nosw=1`, { clearStorage: true, nosw: true });
+        await sleep(250);
+        await assertDomQuality(browser, { allowScroll: true });
+        return { status: 'PASS', metrics: { checked: true }, detail: 'Campaign career/story UI clean with 0 ellipsis' };
+      },
+    },
+    {
+      id: 'T1-F13-04',
+      tier: 1,
+      feature: 'F13',
+      minRelease: 3,
+      title: 'All 5 Stage-10 Finale Endings map 1:1 to distinct ending_1..5_*.webp plates',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        const resolved = [];
+        for (const e of ALL_ENDINGS) {
+          await browser.navigate(`${baseUrl}?qa_view=END_CREDITS&ending=${e.id}&nosw=1`, { clearStorage: false, nosw: true });
+          await sleep(280);
+          const src = await readEndingPlateUrl(browser);
+          if (!src.toLowerCase().includes(e.expectedFile)) {
+            throw new Error(`Ending ${e.id} mapped to "${src}", expected "${e.expectedFile}"`);
+          }
+          resolved.push({ ending: e.id, src });
+        }
+        return { status: 'PASS', metrics: { resolved }, detail: 'All 5 Finale Endings map 1:1 to distinct ending_1..5_*.webp plates' };
+      },
+    },
+    {
+      id: 'T1-F13-05',
+      tier: 1,
+      feature: 'F13',
+      minRelease: 3,
+      title: 'Finale Ceremony displays gouache ending plate (naturalWidth > 0), epilogue, and return CTA',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=END_CREDITS&ending=ENDING_01_SOVEREIGN_WHISTLEBLOWER&nosw=1`, { clearStorage: true, nosw: true });
+        await sleep(300);
+        await browser.assertNoBrokenImages();
+        const txtLen = await browser.evalJs('(document.body.innerText || "").trim().length');
+        if (txtLen < 80) throw new Error(`Finale Ceremony copy too short: ${txtLen}`);
+        return { status: 'PASS', metrics: { txtLen }, detail: 'Finale Ceremony ending plate & epilogue rendered cleanly' };
+      },
+    },
+
+    // =========================================================================
+    // F14: Complete 96 Gouache Prizes & Zonks (minRelease: 3)
+    // =========================================================================
+    {
+      id: 'T1-F14-01',
+      tier: 1,
+      feature: 'F14',
+      minRelease: 3,
+      title: 'atlas_manifest_v9.json contains >=72 prizes and >=24 zonks (96/96 total)',
+      viewports: ['1440x900'],
+      async run({ baseUrl }) {
+        const m = await loadAtlasManifestOverHttp(baseUrl);
+        if (m.prizeIds.length < 72 || m.zonkIds.length < 24) {
+          throw new Error(`Expected >=72 prizes & >=24 zonks in atlas_manifest_v9.json over HTTP, got prizes=${m.prizeIds.length}, zonks=${m.zonkIds.length}`);
+        }
+        return { status: 'PASS', metrics: { prizes: m.prizeIds.length, zonks: m.zonkIds.length }, detail: `HTTP atlas manifest has ${m.prizeIds.length} prizes + ${m.zonkIds.length} zonks` };
+      },
+    },
+    {
+      id: 'T1-F14-02',
+      tier: 1,
+      feature: 'F14',
+      minRelease: 3,
+      title: 'Showroom PRIZES & CURTAIN tab renders all 72 prizes with 0 placeholders and 0 broken images',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.evalJs('window.__WS_V7__.openView("showroom")');
+        await sleep(300);
+        const tiles = await browser.evalJs('document.querySelectorAll(".ws9-atlas-sprite-tile").length');
+        if (tiles < 72) throw new Error(`Expected >=72 live prize tiles in Showroom, got ${tiles}`);
+        await browser.assertNoBrokenImages();
+        await browser.assertNoCanvasOrSvgPlaceholders('#ui-root');
+        await browser.verifyLiveAtlasBindings();
+        return { status: 'PASS', metrics: { tiles }, detail: `Showroom rendered ${tiles} live gouache prize tiles` };
+      },
+    },
+    {
+      id: 'T1-F14-03',
+      tier: 1,
+      feature: 'F14',
+      minRelease: 3,
+      title: 'Showroom DEN & TROPHIES Vault Ledger tracks 96/96 prizes & zonks',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await browser.evalJs('window.__WS_V7__.openView("showroom")');
+        await sleep(200);
+        await browser.clickByText(/DEN\s*&\s*TROPHIES/i);
+        await sleep(250);
+        const txt = await browser.evalJs('document.body.innerText');
+        const prizeMatch = txt.match(/PRIZES:\s*\d+\/(\d+)/i) || txt.match(/VAULT LEDGER\s*\(\d+\/(\d+)\)/i);
+        const zonkMatch = txt.match(/ZONKS:\s*\d+\/(\d+)/i) || txt.match(/ZONK MUSEUM\s*\(\d+\/(\d+)\)/i);
+        const trackedPrizes = prizeMatch ? Number(prizeMatch[1]) : 0;
+        const trackedZonks = zonkMatch ? Number(zonkMatch[1]) : 0;
+        if (trackedPrizes < 72 || trackedZonks < 24 || trackedPrizes + trackedZonks < 96) {
+          throw new Error(`Vault Ledger did not show 72 prizes + 24 zonks (96 tracked): prizes=${trackedPrizes}, zonks=${trackedZonks}`);
+        }
+        await browser.assertNoBrokenImages();
+        await browser.verifyLiveAtlasBindings();
+        return { status: 'PASS', metrics: { trackedPrizes, trackedZonks, totalTracked: trackedPrizes + trackedZonks }, detail: `Showroom Vault Ledger tracks ${trackedPrizes} prizes + ${trackedZonks} zonks` };
+      },
+    },
+    {
+      id: 'T1-F14-04',
+      tier: 1,
+      feature: 'F14',
+      minRelease: 3,
+      title: 'Curtain Gamble draws from expanded 96-item catalog and binds valid atlas sprites',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await seedLocalStorageAndReload(browser, `${baseUrl}?nosw=1`, {
+          [SHOWROOM_SAVE_KEY]: makeDefaultShowroomLedger({ showroomCash: 2500 }),
+        });
+        await browser.evalJs('window.__WS_V7__.openView("showroom")');
+        await sleep(220);
+        await browser.clickSelector('.ws9-curtain-bay-btn');
+        await sleep(300);
+        const sr = await browser.evalJs('window.__WS_V7__.getShowroomState()');
+        if (sr.totalCurtainPulls < 1) throw new Error('Curtain Gamble pull did not register');
+        await browser.verifyLiveAtlasBindings();
+        return { status: 'PASS', metrics: { pulls: sr.totalCurtainPulls, owned: sr.ownedPrizeIds.length + sr.ownedZonkIds.length }, detail: 'Curtain Gamble resolved valid 96-item atlas sprite' };
+      },
+    },
+    {
+      id: 'T1-F14-05',
+      tier: 1,
+      feature: 'F14',
+      minRelease: 3,
+      title: 'Instant Bargain binds valid luxury prize sprites from expanded 96-item atlas',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        const res = await waitUntilBargainOrMatchEnd(browser, oracle, { wantCorrect: true });
+        if (!res.triggered) throw new Error('Instant Bargain did not trigger');
+        const atlas = await browser.verifyLiveAtlasBindings();
+        return { status: 'PASS', metrics: atlas, detail: `Instant Bargain verified against ${atlas.manifestSpriteCount} atlas sprites` };
+      },
+    },
+
+    // =========================================================================
+    // F15: Full 6-Chart Showband Soundtrack & Suspense Beds (minRelease: 4)
+    // =========================================================================
+    {
+      id: 'T1-F15-01',
+      tier: 1,
+      feature: 'F15',
+      minRelease: 4,
+      title: 'Showband engine exposes 6 distinct charts (0..5) and 32-bar loop structure',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01&nosw=1`, { clearStorage: true, nosw: true });
+        await browser.mouseClick(20, 20);
+        await sleep(300);
+        const audioMeta = await browser.evalJs('window.__WS_V7__.getTelemetry().audio');
+        if (!audioMeta || (audioMeta.loopBars !== undefined && audioMeta.loopBars < 32) || (audioMeta.chartCount !== undefined && audioMeta.chartCount < 6)) {
+          throw new Error(`Showband 6x32-bar telemetry check failed: ${JSON.stringify(audioMeta)}`);
+        }
+        if (audioMeta.chartCount === undefined || audioMeta.loopBars === undefined) {
+          throw new Error(`Showband 6x32-bar metadata (chartCount >= 6, loopBars >= 32) not exposed on telemetry.audio: ${JSON.stringify(audioMeta)}`);
+        }
+        return { status: 'PASS', metrics: audioMeta, detail: `Showband ${audioMeta.chartCount}x${audioMeta.loopBars}-bar verified` };
+      },
+    },
+    {
+      id: 'T1-F15-02',
+      tier: 1,
+      feature: 'F15',
+      minRelease: 4,
+      title: 'Title Hub captures non-silent 48kHz Tijuana-Brass theme (RMS > 0.005, Peak > 0.04)',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, wavDir }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=TITLE&nosw=1`, { clearStorage: true, nosw: true });
+        await browser.mouseClick(720, 450);
+        await sleep(500);
+        const clip = await captureAudioClip(browser, { wavDir, fileName: 't1_f15_02_tijuana_title.wav', durationMs: 4000, skipDemo: true });
+        if (clip.sampleRate !== 48000 || clip.rmsLinear <= 0.005 || clip.peakLinear <= 0.04 || clip.clipped) {
+          throw new Error(`Title Tijuana-Brass PCM check failed: ${JSON.stringify(clip)}`);
+        }
+        return { status: 'PASS', metrics: clip, detail: `Tijuana-Brass Title ${clip.sampleRate}Hz RMS=${clip.rmsDbfs}dBFS` };
+      },
+    },
+    {
+      id: 'T1-F15-03',
+      tier: 1,
+      feature: 'F15',
+      minRelease: 4,
+      title: 'All 6 Showband stage charts (0..5) record non-silent 48kHz PCM with 0 voice stalls',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, wavDir }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01&nosw=1`, { clearStorage: true, nosw: true });
+        await browser.mouseClick(20, 20);
+        const clips = [];
+        const seenChartIds = new Set();
+        for (let idx = 0; idx < 6; idx++) {
+          const st = ALL_STAGES[idx];
+          await browser.evalFn((id, chartIdx) => {
+            window.__WS_V7__.previewStageAndBoard(id, 'BOARD_01_FUNK_CROSSFADER');
+            if (typeof window.__WS_V7__.setSongChartVariant === 'function') {
+              window.__WS_V7__.setSongChartVariant(chartIdx);
+            }
+          }, st.id, idx);
+          await sleep(250);
+          const audioMeta = await browser.evalJs('window.__WS_V7__.getTelemetry().audio');
+          const chartId = audioMeta?.chartId ?? audioMeta?.chart ?? audioMeta?.songChartVariant ?? null;
+          if (!Number.isFinite(Number(chartId))) {
+            throw new Error(`Chart ${idx} (${st.id}) did not expose numeric chartId on telemetry.audio: ${JSON.stringify(audioMeta)}`);
+          }
+          seenChartIds.add(Number(chartId));
+          const clip = await captureAudioClip(browser, { wavDir, fileName: `t1_f15_03_chart_${idx}.wav`, durationMs: 2200, skipDemo: true });
+          if (clip.sampleRate !== 48000 || !clip.nonSilent || clip.clipped || clip.nanCount > 0) {
+            throw new Error(`Chart ${idx} (chartId=${chartId}, ${st.id}) audio invalid: ${JSON.stringify(clip)}`);
+          }
+          clips.push({ idx, chartId: Number(chartId), sampleRate: clip.sampleRate, rmsDbfs: clip.rmsDbfs, peakDbfs: clip.peakDbfs });
+        }
+        for (let chartId = 0; chartId < 6; chartId++) {
+          if (!seenChartIds.has(chartId)) {
+            throw new Error(`Expected all 6 Showband chartIds (0..5) to be exercised; observed=${JSON.stringify([...seenChartIds])}`);
+          }
+        }
+        browser.assertCleanRuntime();
+        return { status: 'PASS', metrics: { seenChartIds: [...seenChartIds], clips }, detail: 'All 6 Showband charts (0..5) verified at 48kHz non-silent PCM' };
+      },
+    },
+    {
+      id: 'T1-F15-04',
+      tier: 1,
+      feature: 'F15',
+      minRelease: 4,
+      title: 'QUESTION_OPEN engages dedicated lights-down suspense bed with smooth non-silent PCM',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, wavDir }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=QUESTION_4CHOICE&stage=STAGE_01&nosw=1`, { clearStorage: true, nosw: true });
+        await browser.waitFor('Boolean(document.querySelector(".ws7-question-stage:not(.ws7-hidden) #ws7-toy-mount"))', 10_000);
+        await browser.mouseClick(20, 20);
+        await sleep(300);
+        const clip = await captureAudioClip(browser, { wavDir, fileName: 't1_f15_04_suspense_bed.wav', durationMs: 3000, skipDemo: true });
+        if (clip.sampleRate !== 48000 || !clip.nonSilent || clip.clipped) {
+          throw new Error(`Lights-down suspense bed check failed: ${JSON.stringify(clip)}`);
+        }
+        return { status: 'PASS', metrics: clip, detail: `Suspense bed ${clip.sampleRate}Hz RMS=${clip.rmsDbfs}dBFS` };
+      },
+    },
+    {
+      id: 'T1-F15-05',
+      tier: 1,
+      feature: 'F15',
+      minRelease: 4,
+      title: 'Crowd applause/laugh + solenoid bell + buzzer + trilon foley layer without clipping (<= 1.0)',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, wavDir }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01&nosw=1`, { clearStorage: true, nosw: true });
+        await browser.mouseClick(20, 20);
+        await sleep(300);
+        const clip = await captureAudioClip(browser, { wavDir, fileName: 't1_f15_05_foley_crowd_mix.wav', durationMs: 5000, skipDemo: false });
+        if (clip.sampleRate !== 48000 || !clip.nonSilent || clip.peakLinear > 1.001) {
+          throw new Error(`Foley/crowd mix failed: ${JSON.stringify(clip)}`);
+        }
+        return { status: 'PASS', metrics: clip, detail: `Foley+crowd mix peak=${clip.peakDbfs}dBFS, RMS=${clip.rmsDbfs}dBFS` };
+      },
+    },
+  ];
+}

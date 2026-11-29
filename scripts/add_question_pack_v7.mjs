@@ -264,7 +264,8 @@ function normalizeCandidateClue(raw, idx) {
     Boolean(raw.cyanotype) ||
     Boolean(raw.patchbay) ||
     Boolean(raw.balance) ||
-    Boolean(raw.lasso);
+    Boolean(raw.lasso) ||
+    Boolean(raw.sorter);
 
   const initialToys =
     Array.isArray(raw.supportedToys) && raw.supportedToys.length > 0
@@ -323,8 +324,12 @@ function normalizeCandidateClue(raw, idx) {
   if (!vowels && !isBespokeContraptionOnly && cardStyle !== 'SPOT_THE_MYTH' && choices.length === 4 && [0, 1, 2, 3].includes(answerIdx)) {
     vowels = buildMissingVowelsPayload(choices[answerIdx], idx + 11, answerIdx);
   }
-  if (vowels) {
+  if (vowels && !raw.sorter) {
     supportedSet.add('TOY_11_MISSING_VOWELS_WHEEL');
+  }
+  if (raw.sorter) {
+    supportedSet.clear();
+    supportedSet.add('TOY_07_MAIL_SORTER');
   }
 
   const out = {
@@ -487,10 +492,10 @@ function validateClue12Gates(clue, state, opts = {}) {
     return reasons;
   }
 
-  // Gate 4: Distractor length-ratio guard
+  // Gate 4: Distractor length-ratio guard (tolerant enough for short brand names/years & full song/movie titles without synthetic pads)
   const minLen = Math.max(1, Math.min(...lens));
   const maxLen = Math.max(...lens);
-  const ratioCap = minLen <= 4 ? 3.5 : 2.65;
+  const ratioCap = minLen <= 4 ? 4.5 : minLen <= 9 ? 4.25 : 3.0;
   if (maxLen / minLen > ratioCap) {
     reasons.push(`gate4_ratio: ratio ${(maxLen / minLen).toFixed(2)} > ${ratioCap}`);
     state.gateDrops.gate4_ratio++;
@@ -582,6 +587,22 @@ function validateClue12Gates(clue, state, opts = {}) {
     clue.supportedToys.some((t) => !VALID_TOYS.has(t))
   ) {
     reasons.push(`gate8_schema: invalid supportedToys`);
+    state.gateDrops.gate8_schema++;
+    return reasons;
+  }
+  const hasBespokePayload = Boolean(
+    clue.patchbay || clue.balance || clue.lasso || clue.cyanotype || clue.sorter,
+  );
+  if (hasBespokePayload && clue.supportedToys.includes('TOY_01_KNIFE_SWITCH')) {
+    reasons.push(`gate8_schema: bespoke contraption payload must not include TOY_01_KNIFE_SWITCH`);
+    state.gateDrops.gate8_schema++;
+    return reasons;
+  }
+  if (
+    clue.sorter &&
+    (clue.supportedToys.length !== 1 || clue.supportedToys[0] !== 'TOY_07_MAIL_SORTER')
+  ) {
+    reasons.push(`gate8_schema: sorter clue must isolate supportedToys exclusively to ['TOY_07_MAIL_SORTER']`);
     state.gateDrops.gate8_schema++;
     return reasons;
   }

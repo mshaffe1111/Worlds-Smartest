@@ -19,7 +19,6 @@ import type {
   StageWorldIdV7,
   StageWorldSpecV7,
 } from '../contracts_v7';
-import { getAtlasSpriteEntryV9, loadAtlasManifestV9 } from '../../v9/ShowroomAndCatalogsV9';
 import {
   type AntiMoireFloorKindV7,
   create24KGoldMaterial,
@@ -40,6 +39,7 @@ import {
   createNotchedBezel,
   createObsidianMaterial,
   createSmoothBeveledRing,
+  createTheaterVelvetMaterial,
   createTungstenBulbHaloSprite,
   createTurnedOrb,
   createVolumetricLightCone,
@@ -63,11 +63,11 @@ export const STAGE_WORLD_SPECS_V7: Record<StageWorldIdV7, StageWorldSpecV7> = {
     isSealedVault: false,
     bpm: 108,
     timeSig: '4/4',
-    keyLightHex: 0xfff0d6,
+    keyLightHex: 0xffe8c2,
     coveLightHex: 0x00bcd0,
-    cycBaseHex: 0x00808c,
-    floorBaseHex: 0x6f4325,
-    tableBedHex: 0x006b75,
+    cycBaseHex: 0x1a110c,
+    floorBaseHex: 0x24160e,
+    tableBedHex: 0x4e2917,
     trimVeneerHex: '#6E3B23',
     trimAccentHex: '#F4A91F',
   },
@@ -227,7 +227,7 @@ export const STAGE_WORLD_SPECS_V7: Record<StageWorldIdV7, StageWorldSpecV7> = {
 };
 
 const STAGE_FLOOR_MAP_V7: Record<StageWorldIdV7, AntiMoireFloorKindV7> = {
-  STAGE_01_IBC_DAYTIME_FUNK: 'PARQUET',
+  STAGE_01_IBC_DAYTIME_FUNK: 'GRANITE',
   STAGE_02_IBC_PRIMETIME_JUBILEE: 'HERRINGBONE_OAK',
   STAGE_03_1926_VAUDEVILLE_PIT: 'HERRINGBONE_OAK',
   STAGE_04_1958_ISOLATION_VAULT: 'HERRINGBONE_OAK',
@@ -254,13 +254,13 @@ interface StagePaletteTriad {
 const STAGE_LIVING_COLOR_PALETTES: Record<StageWorldIdV7, StagePaletteTriad> = {
   STAGE_01_IBC_DAYTIME_FUNK: {
     acrylite: [0x00b4c8, 0xf6b224, 0xe8427c],
-    cycZenith: '#00717D',
-    cycMid: '#0096A6',
-    cycHorizon: '#FAF2DF',
-    ringGlowHex: 0x00d8ec,
-    warmPoolHex: 0xffd888,
-    coolPoolHex: 0x20d8ee,
-    spotTintHex: 0xffe4a8,
+    cycZenith: '#18100B',
+    cycMid: '#2E1B11',
+    cycHorizon: '#5C331B',
+    ringGlowHex: 0xd4a039,
+    warmPoolHex: 0xffcf70,
+    coolPoolHex: 0x1896ab,
+    spotTintHex: 0xffdf9a,
     signText: 'IBC STUDIO 6A · IN LIVING COLOR',
   },
   STAGE_02_IBC_PRIMETIME_JUBILEE: {
@@ -387,21 +387,21 @@ export interface SeasonStageOverrideV9 {
 export const SEASON_STAGE_OVERRIDES_V9: Record<SeasonIdV7, SeasonStageOverrideV9> = {
   1: {
     season: 1,
-    cycZenith: '#00717D',
-    cycMid: '#0096A6',
+    cycZenith: '#0D1B2A',
+    cycMid: '#0F3D5E',
     cycHorizon: '#FAF2DF',
-    cycBaseHex: 0x00808c,
-    floorBaseHex: 0x6f4325,
+    cycBaseHex: 0x0d1b2a,
+    floorBaseHex: 0x0b1928,
     coveLightHex: 0x00c8dc,
     keyLightHex: 0xfff0d6,
-    warmPoolHex: 0xffd888,
-    coolPoolHex: 0x00bcd0,
-    ringGlowHex: 0x00d8ec,
-    tableBedHex: 0x006b75,
+    warmPoolHex: 0xffd57e,
+    coolPoolHex: 0x1e8ca0,
+    ringGlowHex: 0xd4a039,
+    tableBedHex: 0x4e2917,
     trimVeneerHex: '#6E3B23',
     trimAccentHex: '#F4A91F',
     pillarStyle: 'WALNUT',
-    floorKind: 'PARQUET',
+    floorKind: 'GRANITE',
     signText: 'IBC STUDIO 6A · IN LIVING COLOR',
   },
   2: {
@@ -682,11 +682,44 @@ export interface BuiltStageWorldV7 {
   getActiveCoupRegime(): CoupRegimeIdV7;
   setApertureDimFactor(factor: number): void;
   setWingSpanX(halfSpanMeters: number, wingZ?: number): void;
+  setBoardActive?(active: boolean): void;
+  setStudioHubMode?(hubActive: boolean): void;
+  setActiveCameraZone?(zone: 'HUB_WIDE' | 'CENTER_TOTE' | 'LEFT_APPARATUS' | 'RIGHT_SHOWCASE'): void;
+  setActiveWingOverlayMode?(
+    mode: 'NONE' | 'BIG_WHEEL' | 'GREMLIN' | 'PLINKO' | 'CURTAINS' | 'BARGAIN' | 'SHOWROOM',
+  ): void;
+  setPodiumMatchState?(
+    playerCash: number,
+    rivalCash: number,
+    rivalName?: string,
+    rivalPortraitAsset?: string,
+    isHubMode?: boolean,
+  ): void;
+  spinLeftWingWheel?(boostRadPerSec?: number): void;
   setMarqueeCrownY?(yMeters: number): void;
   setPortraitFraming?(isPortrait: boolean, aspect?: number, viewportHeight?: number): void;
+  setCameraParallax?(
+    camPos: THREE.Vector3,
+    lookAt: THREE.Vector3,
+    fovDeg: number,
+    aspect: number,
+  ): void;
   update(dtSec: number, elapsedSec: number): void;
   dispose(): void;
 }
+
+const STAGE_SCENIC_PLATE_MAP_V10: Record<StageWorldIdV7, string> = {
+  STAGE_01_IBC_DAYTIME_FUNK: 'assets/v10/stage01_studio6a_scenic.webp',
+  STAGE_02_IBC_PRIMETIME_JUBILEE: 'assets/v10/stage02_primetime_jubilee_scenic.webp',
+  STAGE_03_1926_VAUDEVILLE_PIT: 'assets/v10/stage03_burbank_popart_scenic.webp',
+  STAGE_04_1958_ISOLATION_VAULT: 'assets/v10/stage04_isolation_booth_scenic.webp',
+  STAGE_05_1984_LARSON_CRT_LAB: 'assets/v10/stage05_apollo_control_scenic.webp',
+  STAGE_06_ATLANTIC_CITY_PIER: 'assets/v10/stage06_atlantic_pier_scenic.webp',
+  STAGE_07_1969_MONTE_CARLO_CASINO: 'assets/v10/stage07_monte_carlo_scenic.webp',
+  STAGE_08_WORLDS_FAIR_GEODESIC: 'assets/v10/stage08_worlds_fair_scenic.webp',
+  STAGE_09_CHANNEL_83_UHF_BARGE: 'assets/v10/stage09_pirate_ship_scenic.webp',
+  STAGE_10_SOVEREIGN_SANCTUM: 'assets/v10/stage10_executive_penthouse_scenic.webp',
+};
 
 // Helper: floor-bolted sculpted satin-brass mounting shoe resting flush on y = 0.00m + Contact AO
 function createFloorShoe(
@@ -1041,244 +1074,216 @@ function buildComplianceFresnelLamp(envMap: THREE.Texture) {
 }
 
 // ----------------------------------------------------------------------------
-// 4. Mid-Century Velvet Row-C Risers + Gouache Studio Audience + HDR Glint
+// 4. Mid-Century Velvet Row-C Risers + HDR Booth-Tell Glint
 // ----------------------------------------------------------------------------
-
-interface CrowdAnimatedTierV9 {
-  readonly obj: THREE.Object3D;
-  baseY: number;
-  readonly baseRotX: number;
-  readonly phase: number;
-  readonly isFrontRow: boolean;
-}
-
-let cachedCrowdAtlasTextureV9: THREE.Texture | null = null;
-
-function createUvCroppedCrowdPlane(
-  width: number,
-  height: number,
-  u0: number,
-  u1: number,
-  v0: number,
-  v1: number,
-  mat: THREE.Material,
-  name: string,
-): THREE.Mesh {
-  const geom = new THREE.PlaneGeometry(width, height);
-  const uv = geom.getAttribute('uv') as THREE.BufferAttribute;
-  // PlaneGeometry vertex UVs order: (0,1), (1,1), (0,0), (1,0)
-  uv.setXY(0, u0, v1);
-  uv.setXY(1, u1, v1);
-  uv.setXY(2, u0, v0);
-  uv.setXY(3, u1, v0);
-  uv.needsUpdate = true;
-  const mesh = new THREE.Mesh(geom, mat);
-  mesh.name = name;
-  mesh.castShadow = false;
-  mesh.receiveShadow = false;
-  mesh.userData.planeHeight = height;
-  mesh.userData.planeWidth = width;
-  return mesh;
-}
-
-function setCrowdPlaneUvBounds(
-  mesh: THREE.Mesh,
-  u0: number,
-  u1: number,
-  v0: number,
-  v1: number,
-): void {
-  const uv = mesh.geometry.getAttribute('uv') as THREE.BufferAttribute | undefined;
-  if (!uv) return;
-  uv.setXY(0, u0, v1);
-  uv.setXY(1, u1, v1);
-  uv.setXY(2, u0, v0);
-  uv.setXY(3, u1, v0);
-  uv.needsUpdate = true;
-}
 
 function buildRowCAcousticRisers(
   spec: StageWorldSpecV7,
   envMap: THREE.Texture,
-  crowdMat: THREE.MeshStandardMaterial,
-  crowdTiers: CrowdAnimatedTierV9[],
-  flashSprites: THREE.Sprite[],
+  minimalGlintOnly = false,
 ) {
   const group = new THREE.Group();
   group.name = 'RowCAcousticRisers';
 
-  // Stage-distinct upholstery & gallery architectural finishes (100% sunlit 1966 palette!)
-  const upholsteryByStage: Record<StageWorldIdV7, number> = {
-    STAGE_01_IBC_DAYTIME_FUNK: 0xa81f48, // Studio 6A Carnaby Rose Velvet
-    STAGE_02_IBC_PRIMETIME_JUBILEE: 0xe6397a, // Primetime Carnaby Cerise Velvet
-    STAGE_03_1926_VAUDEVILLE_PIT: 0xd94e1f, // Burbank Mod Tangerine Vinyl
-    STAGE_04_1958_ISOLATION_VAULT: 0x008b94, // Isolation Booth Peacock Teal
-    STAGE_05_1984_LARSON_CRT_LAB: 0x1e56c5, // Apollo Telemetry Cobalt
-    STAGE_06_ATLANTIC_CITY_PIER: 0x008b94, // Atlantic City Seafoam Cabana
-    STAGE_07_1969_MONTE_CARLO_CASINO: 0x15803d, // Riviera Casino Emerald Velvet
-    STAGE_08_WORLDS_FAIR_GEODESIC: 0x1e56c5, // World's Fair Pavilion Cobalt
-    STAGE_09_CHANNEL_83_UHF_BARGE: 0x6e3b23, // Pirate Ship Walnut & Canvas
-    STAGE_10_SOVEREIGN_SANCTUM: 0x6b1028, // Penthouse 38 Imperial Burgundy Velvet
-  };
-  const velvetMat = new THREE.MeshStandardMaterial({
-    color: upholsteryByStage[spec.stageId] ?? 0xa81f48,
-    roughness: 0.62,
-    metalness: 0.08,
-    envMap,
-    envMapIntensity: 0.65,
-  });
-  const walnutMat = createWalnutMaterial(envMap);
   const brassMat = create24KGoldMaterial(envMap);
 
-  const tiers = [
-    { z: -6.95, h: 0.48, d: 0.62 },
-    { z: -7.58, h: 0.90, d: 0.64 },
-    { z: -8.22, h: 1.32, d: 0.66 },
-  ];
-
-  const riserShadow = createContactShadowDisc({
-    radiusX: 1.72,
-    radiusZ: 1.28,
-    opacity: 0.56,
-    yOffset: 0.004,
-    name: 'RowCRiserContactAO',
-  });
-  riserShadow.position.set(0, 0.004, -7.58);
-  group.add(riserShadow);
-
-  for (let t = 0; t < tiers.length; t++) {
-    const tier = tiers[t];
-    const plinth = createChamferedBox({
-      width: 2.85,
-      height: tier.h,
-      depth: tier.d,
-      cornerRadius: 0.05,
-      bevelThickness: 0.014,
-      bevelSize: 0.014,
-      bevelSegments: 3,
-      material: walnutMat,
+  if (!minimalGlintOnly) {
+    // Stage-distinct upholstery & gallery architectural finishes (100% sunlit 1966 palette!)
+    const upholsteryByStage: Record<StageWorldIdV7, number> = {
+      STAGE_01_IBC_DAYTIME_FUNK: 0xa81f48, // Studio 6A Carnaby Rose Velvet
+      STAGE_02_IBC_PRIMETIME_JUBILEE: 0xe6397a, // Primetime Carnaby Cerise Velvet
+      STAGE_03_1926_VAUDEVILLE_PIT: 0xd94e1f, // Burbank Mod Tangerine Vinyl
+      STAGE_04_1958_ISOLATION_VAULT: 0x008b94, // Isolation Booth Peacock Teal
+      STAGE_05_1984_LARSON_CRT_LAB: 0x1e56c5, // Apollo Telemetry Cobalt
+      STAGE_06_ATLANTIC_CITY_PIER: 0x008b94, // Atlantic City Seafoam Cabana
+      STAGE_07_1969_MONTE_CARLO_CASINO: 0x15803d, // Riviera Casino Emerald Velvet
+      STAGE_08_WORLDS_FAIR_GEODESIC: 0x1e56c5, // World's Fair Pavilion Cobalt
+      STAGE_09_CHANNEL_83_UHF_BARGE: 0x6e3b23, // Pirate Ship Walnut & Canvas
+      STAGE_10_SOVEREIGN_SANCTUM: 0x6b1028, // Penthouse 38 Imperial Burgundy Velvet
+    };
+    const velvetMat = new THREE.MeshStandardMaterial({
+      color: upholsteryByStage[spec.stageId] ?? 0xa81f48,
+      roughness: 0.62,
+      metalness: 0.08,
+      envMap,
+      envMapIntensity: 0.65,
     });
-    plinth.position.set(0, tier.h * 0.5, tier.z);
-    group.add(plinth);
+    const walnutMat = createWalnutMaterial(envMap);
 
-    const cushion = createChamferedBox({
-      width: 2.76,
-      height: 0.09,
-      depth: tier.d * 0.86,
-      cornerRadius: 0.04,
-      bevelThickness: 0.014,
-      bevelSize: 0.014,
-      bevelSegments: 3,
-      material: velvetMat,
+    const tiers = [
+      { z: -6.95, h: 0.48, d: 0.62 },
+      { z: -7.58, h: 0.90, d: 0.64 },
+      { z: -8.22, h: 1.32, d: 0.66 },
+    ];
+
+    const riserShadow = createContactShadowDisc({
+      radiusX: 1.72,
+      radiusZ: 1.28,
+      opacity: 0.56,
+      yOffset: 0.004,
+      name: 'RowCRiserContactAO',
     });
-    cushion.position.set(0, tier.h + 0.045, tier.z);
-    group.add(cushion);
+    riserShadow.position.set(0, 0.004, -7.58);
+    group.add(riserShadow);
 
-    const brassNosing = createChamferedBox({
-      width: 2.86,
-      height: 0.036,
-      depth: 0.045,
+    for (let t = 0; t < tiers.length; t++) {
+      const tier = tiers[t];
+      const plinth = createChamferedBox({
+        width: 2.85,
+        height: tier.h,
+        depth: tier.d,
+        cornerRadius: 0.05,
+        bevelThickness: 0.014,
+        bevelSize: 0.014,
+        bevelSegments: 3,
+        material: walnutMat,
+      });
+      plinth.position.set(0, tier.h * 0.5, tier.z);
+      group.add(plinth);
+
+      const cushion = createChamferedBox({
+        width: 2.76,
+        height: 0.09,
+        depth: tier.d * 0.86,
+        cornerRadius: 0.04,
+        bevelThickness: 0.014,
+        bevelSize: 0.014,
+        bevelSegments: 3,
+        material: velvetMat,
+      });
+      cushion.position.set(0, tier.h + 0.045, tier.z);
+      group.add(cushion);
+
+      const brassNosing = createChamferedBox({
+        width: 2.86,
+        height: 0.036,
+        depth: 0.045,
+        material: brassMat,
+      });
+      brassNosing.position.set(0, tier.h + 0.02, tier.z + tier.d * 0.48);
+      group.add(brassNosing);
+
+      if (t === 0) {
+        const frontRailPanel = createChamferedBox({
+          width: 2.84,
+          height: 0.11,
+          depth: 0.04,
+          cornerRadius: 0.014,
+          material: walnutMat,
+        });
+        frontRailPanel.position.set(0, tier.h + 0.075, tier.z + tier.d * 0.48);
+        const frontRailBrassCap = createChamferedBox({
+          width: 2.86,
+          height: 0.024,
+          depth: 0.052,
+          cornerRadius: 0.01,
+          material: brassMat,
+        });
+        frontRailBrassCap.position.set(0, tier.h + 0.132, tier.z + tier.d * 0.48);
+        group.add(frontRailPanel, frontRailBrassCap);
+      }
+
+      for (let s = 0; s < 4; s++) {
+        const sx = -1.02 + s * 0.68;
+        const seatBack = createChamferedBox({
+          width: 0.52,
+          height: 0.36,
+          depth: 0.09,
+          cornerRadius: 0.11,
+          material: velvetMat,
+        });
+        seatBack.position.set(sx, tier.h + 0.25, tier.z - 0.16);
+        seatBack.rotation.x = -0.14;
+        group.add(seatBack);
+      }
+
+      // 5 Sculpted Walnut & Velvet Theatre Seat Armrests framing the 4 audience seats!
+      for (let a = 0; a < 5; a++) {
+        const ax = -1.36 + a * 0.68;
+        const armPost = createChamferedBox({
+          width: 0.055,
+          height: 0.18,
+          depth: 0.32,
+          cornerRadius: 0.018,
+          material: walnutMat,
+        });
+        armPost.position.set(ax, tier.h + 0.14, tier.z + 0.02);
+        const armPad = createChamferedBox({
+          width: 0.072,
+          height: 0.036,
+          depth: 0.34,
+          cornerRadius: 0.016,
+          material: velvetMat,
+        });
+        armPad.position.set(ax, tier.h + 0.24, tier.z + 0.02);
+        group.add(armPost, armPad);
+      }
+    }
+
+    // Twin Sloped 24K Brass Studio Audience Aisle Handrails + Warm Amber Step Courtesy Lights!
+    const stepLampMat = new THREE.MeshStandardMaterial({
+      color: 0xffd56b,
+      emissive: 0xffa826,
+      emissiveIntensity: 1.15,
+      roughness: 0.18,
+    });
+    for (const railSide of [-1.46, 1.46] as const) {
+      for (const [pz, ph] of [
+        [-6.72, 0.88],
+        [-8.42, 1.72],
+      ] as const) {
+        const stanchion = createFilletedShaft({
+          radius: 0.024,
+          height: ph,
+          anglageBevel: 0.005,
+          radialSegments: 18,
+          material: brassMat,
+        });
+        stanchion.position.set(railSide, 0, pz);
+        group.add(stanchion);
+      }
+      const railCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(railSide, 0.88, -6.72),
+        new THREE.Vector3(railSide, 1.3, -7.57),
+        new THREE.Vector3(railSide, 1.72, -8.42),
+      ]);
+      const handrail = new THREE.Mesh(
+        new THREE.TubeGeometry(railCurve, 14, 0.022, 12, false),
+        brassMat,
+      );
+      const stepLamp = createTurnedOrb({
+        radius: 0.032,
+        radialSegments: 14,
+        material: stepLampMat,
+        castShadow: false,
+      });
+      stepLamp.position.set(railSide, 0.54, -6.68);
+      group.add(handrail, stepLamp);
+    }
+  } else {
+    // Minimal subtle Booth Tell brass cue-lamp stanchion only (zero bleachers blocking painted wall!)
+    const cueLampMat = new THREE.MeshStandardMaterial({
+      color: 0xffd56b,
+      emissive: 0xffa826,
+      emissiveIntensity: 0.55,
+      roughness: 0.18,
+    });
+    const cueStanchion = createFilletedShaft({
+      radius: 0.018,
+      height: 0.88,
+      anglageBevel: 0.004,
+      radialSegments: 14,
       material: brassMat,
     });
-    brassNosing.position.set(0, tier.h + 0.02, tier.z + tier.d * 0.48);
-    group.add(brassNosing);
-
-    if (t === 0) {
-      const frontRailPanel = createChamferedBox({
-        width: 2.84,
-        height: 0.11,
-        depth: 0.04,
-        cornerRadius: 0.014,
-        material: walnutMat,
-      });
-      frontRailPanel.position.set(0, tier.h + 0.075, tier.z + tier.d * 0.48);
-      const frontRailBrassCap = createChamferedBox({
-        width: 2.86,
-        height: 0.024,
-        depth: 0.052,
-        cornerRadius: 0.01,
-        material: brassMat,
-      });
-      frontRailBrassCap.position.set(0, tier.h + 0.132, tier.z + tier.d * 0.48);
-      group.add(frontRailPanel, frontRailBrassCap);
-    }
-
-    for (let s = 0; s < 4; s++) {
-      const sx = -1.02 + s * 0.68;
-      const seatBack = createChamferedBox({
-        width: 0.52,
-        height: 0.36,
-        depth: 0.09,
-        cornerRadius: 0.11,
-        material: velvetMat,
-      });
-      seatBack.position.set(sx, tier.h + 0.25, tier.z - 0.16);
-      seatBack.rotation.x = -0.14;
-      group.add(seatBack);
-    }
-
-    // 5 Sculpted Walnut & Velvet Theatre Seat Armrests framing the 4 audience seats!
-    for (let a = 0; a < 5; a++) {
-      const ax = -1.36 + a * 0.68;
-      const armPost = createChamferedBox({
-        width: 0.055,
-        height: 0.18,
-        depth: 0.32,
-        cornerRadius: 0.018,
-        material: walnutMat,
-      });
-      armPost.position.set(ax, tier.h + 0.14, tier.z + 0.02);
-      const armPad = createChamferedBox({
-        width: 0.072,
-        height: 0.036,
-        depth: 0.34,
-        cornerRadius: 0.016,
-        material: velvetMat,
-      });
-      armPad.position.set(ax, tier.h + 0.24, tier.z + 0.02);
-      group.add(armPost, armPad);
-    }
-  }
-
-  // Twin Sloped 24K Brass Studio Audience Aisle Handrails + Warm Amber Step Courtesy Lights!
-  const stepLampMat = new THREE.MeshStandardMaterial({
-    color: 0xffd56b,
-    emissive: 0xffa826,
-    emissiveIntensity: 1.15,
-    roughness: 0.18,
-  });
-  for (const railSide of [-1.46, 1.46] as const) {
-    for (const [pz, ph] of [
-      [-6.72, 0.88],
-      [-8.42, 1.72],
-    ] as const) {
-      const stanchion = createFilletedShaft({
-        radius: 0.024,
-        height: ph,
-        anglageBevel: 0.005,
-        radialSegments: 18,
-        material: brassMat,
-      });
-      stanchion.position.set(railSide, 0, pz);
-      group.add(stanchion);
-    }
-    const railCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(railSide, 0.88, -6.72),
-      new THREE.Vector3(railSide, 1.3, -7.57),
-      new THREE.Vector3(railSide, 1.72, -8.42),
-    ]);
-    const handrail = new THREE.Mesh(
-      new THREE.TubeGeometry(railCurve, 14, 0.022, 12, false),
-      brassMat,
-    );
-    const stepLamp = createTurnedOrb({
-      radius: 0.032,
-      radialSegments: 14,
-      material: stepLampMat,
+    cueStanchion.position.set(1.46, 0, -6.72);
+    const cueBulb = createTurnedOrb({
+      radius: 0.028,
+      radialSegments: 12,
+      material: cueLampMat,
       castShadow: false,
     });
-    stepLamp.position.set(railSide, 0.54, -6.68);
-    group.add(handrail, stepLamp);
+    cueBulb.position.set(1.46, 0.89, -6.72);
+    group.add(cueStanchion, cueBulb);
   }
 
   const glintAnchor = new THREE.Group();
@@ -1385,84 +1390,6 @@ function buildRowCAcousticRisers(
 
   compactStaticMeshesInGroup(group, new Set([glintAnchor, colliderMesh]));
 
-  // Live 1960s Gouache Studio Audience Rows (UV-mapped from `atlas_crowd.webp`; hidden until texture resolves)
-  const rowCCrowdPlanes: THREE.Mesh[] = [];
-  const frontRowPlane = createUvCroppedCrowdPlane(
-    2.66,
-    0.748,
-    0.0,
-    1.0,
-    0.7273,
-    1.0,
-    crowdMat,
-    'RowC_CrowdFrontPlane',
-  );
-  frontRowPlane.position.set(0, 0.904, -6.95);
-  frontRowPlane.userData.crowdRowKey = 'crowd_row_1';
-  frontRowPlane.userData.mirrorU = false;
-  frontRowPlane.userData.bottomAnchorY = 0.53;
-  frontRowPlane.userData.maxPlaneWidth = 2.66;
-  frontRowPlane.visible = false;
-
-  const backRowPlane2 = createUvCroppedCrowdPlane(
-    2.46,
-    0.692,
-    0.0,
-    1.0,
-    0.4545,
-    0.7273,
-    crowdMat,
-    'RowC_CrowdMidPlane',
-  );
-  backRowPlane2.position.set(0, 1.276, -7.58);
-  backRowPlane2.userData.crowdRowKey = 'crowd_row_2';
-  backRowPlane2.userData.mirrorU = false;
-  backRowPlane2.userData.bottomAnchorY = 0.93;
-  backRowPlane2.userData.maxPlaneWidth = 2.46;
-  backRowPlane2.visible = false;
-
-  const backRowPlane3 = createUvCroppedCrowdPlane(
-    2.26,
-    0.637,
-    0.0,
-    1.0,
-    0.1818,
-    0.4545,
-    crowdMat,
-    'RowC_CrowdTopPlane',
-  );
-  backRowPlane3.position.set(0, 1.6685, -8.22);
-  backRowPlane3.userData.crowdRowKey = 'crowd_row_3';
-  backRowPlane3.userData.mirrorU = false;
-  backRowPlane3.userData.bottomAnchorY = 1.35;
-  backRowPlane3.userData.maxPlaneWidth = 2.26;
-  backRowPlane3.visible = false;
-
-  group.add(frontRowPlane, backRowPlane2, backRowPlane3);
-  rowCCrowdPlanes.push(frontRowPlane, backRowPlane2, backRowPlane3);
-  crowdTiers.push(
-    { obj: frontRowPlane, baseY: 0.904, baseRotX: 0, phase: 0.0, isFrontRow: true },
-    { obj: backRowPlane2, baseY: 1.276, baseRotX: 0, phase: 1.2, isFrontRow: false },
-    { obj: backRowPlane3, baseY: 1.6685, baseRotX: 0, phase: 2.4, isFrontRow: false },
-  );
-
-  // 2 Press Camera Flashbulb Sprites on Row-C Audience Risers
-  for (const [fx, fy, fz] of [
-    [-0.75, 1.38, -6.9],
-    [0.78, 1.74, -7.54],
-  ] as const) {
-    const flash = createTungstenBulbHaloSprite({
-      scale: 0.44,
-      opacity: 0.0,
-      colorHex: 0xffffff,
-      name: 'AudiencePressFlashbulb_RowC',
-    });
-    flash.position.set(fx, fy, fz);
-    flash.visible = false;
-    group.add(flash);
-    flashSprites.push(flash);
-  }
-
   return {
     group,
     programMat,
@@ -1471,20 +1398,14 @@ function buildRowCAcousticRisers(
     rolledProgram,
     brassBand,
     colliderMesh,
-    crowdPlanes: rowCCrowdPlanes,
   };
 }
 
 // ----------------------------------------------------------------------------
-// 5. 6 Cantilevered Smoked-Glass VIP Jury Loges + Gouache VIP Spectators
+// 5. 6 Cantilevered Smoked-Glass VIP Jury Loges (Architectural Columns & Lamps)
 // ----------------------------------------------------------------------------
 
-function buildVipJuryLoges(
-  envMap: THREE.Texture,
-  crowdMat: THREE.MeshStandardMaterial,
-  crowdTiers: CrowdAnimatedTierV9[],
-  flashSprites: THREE.Sprite[],
-) {
+function buildVipJuryLoges(envMap: THREE.Texture) {
   const group = new THREE.Group();
   group.name = 'VipJuryLoges';
 
@@ -1511,7 +1432,6 @@ function buildVipJuryLoges(
     envMap,
   });
 
-  const vipSpectatorPlanes: THREE.Mesh[] = [];
   const colXs = [-1.05, 0, 1.05];
   for (let colIdx = 0; colIdx < colXs.length; colIdx++) {
     const cx = colXs[colIdx];
@@ -1530,6 +1450,23 @@ function buildVipJuryLoges(
     });
     col.position.set(cx, 0.08, -7.85);
     group.add(col);
+
+    // Architectural Boon / Bane Indicator Finial Orbs atop each VIP column
+    const boonLamp = createTurnedOrb({
+      radius: 0.052,
+      radialSegments: 20,
+      material: boonMat,
+      castShadow: false,
+    });
+    boonLamp.position.set(cx - 0.075, 2.31, -7.85);
+    const baneLamp = createTurnedOrb({
+      radius: 0.052,
+      radialSegments: 20,
+      material: baneMat,
+      castShadow: false,
+    });
+    baneLamp.position.set(cx + 0.075, 2.31, -7.85);
+    group.add(boonLamp, baneLamp);
 
     for (let tierIdx = 0; tierIdx < 2; tierIdx++) {
       const ly = 0.44 + tierIdx * 0.88;
@@ -1575,181 +1512,12 @@ function buildVipJuryLoges(
       });
       topRail.position.set(cx, ly + 0.33, lz + 0.33);
       group.add(topRail);
-
-      // Unique 2-person VIP pair slice (8:9 aspect) from `crowd_vip_pairs`
-      const vipSliceIdx = tierIdx * 3 + colIdx;
-      const uStart = vipSliceIdx / 6;
-      const uEnd = (vipSliceIdx + 1) / 6;
-      const vipPlaneH = 0.72;
-      const vipBottomY = ly + 0.14;
-      const vipBaseY = vipBottomY + vipPlaneH * 0.5;
-      const vipPlane = createUvCroppedCrowdPlane(
-        0.64,
-        vipPlaneH,
-        uStart,
-        uEnd,
-        0.0,
-        0.1818,
-        crowdMat,
-        `VipLogeCrowd_${colIdx}_${tierIdx}`,
-      );
-      vipPlane.position.set(cx, vipBaseY, lz + 0.14);
-      vipPlane.userData.crowdRowKey = 'crowd_vip_pairs';
-      vipPlane.userData.uSubRange = [uStart, uEnd];
-      vipPlane.userData.bottomAnchorY = vipBottomY;
-      vipPlane.userData.maxPlaneWidth = 0.78;
-      vipPlane.visible = false;
-      vipSpectatorPlanes.push(vipPlane);
     }
   }
 
   compactStaticMeshesInGroup(group);
 
-  for (let i = 0; i < vipSpectatorPlanes.length; i++) {
-    const vp = vipSpectatorPlanes[i];
-    group.add(vp);
-    crowdTiers.push({
-      obj: vp,
-      baseY: vp.position.y,
-      baseRotX: 0,
-      phase: 0.6 + i * 0.45,
-      isFrontRow: false,
-    });
-  }
-
-  // 2 Press Camera Flashbulb Sprites on VIP Loge Balconies
-  for (const [fx, fy, fz] of [
-    [-0.52, 1.85, -7.24],
-    [0.64, 1.02, -7.02],
-  ] as const) {
-    const flash = createTungstenBulbHaloSprite({
-      scale: 0.42,
-      opacity: 0.0,
-      colorHex: 0xffffff,
-      name: 'AudiencePressFlashbulb_VIP',
-    });
-    flash.position.set(fx, fy, fz);
-    flash.visible = false;
-    group.add(flash);
-    flashSprites.push(flash);
-  }
-
-  return { group, boonMat, baneMat, crowdPlanes: vipSpectatorPlanes };
-}
-
-function buildUpperBackgroundBalconyCrowd(
-  envMap: THREE.Texture,
-  crowdMat: THREE.MeshStandardMaterial,
-  crowdTiers: CrowdAnimatedTierV9[],
-  flashSprites: THREE.Sprite[],
-) {
-  const group = new THREE.Group();
-  group.name = 'UpperBackgroundBalconyCrowd';
-  group.visible = false;
-
-  const walnutMat = createWalnutMaterial(envMap);
-  const brassMat = create24KGoldMaterial(envMap);
-  const crowdPlanes: THREE.Mesh[] = [];
-
-  const buildBalconyBox = (side: -1 | 1, name: string) => {
-    const box = new THREE.Group();
-    box.name = name;
-    box.position.set(side * 1.28, 0.7, -5.85);
-
-    const backing = createChamferedBox({
-      width: 0.72,
-      height: 0.74,
-      depth: 0.04,
-      cornerRadius: 0.025,
-      material: walnutMat,
-      castShadow: false,
-    });
-    backing.position.set(0, 0, -0.04);
-
-    const deck = createChamferedBox({
-      width: 0.74,
-      height: 0.06,
-      depth: 0.2,
-      cornerRadius: 0.02,
-      material: walnutMat,
-      castShadow: false,
-    });
-    deck.position.set(0, -0.35, 0.02);
-
-    const parapetSill = createChamferedBox({
-      width: 0.72,
-      height: 0.09,
-      depth: 0.032,
-      cornerRadius: 0.014,
-      material: walnutMat,
-      castShadow: false,
-    });
-    parapetSill.position.set(0, -0.32, 0.065);
-
-    const brassLip = createChamferedBox({
-      width: 0.74,
-      height: 0.022,
-      depth: 0.042,
-      cornerRadius: 0.01,
-      material: brassMat,
-      castShadow: false,
-    });
-    brassLip.position.set(0, -0.272, 0.068);
-
-    box.add(backing, deck, parapetSill, brassLip);
-    compactStaticMeshesInGroup(box);
-
-    const uStart = 0.0;
-    const uEnd = 2 / 8;
-    const balcPlaneH = 0.62;
-    const balcBottomY = -0.31;
-    const balcBaseY = balcBottomY + balcPlaneH * 0.5;
-    const plane = createUvCroppedCrowdPlane(
-      0.551,
-      balcPlaneH,
-      uStart,
-      uEnd,
-      0.7273,
-      1.0,
-      crowdMat,
-      side < 0 ? 'UpperBalcony_CrowdLeft' : 'UpperBalcony_CrowdRight',
-    );
-    plane.position.set(0, balcBaseY, 0.01);
-    plane.rotation.x = -0.06;
-    plane.userData.crowdRowKey = side < 0 ? 'crowd_row_1' : 'crowd_row_2';
-    plane.userData.uSubRange = [uStart, uEnd];
-    plane.userData.bottomAnchorY = balcBottomY;
-    plane.userData.maxPlaneWidth = 0.6;
-    plane.visible = false;
-    box.add(plane);
-    crowdPlanes.push(plane);
-    crowdTiers.push({
-      obj: plane,
-      baseY: balcBaseY,
-      baseRotX: -0.06,
-      phase: side < 0 ? 0.35 : 1.55,
-      isFrontRow: false,
-    });
-
-    const flash = createTungstenBulbHaloSprite({
-      scale: 0.32,
-      opacity: 0.0,
-      colorHex: 0xffffff,
-      name: side < 0 ? 'AudiencePressFlashbulb_BalconyL' : 'AudiencePressFlashbulb_BalconyR',
-    });
-    flash.position.set(0, 0.22, 0.08);
-    flash.visible = false;
-    box.add(flash);
-    flashSprites.push(flash);
-
-    return box;
-  };
-
-  const leftBox = buildBalconyBox(-1, 'UpperBalcony_Left');
-  const rightBox = buildBalconyBox(1, 'UpperBalcony_Right');
-  group.add(leftBox, rightBox);
-
-  return { group, leftBox, rightBox, crowdPlanes };
+  return { group, boonMat, baneMat };
 }
 
 // ----------------------------------------------------------------------------
@@ -1852,164 +1620,628 @@ function buildBespokeStageArchitectureAndHero(
 
   switch (stageId) {
     case 'STAGE_01_IBC_DAYTIME_FUNK': {
-      // 30 ROCK STUDIO 6A: Unobstructed 7-Feather NBC Living Color Peacock Fan + Sunlit Walnut Wings w/ Twin Spinning Hex Finials!
-      const peacockColors = [0x0096a6, 0x16a34a, 0xf4a91f, 0xff6738, 0xe63b7a, 0x1e56c5, 0x0096a6];
-      const featherGroup = new THREE.Group();
-      featherGroup.position.set(0, 0.34, -6.05);
+      // 30 ROCK STUDIO 6A — 1966 BIG-BUDGET NETWORK EXTRAVAGANZA ARCHITECTURE
+      // Frames the painted `stage01_studio6a_scenic.webp` Showband, Honeycomb Arch & Control Booth
+      // with open-center concentric 24K gold & backlit Acrylite proscenium arches, overhead
+      // spinning brass Sputnik chandeliers, and twin illuminated contestant/champion podiums!
+      const archesStatic = new THREE.Group();
+      archesStatic.name = 'Studio6AConcentricProsceniumArches';
 
-      const fanPlinthAO = createContactShadowDisc({
-        radius: 1.24,
-        opacity: 0.58,
-        yOffset: -0.336,
-        name: 'PeacockFanPlinthContactAO',
+      const darkTrussMat = new THREE.MeshPhysicalMaterial({
+        color: 0x222832,
+        metalness: 0.82,
+        roughness: 0.28,
+        clearcoat: 0.3,
+        envMap,
+        envMapIntensity: 1.15,
       });
-      featherGroup.add(fanPlinthAO);
 
-      // Regal low-profile 24K Gold & Walnut Scalloped Peacock Plinth at y = 0..0.68m (zero center pole cutting through starburst!)
-      const fanPlinthBase = createFilletedShaft({
-        radius: 0.86,
-        topRadius: 0.68,
-        height: 0.32,
-        anglageBevel: 0.012,
-        radialSegments: 48,
-        material: walnutMat,
+      const amberTrimGlowMat = new THREE.MeshStandardMaterial({
+        color: 0xffd56b,
+        emissive: 0xffb830,
+        emissiveIntensity: 1.45,
+        roughness: 0.16,
       });
-      fanPlinthBase.position.y = -0.34;
-      const fanGoldCap = createSmoothBeveledRing({
-        innerRadius: 0.36,
-        outerRadius: 0.76,
-        thickness: 0.06,
-        material: goldMat,
+      const playerBuzzerMat = new THREE.MeshStandardMaterial({
+        color: 0x52ffcf,
+        emissive: 0x00e5a8,
+        emissiveIntensity: 1.65,
+        roughness: 0.12,
       });
-      fanGoldCap.position.y = -0.01;
-      const fanHubOrb = createTurnedOrb({
-        radius: 0.36,
-        heightScale: 0.56,
-        material: goldMat,
+      const rivalBuzzerMat = new THREE.MeshStandardMaterial({
+        color: 0xff8a65,
+        emissive: 0xff4d2e,
+        emissiveIntensity: 1.65,
+        roughness: 0.12,
       });
-      fanHubOrb.position.y = 0.08;
-      featherGroup.add(fanPlinthBase, fanGoldCap, fanHubOrb);
+      const sputnikGlobeMat = new THREE.MeshStandardMaterial({
+        color: 0xfff8e6,
+        emissive: 0xffd166,
+        emissiveIntensity: 1.45,
+        roughness: 0.12,
+      });
 
-      for (let i = 0; i < 7; i++) {
-        const angle = ((i - 3) / 3) * 0.96;
-        const fMat = createAcrylitePanelMaterial(peacockColors[i], 0.82, envMap);
-        dimmableAcryliteMats.push(fMat);
+      // 1) Multi-Tiered Illuminated 24K Gold & Backlit Acrylite Concentric Proscenium Arches
+      const archTiers: ReadonlyArray<{
+        innerR: number;
+        outerR: number;
+        depth: number;
+        z: number;
+        centerY: number;
+        acMat: THREE.MeshPhysicalMaterial;
+        bulbCount: number;
+        bulbHex: number;
+      }> = [
+        {
+          innerR: 4.65,
+          outerR: 5.08,
+          depth: 0.24,
+          z: -5.58,
+          centerY: 0.24,
+          acMat: acMats[0], // Peacock Teal
+          bulbCount: 36,
+          bulbHex: 0xffd56b,
+        },
+        {
+          innerR: 3.88,
+          outerR: 4.26,
+          depth: 0.22,
+          z: -6.14,
+          centerY: 0.22,
+          acMat: acMats[1], // Harvest Gold
+          bulbCount: 28,
+          bulbHex: 0xffe082,
+        },
+        {
+          innerR: 3.16,
+          outerR: 3.48,
+          depth: 0.2,
+          z: -6.68,
+          centerY: 0.18,
+          acMat: acMats[2], // Carnaby Cerise
+          bulbCount: 24,
+          bulbHex: 0xffd56b,
+        },
+      ];
 
-        const pivot = new THREE.Group();
-        pivot.rotation.z = -angle;
+      for (let t = 0; t < archTiers.length; t++) {
+        const tier = archTiers[t];
+        const midR = (tier.innerR + tier.outerR) * 0.5;
+        const archFrame = createChamferedArch({
+          innerRadius: tier.innerR,
+          outerRadius: tier.outerR,
+          depth: tier.depth,
+          arcAngle: Math.PI,
+          startAngle: 0,
+          material: goldMat,
+          name: `Studio6A_GoldArch_${t}`,
+        });
+        archFrame.position.set(0, tier.centerY, tier.z);
 
-        const spine = createFilletedShaft({
-          radius: 0.03,
-          height: 2.52,
-          anglageBevel: 0.005,
+        const acryliteInlay = createChamferedArch({
+          innerRadius: tier.innerR + 0.08,
+          outerRadius: tier.outerR - 0.08,
+          depth: 0.08,
+          arcAngle: Math.PI,
+          startAngle: 0,
+          bevel: 0.008,
+          material: tier.acMat,
+          name: `Studio6A_AcryliteArch_${t}`,
+        });
+        acryliteInlay.castShadow = false;
+        acryliteInlay.position.set(0, tier.centerY, tier.z + tier.depth * 0.5 + 0.02);
+
+        archesStatic.add(archFrame, acryliteInlay);
+
+        // Stepped Walnut & 24K Gold Pier Plinths grounding both arch legs to y = 0.00m
+        for (const side of [-1, 1] as const) {
+          const pierX = side * midR;
+          const shoe = createFloorShoe(0.64, 0.58, 0.09, goldMat, bluedMat);
+          shoe.position.set(pierX, 0, tier.z);
+          const walnutPier = createChamferedBox({
+            width: 0.52,
+            height: tier.centerY + 0.14,
+            depth: 0.44,
+            cornerRadius: 0.04,
+            material: walnutMat,
+          });
+          walnutPier.position.set(pierX, (tier.centerY + 0.14) * 0.5 + 0.06, tier.z);
+          const goldCap = createChamferedBox({
+            width: 0.58,
+            height: 0.055,
+            depth: 0.48,
+            cornerRadius: 0.03,
+            material: goldMat,
+          });
+          goldCap.position.set(pierX, tier.centerY + 0.22, tier.z);
+          archesStatic.add(shoe, walnutPier, goldCap);
+        }
+
+        // Instanced 4-circuit chasing #11 incandescent tungsten bulbs + 2700K halos
+        addArchBulbs(
+          group,
+          midR,
+          tier.bulbCount,
+          tier.z + tier.depth * 0.5 + 0.068,
+          tier.centerY,
+          tier.bulbHex,
+        );
+      }
+
+      // Sculpted 24K Gold & Harvest-Gold Sunburst Crest Rays fanning along the inner arch crown
+      const makeCrestRayGeom = (len: number, halfW: number): THREE.ExtrudeGeometry => {
+        const s = new THREE.Shape();
+        s.moveTo(0, 0);
+        s.lineTo(halfW, len * 0.28);
+        s.lineTo(0, len);
+        s.lineTo(-halfW, len * 0.28);
+        s.closePath();
+        const g = new THREE.ExtrudeGeometry(s, {
+          depth: 0.045,
+          bevelEnabled: true,
+          bevelThickness: 0.008,
+          bevelSize: 0.008,
+          bevelSegments: 2,
+        });
+        g.translate(0, 0, -0.0225);
+        g.computeVertexNormals();
+        return g;
+      };
+      const majorCrestRay = makeCrestRayGeom(0.76, 0.085);
+      const minorCrestRay = makeCrestRayGeom(0.54, 0.06);
+      for (let r = 0; r < 11; r++) {
+        const frac = r / 10;
+        const a = Math.PI * (0.2 + frac * 0.6);
+        const isMajor = r % 2 === 0;
+        const ray = new THREE.Mesh(
+          isMajor ? majorCrestRay : minorCrestRay,
+          isMajor ? goldMat : acMats[1],
+        );
+        ray.position.set(Math.cos(a) * 3.44, 0.18 + Math.sin(a) * 3.44, -6.72);
+        ray.rotation.z = a - Math.PI * 0.5;
+        ray.castShadow = false;
+        archesStatic.add(ray);
+      }
+
+      compactStaticMeshesInGroup(archesStatic);
+      group.add(archesStatic);
+
+      // 2) Overhead Spinning Mid-Century Brass Sputnik Chandeliers + Lighting Truss Grid
+      const lightingTruss = new THREE.Group();
+      lightingTruss.name = 'Studio6A_OverheadLightingTruss';
+      const trussBar = createChamferedBox({
+        width: 11.4,
+        height: 0.14,
+        depth: 0.22,
+        cornerRadius: 0.03,
+        material: darkTrussMat,
+        castShadow: false,
+      });
+      trussBar.position.set(0, 4.92, -3.55);
+      lightingTruss.add(trussBar);
+      for (const sx of [-3.9, -1.65, 1.65, 3.9] as const) {
+        const can = createFilletedShaft({
+          radius: 0.12,
+          height: 0.34,
+          anglageBevel: 0.008,
+          radialSegments: 20,
+          centered: true,
+          material: darkTrussMat,
+          castShadow: false,
+        });
+        can.position.set(sx, 4.68, -3.55);
+        can.rotation.set(0.32, 0, sx < 0 ? -0.24 : 0.24);
+        const bezel = createNotchedBezel({
+          notchShape: 'HEX',
+          outerRadius: 0.135,
+          innerRadius: 0.095,
+          thickness: 0.03,
+          material: goldMat,
+        });
+        bezel.rotation.x = Math.PI * 0.5;
+        bezel.position.set(0, -0.17, 0);
+        can.add(bezel);
+        const lens = createTurnedOrb({
+          radius: 0.088,
+          heightScale: 0.4,
+          radialSegments: 16,
+          material: sputnikGlobeMat,
+          castShadow: false,
+        });
+        lens.position.set(0, -0.17, 0);
+        can.add(lens);
+        lightingTruss.add(can);
+      }
+      compactStaticMeshesInGroup(lightingTruss);
+      group.add(lightingTruss);
+
+      const sputnikChandeliers: Array<{ spinner: THREE.Group; speed: number }> = [];
+      const chandelierSpecs: ReadonlyArray<{
+        pos: [number, number, number];
+        radius: number;
+        arms: number;
+        speed: number;
+      }> = [
+        { pos: [0, 4.48, -3.15], radius: 0.56, arms: 14, speed: 0.26 },
+        { pos: [-2.55, 3.74, -3.85], radius: 0.48, arms: 12, speed: -0.32 },
+        { pos: [2.55, 3.74, -3.85], radius: 0.48, arms: 12, speed: 0.32 },
+      ];
+
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      for (let c = 0; c < chandelierSpecs.length; c++) {
+        const cs = chandelierSpecs[c];
+        const mount = new THREE.Group();
+        mount.name = `Studio6A_SputnikChandelier_${c}`;
+        mount.position.set(...cs.pos);
+
+        // Brass suspension downrod ascending into overhead lighting grid
+        const downrod = createFilletedShaft({
+          radius: 0.022,
+          height: 3.6,
+          anglageBevel: 0.004,
+          radialSegments: 16,
+          material: goldMat,
+          castShadow: false,
+        });
+        downrod.position.y = 0.04;
+        const canopyCollar = createFilletedShaft({
+          radius: 0.068,
+          height: 0.06,
+          radialSegments: 20,
+          material: goldMat,
+          castShadow: false,
+        });
+        canopyCollar.position.y = 0.14;
+        mount.add(downrod, canopyCollar);
+
+        const spinner = new THREE.Group();
+        const coreOrb = createTurnedOrb({
+          radius: 0.105,
+          radialSegments: 24,
+          material: goldMat,
+          castShadow: false,
+        });
+        const eqRing = createNotchedBezel({
+          notchShape: 'SCALLOP',
+          outerRadius: 0.155,
+          innerRadius: 0.11,
+          thickness: 0.036,
+          material: aluminumMat,
+        });
+        const orbitRing = new THREE.Mesh(
+          new THREE.TorusGeometry(cs.radius * 0.72, 0.013, 12, 40),
+          goldMat,
+        );
+        orbitRing.rotation.set(0.42, 0, c === 1 ? 0.28 : -0.28);
+        spinner.add(coreOrb, eqRing, orbitRing);
+
+        const upVec = new THREE.Vector3(0, 1, 0);
+        const dirVec = new THREE.Vector3();
+        for (let a = 0; a < cs.arms; a++) {
+          const yNorm = 1 - (a / Math.max(1, cs.arms - 1)) * 1.82; // Avoid straight-up collision with downrod
+          const radial = Math.sqrt(Math.max(0.04, 1 - yNorm * yNorm));
+          const theta = goldenAngle * a;
+          dirVec.set(Math.cos(theta) * radial, yNorm * 0.85, Math.sin(theta) * radial).normalize();
+
+          const armLen = cs.radius * (a % 2 === 0 ? 1.0 : 0.78);
+          const armPivot = new THREE.Group();
+          armPivot.quaternion.setFromUnitVectors(upVec, dirVec);
+
+          const spoke = createFilletedShaft({
+            radius: 0.011,
+            topRadius: 0.006,
+            height: armLen,
+            anglageBevel: 0.002,
+            radialSegments: 10,
+            material: goldMat,
+            castShadow: false,
+          });
+          const tipGlobe = createTurnedOrb({
+            radius: 0.044,
+            radialSegments: 16,
+            material: sputnikGlobeMat,
+            castShadow: false,
+          });
+          tipGlobe.position.y = armLen + 0.024;
+          armPivot.add(spoke, tipGlobe);
+          spinner.add(armPivot);
+
+          const halo = createTungstenBulbHaloSprite({
+            scale: 0.22,
+            opacity: 0.56,
+            colorHex: 0xffd56b,
+          });
+          halo.position.copy(dirVec).multiplyScalar(armLen + 0.035);
+          spinner.add(halo);
+        }
+
+        compactStaticMeshesInGroup(spinner);
+        mount.add(spinner);
+        group.add(mount);
+        sputnikChandeliers.push({ spinner, speed: cs.speed });
+      }
+
+      // 3) Twin Sleek Illuminated 1966 Contestant & Champion Podiums / Showpiece Side Pedestals (x = ±3.20m)
+      const podiumSpecs: ReadonlyArray<{
+        side: -1 | 1;
+        x: number;
+        z: number;
+        panelMat: THREE.MeshPhysicalMaterial;
+        buzzerMat: THREE.MeshStandardMaterial;
+        name: string;
+      }> = [
+        {
+          side: -1,
+          x: -3.2,
+          z: -2.95,
+          panelMat: acMats[0], // Peacock Teal Player Challenger
+          buzzerMat: playerBuzzerMat,
+          name: 'Studio6A_PlayerContestantPodium',
+        },
+        {
+          side: 1,
+          x: 3.2,
+          z: -2.95,
+          panelMat: acMats[2], // Carnaby Cerise Champion Rival
+          buzzerMat: rivalBuzzerMat,
+          name: 'Studio6A_ChampionRivalPodium',
+        },
+      ];
+
+      for (const ps of podiumSpecs) {
+        const podium = new THREE.Group();
+        podium.name = ps.name;
+        podium.position.set(ps.x, 0, ps.z);
+        podium.rotation.y = -ps.side * 0.38;
+
+        podium.add(
+          createContactShadowDisc({
+            radiusX: 0.82,
+            radiusZ: 0.62,
+            opacity: 0.62,
+            yOffset: 0.004,
+            name: 'ContestantPodiumContactAO',
+          }),
+        );
+
+        // Stepped Walnut & 24K Brass Showpiece Pedestal Base + Warm Footlight Rim
+        const basePlinth = createChamferedBox({
+          width: 0.98,
+          height: 0.08,
+          depth: 0.66,
+          cornerRadius: 0.07,
+          material: walnutMat,
+        });
+        basePlinth.position.y = 0.04;
+
+        const baseFootGlow = createChamferedBox({
+          width: 0.94,
+          height: 0.022,
+          depth: 0.62,
+          cornerRadius: 0.06,
+          material: amberTrimGlowMat,
+          castShadow: false,
+        });
+        baseFootGlow.position.y = 0.086;
+
+        const brassStep = createChamferedBox({
+          width: 0.86,
+          height: 0.052,
+          depth: 0.56,
+          cornerRadius: 0.06,
+          material: goldMat,
+        });
+        brassStep.position.y = 0.118;
+
+        // Sculpted Walnut Lectern Column + Fluted 24K Gold Corner Pilasters
+        const bodyCore = createChamferedBox({
+          width: 0.7,
+          height: 0.86,
+          depth: 0.42,
+          cornerRadius: 0.05,
+          material: walnutMat,
+        });
+        bodyCore.position.y = 0.57;
+
+        for (const px of [-0.34, 0.34] as const) {
+          const pilaster = createFilletedShaft({
+            radius: 0.036,
+            topRadius: 0.044,
+            height: 0.88,
+            anglageBevel: 0.006,
+            radialSegments: 20,
+            material: goldMat,
+          });
+          pilaster.position.set(px, 0.14, 0.19);
+          podium.add(pilaster);
+        }
+
+        // Backlit Acrylite Front Tally Panel + 24K Gold Bezel + Geometric Starburst/Diamond Crest
+        const frontGoldBezel = createChamferedBox({
+          width: 0.6,
+          height: 0.64,
+          depth: 0.05,
+          cornerRadius: 0.04,
+          material: goldMat,
+        });
+        frontGoldBezel.position.set(0, 0.58, 0.21);
+
+        const frontAcrylitePanel = createChamferedBox({
+          width: 0.52,
+          height: 0.56,
+          depth: 0.045,
+          cornerRadius: 0.03,
+          material: ps.panelMat,
+          castShadow: false,
+        });
+        frontAcrylitePanel.position.set(0, 0.58, 0.228);
+
+        const crestEmblem = createNotchedBezel({
+          notchShape: ps.side < 0 ? 'SCALLOP' : 'HEX',
+          outerRadius: 0.14,
+          innerRadius: 0.085,
+          thickness: 0.028,
+          material: goldMat,
+        });
+        crestEmblem.rotation.x = Math.PI * 0.5;
+        crestEmblem.position.set(0, 0.58, 0.256);
+
+        const crestCore = createTurnedOrb({
+          radius: 0.056,
+          heightScale: 0.55,
+          radialSegments: 20,
+          material: aluminumMat,
+          castShadow: false,
+        });
+        crestCore.rotation.x = Math.PI * 0.5;
+        crestCore.position.set(0, 0.58, 0.262);
+
+        // Angled Modernist Lectern Top Desk + Illuminated Buzzer Dome + Gooseneck Ribbon Mic
+        const deskGroup = new THREE.Group();
+        deskGroup.position.set(0, 1.04, 0.02);
+        deskGroup.rotation.x = 0.16;
+
+        const deskSlab = createChamferedBox({
+          width: 0.84,
+          height: 0.065,
+          depth: 0.52,
+          cornerRadius: 0.05,
+          material: walnutMat,
+        });
+        const deskBrassRim = createChamferedBox({
+          width: 0.87,
+          height: 0.028,
+          depth: 0.55,
+          cornerRadius: 0.05,
+          material: goldMat,
+        });
+        deskBrassRim.position.y = -0.02;
+        deskGroup.add(deskSlab, deskBrassRim);
+
+        // Illuminated Brass & Jewel Buzzer Dome
+        const buzzerBezel = createNotchedBezel({
+          notchShape: 'SCALLOP',
+          outerRadius: 0.085,
+          innerRadius: 0.056,
+          thickness: 0.035,
+          material: goldMat,
+        });
+        buzzerBezel.position.set(-ps.side * 0.18, 0.048, 0.08);
+        const buzzerDome = createTurnedOrb({
+          radius: 0.058,
+          heightScale: 0.72,
+          hemiOnly: true,
+          radialSegments: 22,
+          material: ps.buzzerMat,
+          castShadow: false,
+        });
+        buzzerDome.position.set(-ps.side * 0.18, 0.046, 0.08);
+        const buzzerHalo = createTungstenBulbHaloSprite({
+          scale: 0.24,
+          opacity: 0.58,
+          colorHex: ps.side < 0 ? 0x38ffd0 : 0xff6e48,
+        });
+        buzzerHalo.position.set(-ps.side * 0.18, 0.095, 0.08);
+        deskGroup.add(buzzerBezel, buzzerDome, buzzerHalo);
+
+        // 1966 Chrome Gooseneck Ribbon Microphone
+        const micX = ps.side * 0.19;
+        const micBase = createFilletedShaft({
+          radius: 0.044,
+          height: 0.04,
+          radialSegments: 18,
+          material: goldMat,
+          castShadow: false,
+        });
+        micBase.position.set(micX, 0.032, 0.06);
+        const micCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(micX, 0.05, 0.06),
+          new THREE.Vector3(micX * 0.92, 0.22, 0.02),
+          new THREE.Vector3(micX * 0.72, 0.34, -0.08),
+        ]);
+        const micNeck = new THREE.Mesh(
+          new THREE.TubeGeometry(micCurve, 14, 0.011, 10, false),
+          aluminumMat,
+        );
+        const micHead = createTurnedOrb({
+          radius: 0.036,
+          heightScale: 1.48,
+          radialSegments: 20,
+          material: aluminumMat,
+          castShadow: false,
+        });
+        micHead.position.set(micX * 0.72, 0.355, -0.095);
+        micHead.rotation.x = -0.42;
+        const micBand = createNotchedBezel({
+          notchShape: 'VERNIER',
+          outerRadius: 0.042,
+          innerRadius: 0.032,
+          thickness: 0.018,
+          material: goldMat,
+        });
+        micBand.position.copy(micHead.position);
+        micBand.rotation.copy(micHead.rotation);
+        deskGroup.add(micBase, micNeck, micHead, micBand);
+
+        // Showpiece Side Brass Pedestal Lamp Accent flanking outer edge
+        const sidePedX = ps.side * 0.58;
+        const sidePedBase = createFilletedShaft({
+          radius: 0.11,
+          height: 0.08,
+          radialSegments: 22,
+          material: goldMat,
+        });
+        sidePedBase.position.set(sidePedX, 0, -0.06);
+        const sidePedShaft = createFilletedShaft({
+          radius: 0.028,
+          topRadius: 0.042,
+          height: 0.68,
+          anglageBevel: 0.006,
           radialSegments: 20,
           material: goldMat,
         });
-        const plumeFrame = createChamferedBox({
-          width: 0.44,
-          height: 1.48,
-          depth: 0.08,
-          cornerRadius: 0.18,
-          material: goldMat,
-        });
-        plumeFrame.position.set(0, 2.02, 0);
-        const plumeGlow = createChamferedBox({
-          width: 0.36,
-          height: 1.38,
-          depth: 0.045,
-          cornerRadius: 0.14,
-          material: fMat,
+        sidePedShaft.position.set(sidePedX, 0.08, -0.06);
+        const sidePedOrb = createTurnedOrb({
+          radius: 0.095,
+          radialSegments: 20,
+          material: sputnikGlobeMat,
           castShadow: false,
         });
-        plumeGlow.position.set(0, 2.02, 0.04);
-
-        pivot.add(spine, plumeFrame, plumeGlow);
-        featherGroup.add(pivot);
-      }
-      group.add(featherGroup);
-
-      // Sunlit American Walnut Slatted Studio 6A Acoustic Wing Screens + Twin Spinning Acrylite Hex Finials!
-      // Tucked cleanly behind marquee pillars (`x = ±2.48, z = -6.05, scale = 0.56`) so RowC & VIP Jury Loges stay 100% unobstructed!
-      const wingSpinners: THREE.Group[] = [];
-      for (const side of [-1, 1] as const) {
-        const wing = new THREE.Group();
-        wing.position.set(side * 2.48, 0, -6.05);
-        wing.rotation.y = -side * 0.28;
-        wing.scale.setScalar(0.56);
-        wing.add(createFloorShoe(2.4, 0.45, 0.09, goldMat, bluedMat));
-
-        const cove = createCurvedParabolicCove({
-          spanWidth: 2.35,
-          archHeight: 3.15,
-          depth: 0.22,
-          thickness: 0.17,
-          material: walnutMat,
+        sidePedOrb.position.set(sidePedX, 0.84, -0.06);
+        const sidePedHalo = createTungstenBulbHaloSprite({
+          scale: 0.34,
+          opacity: 0.56,
+          colorHex: 0xffd56b,
         });
-        wing.add(cove);
+        sidePedHalo.position.set(sidePedX, 0.84, -0.04);
 
-        for (let s = -4; s <= 4; s++) {
-          const slatH = 2.68 - Math.abs(s) * 0.16;
-          const slat = createFilletedShaft({
-            radius: 0.038,
-            height: slatH,
-            anglageBevel: 0.006,
-            radialSegments: 20,
-            material: s % 3 === 0 ? goldMat : walnutMat,
-          });
-          slat.position.set(s * 0.23, 0.09, 0.02);
-          wing.add(slat);
-        }
-
-        // Backlit frosted Acrylite mid-century medallions mounted cleanly on the walnut ribs
-        for (let m = 0; m < 2; m++) {
-          const ring = createNotchedBezel({
-            notchShape: 'HEX',
-            outerRadius: 0.36,
-            innerRadius: 0.24,
-            thickness: 0.07,
-            material: goldMat,
-          });
-          ring.rotation.x = Math.PI * 0.5;
-          ring.position.set((m === 0 ? -0.45 : 0.45) * side, 1.35 + m * 0.65, 0.1);
-          const lens = createFilletedShaft({
-            radius: 0.25,
-            height: 0.04,
-            radialSegments: 24,
-            centered: true,
-            material: acMats[(m + (side > 0 ? 1 : 0)) % 3],
-            castShadow: false,
-          });
-          lens.rotation.x = Math.PI * 0.5;
-          lens.position.copy(ring.position);
-          wing.add(ring, lens);
-        }
-
-        // Sculpted spinning Living Color starburst-hex lantern crowning each wing cleanly outside center!
-        const spinner = createMidCenturyStarburst({
-          radius: 0.54,
-          rays: 12,
-          depth: 0.055,
-          primaryMat: goldMat,
-          accentMat: acMats[side > 0 ? 1 : 0],
-          bulbMat: bulbGlowMat,
-        });
-        spinner.position.set(0, 2.52, 0.14);
-        compactStaticMeshesInGroup(spinner);
-        wing.add(spinner);
-        wingSpinners.push(spinner);
-        compactStaticMeshesInGroup(wing, new Set([spinner]));
-        group.add(wing);
+        podium.add(
+          basePlinth,
+          baseFootGlow,
+          brassStep,
+          bodyCore,
+          frontGoldBezel,
+          frontAcrylitePanel,
+          crestEmblem,
+          crestCore,
+          deskGroup,
+          sidePedBase,
+          sidePedShaft,
+          sidePedOrb,
+          sidePedHalo,
+        );
+        compactStaticMeshesInGroup(podium);
+        group.add(podium);
       }
-      compactStaticMeshesInGroup(featherGroup);
 
       return {
         group,
         dimmableAcryliteMats,
         chasingBulbGroups,
         update: (_dt, elapsed) => {
-          featherGroup.rotation.z = Math.sin(elapsed * 0.45) * 0.035;
-          for (let i = 0; i < wingSpinners.length; i++) {
-            wingSpinners[i].rotation.z = elapsed * (i === 0 ? 0.34 : -0.34);
+          for (let i = 0; i < sputnikChandeliers.length; i++) {
+            const ch = sputnikChandeliers[i];
+            ch.spinner.rotation.y = elapsed * ch.speed;
           }
         },
       };
@@ -3950,6 +4182,7 @@ export function buildStageWorldV7(
   rawStageId: StageWorldIdV7,
   envMap: THREE.Texture,
   season: SeasonIdV7 = 1,
+  onAsyncAssetLoaded?: () => void,
 ): BuiltStageWorldV7 {
   const stageId = resolveStageWorldIdV7(rawStageId);
   const activeSeason: SeasonIdV7 =
@@ -3981,7 +4214,8 @@ export function buildStageWorldV7(
           ringGlowHex: seasonOverride.ringGlowHex,
           warmPoolHex: seasonOverride.warmPoolHex,
           coolPoolHex: seasonOverride.coolPoolHex,
-          signText: seasonOverride.signText,
+          // Preserve each stage's authentic architectural marquee identity across all seasons!
+          signText: basePalette.signText,
         };
   const root = new THREE.Group();
   root.name = `StageWorldV7_${stageId}_S${activeSeason}`;
@@ -4007,54 +4241,1768 @@ export function buildStageWorldV7(
   });
 
   // --------------------------------------------------------------------------
-  // 1) Glossy Clearcoated Broadcast Stage Floor (`y = 0.00m`) + Anti-Moiré
+  // 1) Continuous Polished 1966 Studio Terrazzo / Sunlit Parquet Floor (`y = 0.00m`)
   // --------------------------------------------------------------------------
-  const floorKind =
-    activeSeason === 1 ? STAGE_FLOOR_MAP_V7[stageId] : seasonOverride.floorKind;
+  const isStage1Painted = stageId === 'STAGE_01_IBC_DAYTIME_FUNK';
+  const floorKind = isStage1Painted
+    ? 'PARQUET'
+    : (STAGE_FLOOR_MAP_V7[stageId] ?? seasonOverride.floorKind);
   const floorMat = createAntiMoireFloorMaterial(floorKind, {
-    repeatX: 7,
-    repeatY: 7,
+    repeatX: 9,
+    repeatY: 9,
+    tintHex: isStage1Painted ? 0x543620 : undefined,
     envMap,
-    envMapIntensity: 1.25,
-    clearcoat: 0.68,
-    baseRoughness: 0.21,
+    envMapIntensity: isStage1Painted ? 1.08 : 1.05,
+    clearcoat: isStage1Painted ? 0.78 : 0.66,
+    baseRoughness: isStage1Painted ? 0.24 : 0.22,
   });
-  const floorGeom = new THREE.PlaneGeometry(40, 36);
+  const floorGeom = new THREE.PlaneGeometry(46, 40);
   floorGeom.rotateX(-Math.PI * 0.5);
   const floorMesh = new THREE.Mesh(floorGeom, floorMat);
-  floorMesh.position.set(0, 0, -4.5);
+  floorMesh.position.set(0, 0, -4.2);
   floorMesh.receiveShadow = true;
+  floorMesh.visible = true;
   floorMesh.name = 'SoundstageAntiMoireFloor';
   root.add(floorMesh);
 
   // --------------------------------------------------------------------------
-  // 2) Radiant Gradient Curved Hard Cyclorama (`z = -14.8m`) + Grazing Floor Cove
+  // 2) Wraparound 1966 Chiaroscuro Studio Drapery, Lazy-Loaded Scenic Cyclorama,
+  //    Overhead Pipe Lighting Grid, Colossal 3D `WORLD'S SMARTEST` Hero Marquee,
+  //    2 Head-to-Head Podiums + Host Lectern + Smoked-Glass Control Booth A,
+  //    Stage-Left Apparatus Wing (Big Wheel, Gremlin Wall, Plinko) &
+  //    Stage-Right Showcase Wing (Curtains 1-2-3 & Revolving Turntable)!
   // --------------------------------------------------------------------------
   const cycTex = createCycloramaGradientTexture(stageId, palette, seasonOverride);
   const cycGeom = new THREE.CylinderGeometry(
-    16.4,
-    16.4,
+    16.8,
+    16.8,
     14.5,
-    56,
+    64,
     1,
     true,
-    Math.PI * 0.62,
-    Math.PI * 0.76,
+    Math.PI * 0.52,
+    Math.PI * 0.96,
   );
   const cycMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: cycTex,
     emissive: 0xffffff,
     emissiveMap: cycTex,
-    emissiveIntensity: 0.56,
+    emissiveIntensity: 0.42,
     roughness: 0.82,
     metalness: 0.02,
     side: THREE.BackSide,
   });
   const cycMesh = new THREE.Mesh(cycGeom, cycMat);
-  cycMesh.position.set(0, 7.1, 1.5);
+  cycMesh.position.set(0, 6.8, 1.8);
   cycMesh.name = 'CurvedHardCyclorama';
   root.add(cycMesh);
+
+  let isDisposed = false;
+  let paintedStage1Tex: THREE.Texture | null = null;
+  let paintedStage1Mat: THREE.MeshBasicMaterial | null = null;
+  let paintedCycMesh: THREE.Mesh | null = null;
+  let scenicFetchStarted = false;
+  let portraitsFetchStarted = false;
+  let isBoardActive = true;
+  let isStudioHubMode = true;
+  let activeCameraZone: 'HUB_WIDE' | 'CENTER_TOTE' | 'LEFT_APPARATUS' | 'RIGHT_SHOWCASE' =
+    'HUB_WIDE';
+
+  // Curved 3D Wraparound Scenic Backdrop inside the studio perimeter (`r = 13.8m`, True 1:1 Single Plate + Velour Wing Feather!)
+  paintedStage1Mat = new THREE.MeshBasicMaterial({
+    color: 0xd8c6b2,
+    vertexColors: true,
+    side: THREE.BackSide,
+    transparent: true,
+    opacity: 0.97,
+    toneMapped: false,
+    depthWrite: false,
+  });
+  const cycRadius = 13.8;
+  const cycThetaLen = Math.PI * 0.66;
+  const cycHeight = 13.2;
+  const wrapCycGeom = new THREE.CylinderGeometry(
+    cycRadius,
+    cycRadius,
+    cycHeight,
+    72,
+    1,
+    true,
+    Math.PI * (1.0 - 0.66 * 0.5),
+    cycThetaLen,
+  );
+  // Flip horizontal UVs on BackSide cylinder so left-to-right reads naturally + feather outer 9% into 3D velour drapes!
+  const wrapUv = wrapCycGeom.getAttribute('uv') as THREE.BufferAttribute;
+  const rgbaColors = new Float32Array(wrapUv.count * 4);
+  for (let u = 0; u < wrapUv.count; u++) {
+    const ux = 1.0 - wrapUv.getX(u);
+    wrapUv.setX(u, ux);
+    const edgeDist = Math.min(ux, 1.0 - ux);
+    const edgeFade = THREE.MathUtils.smoothstep(edgeDist, 0.0, 0.09);
+    rgbaColors[u * 4 + 0] = 1.0;
+    rgbaColors[u * 4 + 1] = 1.0;
+    rgbaColors[u * 4 + 2] = 1.0;
+    rgbaColors[u * 4 + 3] = edgeFade;
+  }
+  wrapUv.needsUpdate = true;
+  wrapCycGeom.setAttribute('color', new THREE.BufferAttribute(rgbaColors, 4));
+  paintedCycMesh = new THREE.Mesh(wrapCycGeom, paintedStage1Mat);
+  paintedCycMesh.name = 'PaintedStageWraparoundCyc';
+  paintedCycMesh.position.set(0, 5.05, 1.2);
+  paintedCycMesh.visible = false;
+  root.add(paintedCycMesh);
+
+  // Warm 1966 Chiaroscuro Pleated Velour Studio Perimeter Drapery (`r = 14.35m` framing outer wings behind scenic cyc!)
+  const unifiedStudioGroup = new THREE.Group();
+  unifiedStudioGroup.name = 'Unified1966WraparoundStudioSet';
+
+  const curtainVelourMat = createTheaterVelvetMaterial(0x4a1f16, envMap);
+  const pleatCount = 116;
+  const pleatGeom = new THREE.CylinderGeometry(0.24, 0.27, 10.8, 12);
+  const pleatInst = new THREE.InstancedMesh(pleatGeom, curtainVelourMat, pleatCount);
+  pleatInst.name = 'StudioAcousticVelourDrapery';
+  const pleatDummy = new THREE.Object3D();
+  for (let p = 0; p < pleatCount; p++) {
+    const t = p / (pleatCount - 1);
+    const ang = Math.PI * (0.36 + t * 1.28);
+    const rad = 14.35 + (p % 2) * 0.11;
+    const px = Math.sin(ang) * rad;
+    const pz = 1.2 + Math.cos(ang) * rad;
+    pleatDummy.position.set(px, 4.9, pz);
+    pleatDummy.scale.set(1.08, 1.0 + (p % 3) * 0.02, 0.86);
+    pleatDummy.rotation.set(0, ang, 0);
+    pleatDummy.updateMatrix();
+    pleatInst.setMatrixAt(p, pleatDummy.matrix);
+  }
+  pleatInst.instanceMatrix.needsUpdate = true;
+  unifiedStudioGroup.add(pleatInst);
+
+  let auditoriumRiserRef: THREE.Group | null = null;
+  const ensureStageScenicPlateLoaded = (): void => {
+    if (scenicFetchStarted || isDisposed || typeof window === 'undefined') return;
+    scenicFetchStarted = true;
+    const plateFile = STAGE_SCENIC_PLATE_MAP_V10[stageId];
+    if (!plateFile) return;
+    const baseUrl = (
+      (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL || './'
+    ).replace(/\/?$/, '/');
+    const scenicUrl = `${baseUrl}${plateFile}`;
+    const texLoader = new THREE.TextureLoader();
+    texLoader.load(
+      scenicUrl,
+      (tex) => {
+        if (isDisposed || !paintedStage1Mat || !paintedCycMesh) {
+          tex.dispose();
+          return;
+        }
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        // Exact 1:1 unstretched single-plate mapping (zero mirrored backwards text, soft wing fade into 3D velour drapes!)
+        const img = tex.image as { width?: number; height?: number } | undefined;
+        const imgAspect =
+          img && img.width && img.height && img.height > 0 ? img.width / img.height : 16 / 9;
+        const cycArcAspect = (cycRadius * cycThetaLen) / cycHeight;
+        const repeatY = Math.min(1, imgAspect / cycArcAspect);
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.repeat.set(1, repeatY);
+        tex.offset.set(0, (1 - repeatY) * 0.42);
+        tex.needsUpdate = true;
+        paintedStage1Tex = tex;
+        paintedStage1Mat.map = tex;
+        paintedStage1Mat.needsUpdate = true;
+        paintedCycMesh.visible = true;
+        // Keep `pleatInst` visible at r=14.35m so the feathered outer 9% cyc edges melt into real 3D studio velour curtains!
+        pleatInst.visible = true;
+        if (auditoriumRiserRef) auditoriumRiserRef.visible = false;
+        onAsyncAssetLoaded?.();
+      },
+      undefined,
+      () => {
+        // Non-blocking procedural drapery + cyclorama stays active if plate is absent
+      },
+    );
+  };
+
+  const scheduleStageAssetsLoad = (): void => {
+    if (isDisposed || typeof window === 'undefined') return;
+    window.requestAnimationFrame(() => {
+      if (!isDisposed && (isStudioHubMode || isBoardActive)) {
+        ensureStageScenicPlateLoaded();
+        ensureStagePortraitsLoaded();
+      }
+    });
+  };
+
+  if (typeof window !== 'undefined' && (isStudioHubMode || isBoardActive)) {
+    scheduleStageAssetsLoad();
+  }
+
+  // Sculptural 1966 Warm-Lit Auditorium Seating Tiers & Brass Railing Balustrade (`r = 10.6..12.2m`)
+  // Gives `HUB_WIDE` genuine prime-time TV studio depth without a single 2D sticker cutout!
+  const auditoriumRiserGroup = new THREE.Group();
+  auditoriumRiserRef = auditoriumRiserGroup;
+  auditoriumRiserGroup.name = 'StudioAuditoriumSeatingGallery';
+  const velvetSeatMat = new THREE.MeshStandardMaterial({
+    color: 0x6b222a,
+    emissive: 0x24090c,
+    emissiveIntensity: 0.22,
+    roughness: 0.68,
+    metalness: 0.08,
+    side: THREE.DoubleSide,
+  });
+  const riserWalnutMat = walnutMat.clone();
+  riserWalnutMat.side = THREE.DoubleSide;
+  for (const side of [-1, 1] as const) {
+    for (let tier = 0; tier < 3; tier++) {
+      const arcStart = side < 0 ? Math.PI * 1.12 : Math.PI * 0.64;
+      const arcLen = Math.PI * 0.24;
+      const rInner = 9.8 + tier * 0.78;
+      const stepH = 0.34 + tier * 0.32;
+      // CRITICAL: `openEnded = true` so Three.js NEVER generates pie-wedge caps radiating through (0, y, 1.2)!
+      const riserWallGeom = new THREE.CylinderGeometry(
+        rInner,
+        rInner,
+        stepH,
+        24,
+        1,
+        true,
+        arcStart,
+        arcLen,
+      );
+      const riserWall = new THREE.Mesh(
+        riserWallGeom,
+        tier % 2 === 0 ? riserWalnutMat : velvetSeatMat,
+      );
+      riserWall.position.set(0, stepH * 0.5, 1.2);
+      auditoriumRiserGroup.add(riserWall);
+    }
+    // Brass velvet-rope stanchion railing separating studio floor from auditorium bleachers
+    const railArc = new THREE.TorusGeometry(9.45, 0.028, 8, 28, Math.PI * 0.25);
+    railArc.rotateX(Math.PI * 0.5);
+    railArc.rotateY(side < 0 ? Math.PI * 1.12 : Math.PI * 0.63);
+    const railMesh = new THREE.Mesh(railArc, goldMat);
+    railMesh.position.set(0, 0.82, 1.2);
+    auditoriumRiserGroup.add(railMesh);
+  }
+  unifiedStudioGroup.add(auditoriumRiserGroup);
+
+  // Shared 1966 Studio Enamel, Woven Theater Velvet & Bakelite Materials matching the Upright Tote Monolith
+  const brushedCabinetTex = typeof document !== 'undefined' ? getBrushedAnodizedTexture() : null;
+  const peacockEnamelMat = new THREE.MeshPhysicalMaterial({
+    color: 0x1e7886,
+    emissive: 0x09343c,
+    emissiveIntensity: 0.22,
+    bumpMap: brushedCabinetTex,
+    bumpScale: 0.003,
+    roughness: 0.25,
+    metalness: 0.2,
+    clearcoat: 0.78,
+    envMap,
+    envMapIntensity: 0.88,
+  });
+  const ceriseVelvetMat = createTheaterVelvetMaterial(0xb81f48, envMap);
+  const goldVelvetMat = createTheaterVelvetMaterial(0xd99218, envMap);
+  const tealVelvetMat = createTheaterVelvetMaterial(0x0f7c88, envMap);
+  const studioCableMat = new THREE.MeshStandardMaterial({
+    color: 0x1e1916,
+    roughness: 0.58,
+    metalness: 0.16,
+  });
+
+  // --------------------------------------------------------------------------
+  // 2A) Overhead Steel Pipe Lighting Grid + Upper-Corner Chiaroscuro Fresnel Key Lamps
+  // --------------------------------------------------------------------------
+  const overheadGridGroup = new THREE.Group();
+  overheadGridGroup.name = 'OverheadBroadcastPipeGrid';
+  const mainPipeGeom = new THREE.CylinderGeometry(0.045, 0.045, 19.0, 14);
+  mainPipeGeom.rotateZ(Math.PI * 0.5);
+  for (const gz of [-3.8, -1.2, 1.4] as const) {
+    const pipe = new THREE.Mesh(mainPipeGeom, trussMat);
+    pipe.position.set(0, 5.56, gz);
+    overheadGridGroup.add(pipe);
+  }
+  const crossPipeGeom = new THREE.CylinderGeometry(0.036, 0.036, 7.2, 12);
+  crossPipeGeom.rotateX(Math.PI * 0.5);
+  for (const gx of [-6.8, -3.6, 3.6, 6.8] as const) {
+    const cPipe = new THREE.Mesh(crossPipeGeom, trussMat);
+    cPipe.position.set(gx, 5.62, -1.2);
+    overheadGridGroup.add(cPipe);
+  }
+
+  const fresnelHousingMat = new THREE.MeshPhysicalMaterial({
+    color: 0x22262c,
+    roughness: 0.42,
+    metalness: 0.58,
+    clearcoat: 0.25,
+    envMap,
+  });
+  const buildOverheadFresnelUnit = (
+    x: number,
+    y: number,
+    z: number,
+    pitchX: number,
+    yawY: number,
+    lensHex: number,
+  ): THREE.Group => {
+    const fg = new THREE.Group();
+    fg.position.set(x, y, z);
+    fg.rotation.set(pitchX, yawY, 0);
+    const yoke = createChamferedBox({
+      width: 0.42,
+      height: 0.3,
+      depth: 0.06,
+      cornerRadius: 0.03,
+      material: fresnelHousingMat,
+      castShadow: false,
+    });
+    const barrel = createFilletedShaft({
+      radius: 0.18,
+      height: 0.38,
+      radialSegments: 22,
+      centered: true,
+      material: fresnelHousingMat,
+      castShadow: false,
+    });
+    barrel.rotation.x = Math.PI * 0.5;
+    const lMat = new THREE.MeshStandardMaterial({
+      color: 0xfff8e6,
+      emissive: lensHex,
+      emissiveIntensity: 2.1,
+      roughness: 0.1,
+    });
+    const lens = createFilletedShaft({
+      radius: 0.155,
+      height: 0.03,
+      radialSegments: 20,
+      centered: true,
+      material: lMat,
+      castShadow: false,
+    });
+    lens.rotation.x = Math.PI * 0.5;
+    lens.position.z = 0.195;
+    for (const [bx, by, rx, ry] of [
+      [0, 0.18, -0.46, 0],
+      [0, -0.18, 0.46, 0],
+      [-0.18, 0, 0, 0.46],
+      [0.18, 0, 0, -0.46],
+    ] as const) {
+      const leaf = createChamferedBox({
+        width: bx === 0 ? 0.28 : 0.03,
+        height: by === 0 ? 0.28 : 0.03,
+        depth: 0.14,
+        cornerRadius: 0.01,
+        material: fresnelHousingMat,
+        castShadow: false,
+      });
+      leaf.position.set(bx, by, 0.26);
+      leaf.rotation.set(rx, ry, 0);
+      fg.add(leaf);
+    }
+    const halo = createTungstenBulbHaloSprite({
+      scale: 0.72,
+      opacity: 0.76,
+      colorHex: lensHex,
+    });
+    halo.position.z = 0.26;
+    fg.add(yoke, barrel, lens, halo);
+    return fg;
+  };
+
+  // Twin Hero Chiaroscuro Fresnel Spotlights framing the Upright Tote Cabinet & Hero Marquee (upper-left & upper-right!)
+  overheadGridGroup.add(
+    buildOverheadFresnelUnit(-3.85, 4.92, 1.25, 0.38, 0.52, 0xffd27d),
+    buildOverheadFresnelUnit(3.85, 4.92, 1.25, 0.38, -0.52, 0xffd27d),
+    buildOverheadFresnelUnit(-2.95, 5.18, 0.78, 0.42, 0.34, 0xffe09e),
+    buildOverheadFresnelUnit(2.95, 5.18, 0.78, 0.42, -0.34, 0xffe09e),
+    // Stage-Left & Stage-Right Wing Overhead Fresnel Key Spots
+    buildOverheadFresnelUnit(-5.6, 4.85, 0.35, 0.46, -0.32, 0x38d9e8),
+    buildOverheadFresnelUnit(-4.4, 4.95, -0.25, 0.44, 0.22, 0xffb84d),
+    buildOverheadFresnelUnit(5.6, 4.85, 0.35, 0.46, 0.32, 0xffd166),
+    buildOverheadFresnelUnit(4.4, 4.95, -0.25, 0.44, -0.22, 0xff6da3),
+  );
+  unifiedStudioGroup.add(overheadGridGroup);
+
+  // --------------------------------------------------------------------------
+  // 2B) Elevated Smoked-Glass `CONTROL BOOTH A` Overlooking Studio 6A (`z = -7.85m`)
+  // --------------------------------------------------------------------------
+  const controlBoothGroup = new THREE.Group();
+  controlBoothGroup.name = 'ElevatedSmokedControlBoothA';
+  controlBoothGroup.position.set(3.45, 3.68, -8.35);
+  controlBoothGroup.rotation.y = -0.24;
+  const boothShell = createChamferedBox({
+    width: 3.85,
+    height: 1.32,
+    depth: 0.78,
+    cornerRadius: 0.08,
+    material: walnutMat,
+    castShadow: false,
+  });
+  const boothTrim = createChamferedBox({
+    width: 3.62,
+    height: 1.02,
+    depth: 0.82,
+    cornerRadius: 0.06,
+    material: aluminumMat,
+    castShadow: false,
+  });
+  let boothGlassTex: THREE.CanvasTexture | undefined;
+  if (typeof document !== 'undefined') {
+    const bgc = document.createElement('canvas');
+    bgc.width = 684; // Exact 4.275:1 match to PlaneGeometry(3.42, 0.8)
+    bgc.height = 160;
+    const bgctx = bgc.getContext('2d');
+    if (bgctx) {
+      const gg = bgctx.createLinearGradient(0, 0, 0, 160);
+      gg.addColorStop(0, '#181412');
+      gg.addColorStop(0.55, '#2E1E14');
+      gg.addColorStop(1, '#4A2B18');
+      bgctx.fillStyle = gg;
+      bgctx.fillRect(0, 0, 684, 160);
+      // Warm glowing interior monitor banks & silhouetted booth figures
+      for (let m = 0; m < 4; m++) {
+        bgctx.fillStyle = m === 1 ? 'rgba(255, 196, 86, 0.78)' : 'rgba(0, 188, 208, 0.58)';
+        bgctx.fillRect(56 + m * 156, 40, 104, 52);
+      }
+      bgctx.fillStyle = '#120D0A';
+      bgctx.beginPath();
+      bgctx.arc(254, 92, 22, 0, Math.PI * 2);
+      bgctx.arc(428, 96, 20, 0, Math.PI * 2);
+      bgctx.fill();
+      bgctx.fillRect(224, 112, 60, 48);
+      bgctx.fillRect(400, 114, 56, 46);
+      // Smoked-glass diagonal studio reflection + vertical window mullions
+      bgctx.fillStyle = 'rgba(255, 245, 220, 0.09)';
+      bgctx.beginPath();
+      bgctx.moveTo(84, 0);
+      bgctx.lineTo(182, 0);
+      bgctx.lineTo(104, 160);
+      bgctx.lineTo(6, 160);
+      bgctx.closePath();
+      bgctx.fill();
+      bgctx.fillStyle = '#94A3B8';
+      bgctx.fillRect(226, 0, 6, 160);
+      bgctx.fillRect(452, 0, 6, 160);
+    }
+    boothGlassTex = new THREE.CanvasTexture(bgc);
+    boothGlassTex.colorSpace = THREE.SRGBColorSpace;
+  }
+  const boothWindowMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    map: boothGlassTex,
+    toneMapped: false,
+  });
+  const boothWindow = new THREE.Mesh(new THREE.PlaneGeometry(3.42, 0.8), boothWindowMat);
+  boothWindow.position.set(0, -0.02, 0.43);
+  boothWindow.rotation.x = 0.14;
+  const boothVuMat = new THREE.MeshStandardMaterial({
+    color: 0xffe29a,
+    emissive: 0xff9f2e,
+    emissiveIntensity: 1.65,
+    roughness: 0.2,
+  });
+  for (let v = 0; v < 5; v++) {
+    const vuStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.14), boothVuMat);
+    vuStrip.position.set(-1.12 + v * 0.56, -0.22, 0.45);
+    controlBoothGroup.add(vuStrip);
+  }
+  if (typeof document !== 'undefined') {
+    const cbc = document.createElement('canvas');
+    cbc.width = 645; // Exact 6.719:1 match to PlaneGeometry(2.15, 0.32)
+    cbc.height = 96;
+    const cbctx = cbc.getContext('2d');
+    if (cbctx) {
+      cbctx.fillStyle = '#8F1424';
+      cbctx.fillRect(0, 0, 645, 96);
+      cbctx.strokeStyle = '#FFD166';
+      cbctx.lineWidth = 6;
+      cbctx.strokeRect(6, 6, 633, 84);
+      cbctx.fillStyle = '#FFF7E6';
+      cbctx.font = '900 38px "Jost", Arial, sans-serif';
+      cbctx.textAlign = 'center';
+      cbctx.textBaseline = 'middle';
+      cbctx.fillText('● CONTROL BOOTH A', 322, 50);
+    }
+    const cbSignTex = new THREE.CanvasTexture(cbc);
+    cbSignTex.colorSpace = THREE.SRGBColorSpace;
+    const cbSignMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.15, 0.32),
+      new THREE.MeshBasicMaterial({ map: cbSignTex, toneMapped: false }),
+    );
+    cbSignMesh.position.set(0, 0.58, 0.44);
+    controlBoothGroup.add(cbSignMesh);
+  }
+  controlBoothGroup.add(boothShell, boothTrim, boothWindow);
+  unifiedStudioGroup.add(controlBoothGroup);
+
+  // --------------------------------------------------------------------------
+  // 2C) Strictly TWO (2) 1966 Contestant Podiums (`YOU` vs `CHAMPION`) + Grant Bellamy's Host Lectern
+  // --------------------------------------------------------------------------
+  const duelPodiumsGroup = new THREE.Group();
+  duelPodiumsGroup.name = 'HeadToHeadContestantPodiums1966';
+
+  const buildContestantPodium1966 = (
+    initialHeader: string,
+    initialReadout: string,
+    accentHex: number,
+    accentCss: string,
+  ): {
+    group: THREE.Group;
+    repaint: (headerText: string, readoutText: string) => void;
+    tex: THREE.CanvasTexture | null;
+  } => {
+    const pg = new THREE.Group();
+    pg.add(createContactShadowDisc({ radiusX: 0.68, radiusZ: 0.52, opacity: 0.68, yOffset: 0.004 }));
+    const plinth = createChamferedBox({
+      width: 1.06,
+      height: 0.1,
+      depth: 0.72,
+      cornerRadius: 0.06,
+      material: goldMat,
+    });
+    plinth.position.y = 0.05;
+    const body = createChamferedBox({
+      width: 0.96,
+      height: 0.98,
+      depth: 0.62,
+      cornerRadius: 0.07,
+      material: walnutMat,
+    });
+    body.position.y = 0.58;
+    const deskTop = createChamferedBox({
+      width: 1.08,
+      height: 0.09,
+      depth: 0.74,
+      cornerRadius: 0.05,
+      material: walnutMat,
+    });
+    deskTop.position.y = 1.1;
+    deskTop.rotation.x = 0.1;
+
+    const frontGlowMat = new THREE.MeshPhysicalMaterial({
+      color: accentHex,
+      emissive: accentHex,
+      emissiveIntensity: 0.55,
+      roughness: 0.2,
+      clearcoat: 0.85,
+    });
+    const frontInsert = createChamferedBox({
+      width: 0.78,
+      height: 0.74,
+      depth: 0.06,
+      cornerRadius: 0.04,
+      material: frontGlowMat,
+    });
+    frontInsert.position.set(0, 0.56, 0.3);
+
+    let pTex: THREE.CanvasTexture | null = null;
+    let pc: HTMLCanvasElement | null = null;
+    const paintFace = (headerText: string, readoutText: string) => {
+      if (!pc) return;
+      const pctx = pc.getContext('2d');
+      if (!pctx) return;
+      const cw = pc.width;
+      const ch = pc.height;
+      pctx.fillStyle = '#F6EDDA';
+      pctx.fillRect(0, 0, cw, ch);
+      pctx.fillStyle = accentCss;
+      pctx.fillRect(14, 14, cw - 28, 80);
+      pctx.strokeStyle = '#D9A441';
+      pctx.lineWidth = 10;
+      pctx.strokeRect(8, 8, cw - 16, ch - 16);
+      pctx.fillStyle = '#FFFDF7';
+      pctx.font = '900 36px "Jost", Arial, sans-serif';
+      pctx.textAlign = 'center';
+      pctx.textBaseline = 'middle';
+      pctx.fillText(headerText, cw * 0.5, 55, cw - 52);
+      // Split-flap horizontal divider seam across cash readout
+      pctx.fillStyle = 'rgba(20, 27, 41, 0.09)';
+      pctx.fillRect(22, 174, cw - 44, 3);
+      pctx.fillStyle = '#141B29';
+      const isCash = readoutText.startsWith('$');
+      pctx.font = isCash
+        ? '900 92px "Jost", Arial, sans-serif'
+        : '900 66px "Jost", Arial, sans-serif';
+      pctx.fillText(readoutText, cw * 0.5, 178, cw - 52);
+      if (pTex) pTex.needsUpdate = true;
+    };
+
+    if (typeof document !== 'undefined') {
+      pc = document.createElement('canvas');
+      pc.width = 512;
+      pc.height = 264; // Exact 1.939:1 match to PlaneGeometry(0.7, 0.36) = 1.944:1
+      pTex = new THREE.CanvasTexture(pc);
+      pTex.colorSpace = THREE.SRGBColorSpace;
+      paintFace(initialHeader, initialReadout);
+      const pFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.7, 0.36),
+        new THREE.MeshBasicMaterial({ map: pTex, toneMapped: false }),
+      );
+      pFace.position.set(0, 0.68, 0.34);
+      pg.add(pFace);
+    }
+
+    // Brass gooseneck mic + buzzer dome on podium top
+    const buzzer = createTurnedOrb({
+      radius: 0.075,
+      heightScale: 0.55,
+      material: goldMat,
+      castShadow: false,
+    });
+    buzzer.position.set(0, 1.16, 0.06);
+    pg.add(plinth, body, deskTop, frontInsert, buzzer);
+    return { group: pg, repaint: paintFace, tex: pTex };
+  };
+
+  const challengerRig = buildContestantPodium1966('CHALLENGER', 'YOU', 0x0f8a96, '#0F8A96');
+  const challengerPodium = challengerRig.group;
+  challengerPodium.name = 'ChallengerPodium_1v1';
+  challengerPodium.position.set(-3.44, 0, -0.22);
+  challengerPodium.rotation.y = 0.34;
+  challengerPodium.scale.setScalar(0.86);
+
+  const championRig = buildContestantPodium1966('CHAMPION', 'DELGADO', 0xc8372d, '#C8372D');
+  const championPodium = championRig.group;
+  championPodium.name = 'ChampionPodium_1v1';
+  championPodium.position.set(3.14, 0, -0.18);
+  championPodium.rotation.y = -0.34;
+  championPodium.scale.setScalar(0.86);
+
+  // Grant Bellamy's Sleek Mid-Century Walnut & Brass Host Lectern + Stand Mic
+  const hostLectern = new THREE.Group();
+  hostLectern.name = 'GrantBellamyHostLectern';
+  hostLectern.position.set(-2.64, 0, -0.04);
+  hostLectern.rotation.y = 0.28;
+  hostLectern.scale.setScalar(0.8);
+  hostLectern.add(createContactShadowDisc({ radius: 0.42, opacity: 0.52, yOffset: 0.004 }));
+  const lecBase = createFilletedShaft({ radius: 0.24, topRadius: 0.08, height: 0.09, material: goldMat });
+  const lecStem = createFilletedShaft({ radius: 0.048, height: 0.98, material: aluminumMat });
+  lecStem.position.y = 0.09;
+  const lecDesk = createChamferedBox({
+    width: 0.58,
+    height: 0.08,
+    depth: 0.44,
+    cornerRadius: 0.04,
+    material: walnutMat,
+  });
+  lecDesk.position.y = 1.08;
+  lecDesk.rotation.x = 0.26;
+  const lecFrontPlaque = createChamferedBox({
+    width: 0.46,
+    height: 0.52,
+    depth: 0.05,
+    cornerRadius: 0.04,
+    material: peacockEnamelMat,
+  });
+  lecFrontPlaque.position.set(0, 0.74, 0.14);
+  const micHead = createTurnedOrb({ radius: 0.045, heightScale: 1.45, material: goldMat, castShadow: false });
+  micHead.position.set(0, 1.28, -0.04);
+  hostLectern.add(lecBase, lecStem, lecDesk, lecFrontPlaque, micHead);
+
+  // 2x2 UV-Sliced (`repeat(0.5, 0.5)`, `offset(0, 0.5)` POISED quadrant) 3D Cast Portrait Medallions
+  // Challenger (`YOU`), Grant Bellamy (`MC`), and Champion (`DELGADO`) all mount crisp brass-bezel circular cameos!
+  let challengerPortraitTex: THREE.Texture | null = null;
+  let hostPortraitTex: THREE.Texture | null = null;
+  let champPortraitTex: THREE.Texture | null = null;
+  let challengerStandinTex: THREE.CanvasTexture | null = null;
+  let hostStandinTex: THREE.CanvasTexture | null = null;
+  let champStandinTex: THREE.CanvasTexture | null = null;
+  let champFaceMatRef: THREE.MeshBasicMaterial | null = null;
+  let activeChampAssetFile = 'carmen_delgado.jpg';
+  const deferredPortraitLoaders: Array<() => void> = [];
+  if (typeof window !== 'undefined') {
+    const portraitBaseUrl = (
+      (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL || './'
+    ).replace(/\/?$/, '/');
+    const pLoader = new THREE.TextureLoader();
+
+    const buildCrestStandinTex = (bgHex: string, roleLabel: string): THREE.CanvasTexture => {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.strokeStyle = '#FFD166';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(64, 64, 56, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#FFD166';
+        ctx.font = '900 22px "Jost", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(roleLabel, 64, 66);
+      }
+      const stTex = new THREE.CanvasTexture(c);
+      stTex.colorSpace = THREE.SRGBColorSpace;
+      return stTex;
+    };
+
+    const mountSlicedPortraitMedallion = (
+      parent: THREE.Group,
+      assetFile: string,
+      standinTex: THREE.CanvasTexture,
+      radius: number,
+      pos: [number, number, number],
+      onTexLoaded: (t: THREE.Texture) => void,
+    ): THREE.MeshBasicMaterial => {
+      const backing = createFilletedShaft({
+        radius: radius + 0.018,
+        height: 0.024,
+        radialSegments: 28,
+        centered: true,
+        material: walnutMat,
+        castShadow: false,
+      });
+      backing.rotation.x = Math.PI * 0.5;
+      backing.position.set(pos[0], pos[1], pos[2] - 0.01);
+      const bezel = new THREE.Mesh(
+        new THREE.TorusGeometry(radius + 0.026, 0.024, 12, 32),
+        goldMat,
+      );
+      bezel.position.set(pos[0], pos[1], pos[2]);
+      const faceMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        map: standinTex,
+        toneMapped: false,
+      });
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(radius, 32), faceMat);
+      disc.position.set(pos[0], pos[1], pos[2] + 0.014);
+      parent.add(backing, bezel, disc);
+
+      deferredPortraitLoaders.push(() => {
+        pLoader.load(
+          `${portraitBaseUrl}assets/v7/portraits/${assetFile}`,
+          (tex) => {
+            if (isDisposed) {
+              tex.dispose();
+              return;
+            }
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.wrapS = THREE.ClampToEdgeWrapping;
+            tex.wrapT = THREE.ClampToEdgeWrapping;
+            tex.repeat.set(0.5, 0.5);
+            tex.offset.set(0, 0.5);
+            tex.needsUpdate = true;
+            onTexLoaded(tex);
+            faceMat.map = tex;
+            faceMat.needsUpdate = true;
+            onAsyncAssetLoaded?.();
+          },
+          undefined,
+          () => {},
+        );
+      });
+      return faceMat;
+    };
+
+    challengerStandinTex = buildCrestStandinTex('#0E6E78', 'YOU');
+    hostStandinTex = buildCrestStandinTex('#124A56', 'MC');
+    champStandinTex = buildCrestStandinTex('#7A1E24', 'VS');
+
+    mountSlicedPortraitMedallion(
+      challengerPodium,
+      'challenger_you.jpg',
+      challengerStandinTex,
+      0.195,
+      [0, 1.34, 0.18],
+      (t) => {
+        challengerPortraitTex = t;
+      },
+    );
+    mountSlicedPortraitMedallion(
+      hostLectern,
+      'grant_bellamy.jpg',
+      hostStandinTex,
+      0.165,
+      [0, 0.78, 0.175],
+      (t) => {
+        hostPortraitTex = t;
+      },
+    );
+    champFaceMatRef = mountSlicedPortraitMedallion(
+      championPodium,
+      'carmen_delgado.jpg',
+      champStandinTex,
+      0.195,
+      [0, 1.34, 0.18],
+      (t) => {
+        champPortraitTex = t;
+      },
+    );
+  }
+
+  const ensureStagePortraitsLoaded = (): void => {
+    if (portraitsFetchStarted || isDisposed || typeof window === 'undefined') return;
+    portraitsFetchStarted = true;
+    for (const fn of deferredPortraitLoaders) fn();
+  };
+
+  duelPodiumsGroup.add(challengerPodium, championPodium, hostLectern);
+  unifiedStudioGroup.add(duelPodiumsGroup);
+
+  // --------------------------------------------------------------------------
+  // 2D) STAGE-LEFT APPARATUS WING (`x = -5.55m, z = -1.75m`, yaw `+0.68 rad`)
+  //     Physical 3D Studio Big Wheel + Gremlin Chasing Light-Board + Starburst Plinko + Showband!
+  // --------------------------------------------------------------------------
+  const wingArchBulbCircuitMats: THREE.MeshStandardMaterial[] = [];
+  const wingBulbHaloTex = typeof document !== 'undefined' ? getTungstenBulbHaloTexture() : null;
+  for (let c = 0; c < 4; c++) {
+    const bm = new THREE.MeshStandardMaterial({
+      color: 0xf0c25e,
+      emissive: 0xffd166,
+      emissiveIntensity: 1.2,
+      roughness: 0.15,
+    });
+    if (wingBulbHaloTex) {
+      const hm = new THREE.MeshBasicMaterial({
+        map: wingBulbHaloTex,
+        color: 0xffd56b,
+        transparent: true,
+        opacity: 0.62,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      (bm.userData as Record<string, unknown>).haloMat = hm;
+    }
+    wingArchBulbCircuitMats.push(bm);
+  }
+
+  const addChasingBulbsAlongHeader = (
+    parent: THREE.Group,
+    spanW: number,
+    yCenter: number,
+    hSpan: number,
+    zPos: number,
+  ): void => {
+    const pts: Array<[number, number]> = [];
+    for (let i = 0; i < 10; i++) {
+      const bx = -spanW * 0.5 + (i / 9) * spanW;
+      pts.push([bx, yCenter + hSpan * 0.5], [bx, yCenter - hSpan * 0.5]);
+    }
+    const orbG = new THREE.SphereGeometry(0.032, 8, 8);
+    const haloG = new THREE.PlaneGeometry(0.18, 0.18);
+    const dummy = new THREE.Object3D();
+    for (let c = 0; c < 4; c++) {
+      const cPts = pts.filter((_, idx) => idx % 4 === c);
+      const bInst = new THREE.InstancedMesh(orbG, wingArchBulbCircuitMats[c], cPts.length);
+      const hm = (wingArchBulbCircuitMats[c].userData as { haloMat?: THREE.MeshBasicMaterial }).haloMat;
+      const hInst = hm ? new THREE.InstancedMesh(haloG, hm, cPts.length) : null;
+      if (hInst) hInst.renderOrder = 4;
+      for (let k = 0; k < cPts.length; k++) {
+        dummy.position.set(cPts[k][0], cPts[k][1], zPos);
+        dummy.updateMatrix();
+        bInst.setMatrixAt(k, dummy.matrix);
+        if (hInst) {
+          dummy.position.set(cPts[k][0], cPts[k][1], zPos + 0.02);
+          dummy.updateMatrix();
+          hInst.setMatrixAt(k, dummy.matrix);
+        }
+      }
+      bInst.instanceMatrix.needsUpdate = true;
+      parent.add(bInst);
+      if (hInst) {
+        hInst.instanceMatrix.needsUpdate = true;
+        parent.add(hInst);
+      }
+    }
+  };
+
+  const stageLeftWing = new THREE.Group();
+  stageLeftWing.name = 'StageLeftApparatusWing';
+  stageLeftWing.position.set(-5.55, 0, -1.75);
+  stageLeftWing.rotation.y = 0.68;
+
+  const riserFootlightMat = new THREE.MeshStandardMaterial({
+    color: 0xfff3d1,
+    emissive: 0xffc857,
+    emissiveIntensity: 1.85,
+    roughness: 0.16,
+  });
+
+  const leftDaisLower = createChamferedBox({
+    width: 4.74,
+    height: 0.08,
+    depth: 2.34,
+    cornerRadius: 0.14,
+    material: walnutMat,
+  });
+  leftDaisLower.position.y = 0.04;
+  const leftDais = createChamferedBox({
+    width: 4.46,
+    height: 0.13,
+    depth: 2.08,
+    cornerRadius: 0.12,
+    material: walnutMat,
+  });
+  leftDais.position.y = 0.125;
+  const leftDaisTrim = createChamferedBox({
+    width: 4.82,
+    height: 0.036,
+    depth: 2.42,
+    cornerRadius: 0.15,
+    material: goldMat,
+  });
+  leftDaisTrim.position.y = 0.02;
+  const leftDaisUpperTrim = createChamferedBox({
+    width: 4.52,
+    height: 0.03,
+    depth: 2.14,
+    cornerRadius: 0.13,
+    material: goldMat,
+  });
+  leftDaisUpperTrim.position.y = 0.095;
+  const leftFootlightBar = new THREE.Mesh(new THREE.BoxGeometry(3.86, 0.028, 0.04), riserFootlightMat);
+  leftFootlightBar.position.set(0, 0.098, 1.07);
+  stageLeftWing.add(leftDaisLower, leftDais, leftDaisTrim, leftDaisUpperTrim, leftFootlightBar);
+
+  // Matching Turquoise-Enamel & Brushed-Chrome Apparatus Proscenium Arch + Chasing #11 Bulbs
+  const leftArchHeader = createChamferedBox({
+    width: 4.2,
+    height: 0.52,
+    depth: 0.28,
+    cornerRadius: 0.12,
+    material: peacockEnamelMat,
+  });
+  leftArchHeader.position.set(0, 3.08, -0.45);
+  const leftArchChrome = createChamferedBox({
+    width: 4.32,
+    height: 0.58,
+    depth: 0.22,
+    cornerRadius: 0.14,
+    material: aluminumMat,
+  });
+  leftArchChrome.position.set(0, 3.08, -0.48);
+  for (const lx of [-2.02, 2.02] as const) {
+    const col = createChamferedBox({
+      width: 0.24,
+      height: 2.95,
+      depth: 0.26,
+      cornerRadius: 0.06,
+      material: peacockEnamelMat,
+    });
+    col.position.set(lx, 1.56, -0.45);
+    stageLeftWing.add(col);
+  }
+  if (typeof document !== 'undefined') {
+    const lac = document.createElement('canvas');
+    lac.width = 1508; // Exact 9.425:1 match to PlaneGeometry(3.96, 0.42) = 9.429:1!
+    lac.height = 160;
+    const lctx = lac.getContext('2d');
+    if (lctx) {
+      const lGrad = lctx.createLinearGradient(0, 0, 0, 160);
+      lGrad.addColorStop(0, '#1B7480');
+      lGrad.addColorStop(1, '#104952');
+      lctx.fillStyle = lGrad;
+      lctx.fillRect(0, 0, 1508, 160);
+      lctx.strokeStyle = '#FFD166';
+      lctx.lineWidth = 8;
+      lctx.strokeRect(10, 10, 1488, 140);
+      lctx.fillStyle = '#FFE494';
+      lctx.font = '900 58px "Jost", Arial, sans-serif';
+      lctx.textAlign = 'center';
+      lctx.textBaseline = 'middle';
+      lctx.fillText('★  BIG WHEEL  ·  GREMLIN  ·  PLINKO  ★', 754, 82, 1420);
+    }
+    const laTex = new THREE.CanvasTexture(lac);
+    laTex.colorSpace = THREE.SRGBColorSpace;
+    laTex.anisotropy = 8;
+    const laFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.96, 0.42),
+      new THREE.MeshBasicMaterial({ map: laTex, toneMapped: false }),
+    );
+    laFace.position.set(0, 3.08, -0.3);
+    stageLeftWing.add(laFace);
+  }
+  stageLeftWing.add(leftArchChrome, leftArchHeader);
+  addChasingBulbsAlongHeader(stageLeftWing, 3.92, 3.08, 0.46, -0.29);
+
+  // Physical 3D 20-Wedge Studio Big Wheel (`leftWingWheelRotor`) w/ Wedge Typography, Brass Pegs & Red Clapper!
+  const leftWheelStand = new THREE.Group();
+  leftWheelStand.name = 'LeftWing3DBigWheelGroup';
+  leftWheelStand.position.set(0.96, 1.44, -0.1);
+  const leftWingWheelRotor = new THREE.Group();
+  let leftWheelBoostVel = 0;
+  const wheelRimMesh = new THREE.Mesh(new THREE.TorusGeometry(0.96, 0.078, 16, 48), goldMat);
+  leftWingWheelRotor.add(wheelRimMesh);
+  // 20 Brass Flapper Pegs around the 3D Wheel Rim
+  const wheelPegGeom = new THREE.CylinderGeometry(0.016, 0.016, 0.09, 8);
+  wheelPegGeom.rotateX(Math.PI * 0.5);
+  const wheelPegInst = new THREE.InstancedMesh(wheelPegGeom, aluminumMat, 20);
+  const wpDummy = new THREE.Object3D();
+  for (let p = 0; p < 20; p++) {
+    const a = (p / 20) * Math.PI * 2;
+    wpDummy.position.set(Math.cos(a) * 0.96, Math.sin(a) * 0.96, 0.06);
+    wpDummy.updateMatrix();
+    wheelPegInst.setMatrixAt(p, wpDummy.matrix);
+  }
+  wheelPegInst.instanceMatrix.needsUpdate = true;
+  leftWingWheelRotor.add(wheelPegInst);
+
+  if (typeof document !== 'undefined') {
+    const wc = document.createElement('canvas');
+    wc.width = 512;
+    wc.height = 512;
+    const wctx = wc.getContext('2d');
+    if (wctx) {
+      const cols = ['#0096A6', '#F4A91F', '#E63B7A', '#FF6738', '#1E56C5', '#16A34A', '#5C301B'];
+      const labels = [
+        '$1,000', '$350', '2×', '$500', 'SPIN',
+        '$750', 'STEAL', '$350', 'ZONK', '$500',
+        '$1,000', '$250', '2×', '$750', 'SPIN',
+        '$500', 'STEAL', '$350', 'ZONK', '$500',
+      ];
+      for (let w = 0; w < 20; w++) {
+        const a0 = (w / 20) * Math.PI * 2;
+        const a1 = ((w + 1) / 20) * Math.PI * 2;
+        const aMid = (a0 + a1) * 0.5;
+        wctx.beginPath();
+        wctx.moveTo(256, 256);
+        wctx.arc(256, 256, 248, a0, a1);
+        wctx.closePath();
+        wctx.fillStyle = labels[w] === '$1,000' ? '#F6C445' : cols[w % cols.length];
+        wctx.fill();
+        wctx.strokeStyle = '#FFF7E6';
+        wctx.lineWidth = 3.5;
+        wctx.stroke();
+
+        wctx.save();
+        wctx.translate(256, 256);
+        wctx.rotate(aMid);
+        wctx.fillStyle = labels[w] === '$1,000' ? '#241205' : '#FFFDF7';
+        wctx.font = '900 20px "Jost", Arial, sans-serif';
+        wctx.textAlign = 'right';
+        wctx.textBaseline = 'middle';
+        wctx.fillText(labels[w], 228, 0);
+        wctx.restore();
+      }
+      wctx.beginPath();
+      wctx.arc(256, 256, 58, 0, Math.PI * 2);
+      wctx.fillStyle = '#4A2512';
+      wctx.fill();
+      wctx.strokeStyle = '#FFD166';
+      wctx.lineWidth = 8;
+      wctx.stroke();
+      wctx.fillStyle = '#FFD166';
+      wctx.font = '900 28px "Jost", Arial, sans-serif';
+      wctx.textAlign = 'center';
+      wctx.textBaseline = 'middle';
+      wctx.fillText('★', 256, 258);
+    }
+    const wTex = new THREE.CanvasTexture(wc);
+    wTex.colorSpace = THREE.SRGBColorSpace;
+    const wDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(0.92, 48),
+      new THREE.MeshBasicMaterial({ map: wTex, side: THREE.DoubleSide, toneMapped: false }),
+    );
+    wDisc.position.z = 0.02;
+    leftWingWheelRotor.add(wDisc);
+  }
+  // Top crimson leather pointer clapper above the 3D wheel
+  const clapperHousing = createChamferedBox({
+    width: 0.16,
+    height: 0.22,
+    depth: 0.12,
+    cornerRadius: 0.04,
+    material: ceriseVelvetMat,
+  });
+  clapperHousing.position.set(0, 1.04, 0.06);
+  leftWheelStand.add(clapperHousing);
+
+  for (const sx of [-1.02, 1.02] as const) {
+    const stanchion = createChamferedBox({
+      width: 0.13,
+      height: 1.48,
+      depth: 0.26,
+      cornerRadius: 0.04,
+      material: aluminumMat,
+    });
+    stanchion.position.set(sx, -0.62, 0);
+    leftWheelStand.add(stanchion);
+  }
+  leftWheelStand.add(leftWingWheelRotor);
+  stageLeftWing.add(leftWheelStand);
+
+  // Physical 3D 12-Square `4x4` Perimeter Gremlin Light-Board around a `2x2` Curved Color CRT!
+  const leftGremlinRig = new THREE.Group();
+  leftGremlinRig.name = 'LeftWing3DGremlinGroup';
+  const gremlinBoard3D = createChamferedBox({
+    width: 1.42,
+    height: 1.48,
+    depth: 0.22,
+    cornerRadius: 0.08,
+    material: walnutMat,
+  });
+  gremlinBoard3D.position.set(-1.12, 1.72, -0.22);
+  const gremlinChromeBezel = createChamferedBox({
+    width: 1.48,
+    height: 1.54,
+    depth: 0.18,
+    cornerRadius: 0.09,
+    material: aluminumMat,
+  });
+  gremlinChromeBezel.position.set(-1.12, 1.72, -0.25);
+  const gremlinCenterCrt = createChamferedBox({
+    width: 0.56,
+    height: 0.56,
+    depth: 0.08,
+    cornerRadius: 0.06,
+    material: new THREE.MeshPhysicalMaterial({
+      color: 0x0e6b75,
+      emissive: 0x19bfd0,
+      emissiveIntensity: 0.65,
+      roughness: 0.12,
+      clearcoat: 1.0,
+    }),
+  });
+  gremlinCenterCrt.position.set(-1.12, 1.72, -0.1);
+  if (typeof document !== 'undefined') {
+    const gcrt = document.createElement('canvas');
+    gcrt.width = 256;
+    gcrt.height = 256;
+    const gctx = gcrt.getContext('2d');
+    if (gctx) {
+      gctx.fillStyle = '#114A54';
+      gctx.fillRect(0, 0, 256, 256);
+      gctx.strokeStyle = '#FFD166';
+      gctx.lineWidth = 8;
+      gctx.strokeRect(10, 10, 236, 236);
+      gctx.fillStyle = '#FFE48F';
+      gctx.font = '900 30px "Jost", Arial, sans-serif';
+      gctx.textAlign = 'center';
+      gctx.fillText('PRESS', 128, 92);
+      gctx.fillText('YOUR LUCK', 128, 134);
+      gctx.fillStyle = '#FF6738';
+      gctx.font = '900 34px "Jost", Arial, sans-serif';
+      gctx.fillText('★ LIVE ★', 128, 188);
+    }
+    const gcrtTex = new THREE.CanvasTexture(gcrt);
+    gcrtTex.colorSpace = THREE.SRGBColorSpace;
+    const gcrtFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.5, 0.5),
+      new THREE.MeshBasicMaterial({ map: gcrtTex, toneMapped: false }),
+    );
+    gcrtFace.position.set(-1.12, 1.72, -0.055);
+    leftGremlinRig.add(gcrtFace);
+  }
+  leftGremlinRig.add(gremlinChromeBezel, gremlinBoard3D, gremlinCenterCrt);
+
+  const gremlinSquareMats: THREE.MeshStandardMaterial[] = [];
+  const gColors = [0x00b4c8, 0xf4a91f, 0xe63b7a, 0xff6738];
+  const gLabels = ['+$250', '+1 SPIN', 'ZONK!', '+$500', '+$200', 'STEAL', 'ZONK!', '+$250', '+1 SPIN', '+$150', 'ZONK!', '+$300'];
+  const gSqGeom = new THREE.PlaneGeometry(0.27, 0.27);
+  const perimeterGrid: Array<[number, number]> = [
+    [0, 3], [1, 3], [2, 3], [3, 3],
+    [3, 2], [3, 1],
+    [3, 0], [2, 0], [1, 0], [0, 0],
+    [0, 1], [0, 2],
+  ];
+  for (let gi = 0; gi < perimeterGrid.length; gi++) {
+    const [col, row] = perimeterGrid[gi];
+    let sqTex: THREE.CanvasTexture | undefined;
+    if (typeof document !== 'undefined') {
+      const sc = document.createElement('canvas');
+      sc.width = 128;
+      sc.height = 128;
+      const sctx = sc.getContext('2d');
+      if (sctx) {
+        const isZonk = gLabels[gi] === 'ZONK!';
+        sctx.fillStyle = isZonk ? '#4A1832' : ['#008B94', '#D99218', '#C82B68', '#D95326'][gi % 4];
+        sctx.fillRect(0, 0, 128, 128);
+        sctx.strokeStyle = '#FFF7E6';
+        sctx.lineWidth = 6;
+        sctx.strokeRect(5, 5, 118, 118);
+        sctx.fillStyle = isZonk ? '#FFD166' : '#FFFDF7';
+        sctx.font = '900 28px "Jost", Arial, sans-serif';
+        sctx.textAlign = 'center';
+        sctx.textBaseline = 'middle';
+        sctx.fillText(gLabels[gi], 64, 66, 108);
+      }
+      sqTex = new THREE.CanvasTexture(sc);
+      sqTex.colorSpace = THREE.SRGBColorSpace;
+    }
+    const gm = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: sqTex,
+      emissive: gColors[gi % 4],
+      emissiveIntensity: 0.55,
+      roughness: 0.2,
+    });
+    const gx = -1.12 + (col - 1.5) * 0.31;
+    const gy = 1.72 + (row - 1.5) * 0.31;
+    const sq = new THREE.Mesh(gSqGeom, gm);
+    sq.position.set(gx, gy, -0.095);
+    leftGremlinRig.add(sq);
+    gremlinSquareMats.push(gm);
+  }
+  stageLeftWing.add(leftGremlinRig);
+
+  // Physical 5-Lane Brass-Peg Starburst Plinko Drop Board below Gremlin w/ Colored Prize Buckets!
+  const leftPlinkoRig = new THREE.Group();
+  leftPlinkoRig.name = 'LeftWing3DPlinkoGroup';
+  const plinkoBoard3D = createChamferedBox({
+    width: 1.32,
+    height: 0.78,
+    depth: 0.16,
+    cornerRadius: 0.06,
+    material: peacockEnamelMat,
+  });
+  plinkoBoard3D.position.set(-1.12, 0.56, -0.1);
+  plinkoBoard3D.rotation.x = -0.16;
+  leftPlinkoRig.add(plinkoBoard3D);
+  if (typeof document !== 'undefined') {
+    const pbc = document.createElement('canvas');
+    pbc.width = 512;
+    pbc.height = 282; // Exact 1.816:1 match to PlaneGeometry(1.2, 0.66) = 1.818:1!
+    const pbctx = pbc.getContext('2d');
+    if (pbctx) {
+      pbctx.fillStyle = '#F7EEDB';
+      pbctx.fillRect(0, 0, 512, 282);
+      pbctx.strokeStyle = '#D9A441';
+      pbctx.lineWidth = 10;
+      pbctx.strokeRect(6, 6, 500, 270);
+      const bCols = ['#008B94', '#EDE0C4', '#E6397A', '#EDE0C4', '#008B94'];
+      const bTxt = ['$400', '$225', '$1K', '$225', '$400'];
+      for (let b = 0; b < 5; b++) {
+        const bx = 14 + b * 97;
+        pbctx.fillStyle = bCols[b];
+        pbctx.fillRect(bx, 208, 91, 58);
+        pbctx.fillStyle = b === 2 || b === 0 || b === 4 ? '#FFFDF7' : '#141B29';
+        pbctx.font = '900 24px "Jost", Arial, sans-serif';
+        pbctx.textAlign = 'center';
+        pbctx.fillText(bTxt[b], bx + 45, 245);
+      }
+    }
+    const pbTex = new THREE.CanvasTexture(pbc);
+    pbTex.colorSpace = THREE.SRGBColorSpace;
+    const pbFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.2, 0.66),
+      new THREE.MeshBasicMaterial({ map: pbTex, toneMapped: false }),
+    );
+    pbFace.position.set(-1.12, 0.57, -0.01);
+    pbFace.rotation.x = -0.16;
+    leftPlinkoRig.add(pbFace);
+  }
+  const pegGeom = new THREE.CylinderGeometry(0.016, 0.016, 0.06, 8);
+  pegGeom.rotateX(Math.PI * 0.5);
+  const pegInst = new THREE.InstancedMesh(pegGeom, goldMat, 15);
+  const pegDummy = new THREE.Object3D();
+  let pegIdx = 0;
+  for (let pr = 0; pr < 3; pr++) {
+    for (let pc = 0; pc < 5; pc++) {
+      pegDummy.position.set(-1.12 + (pc - 2) * 0.21 + (pr % 2) * 0.06, 0.46 + pr * 0.14, 0.02);
+      pegDummy.updateMatrix();
+      pegInst.setMatrixAt(pegIdx++, pegDummy.matrix);
+    }
+  }
+  pegInst.instanceMatrix.needsUpdate = true;
+  leftPlinkoRig.add(pegInst);
+  stageLeftWing.add(leftPlinkoRig);
+  unifiedStudioGroup.add(stageLeftWing);
+
+  // --------------------------------------------------------------------------
+  // 2E) STAGE-RIGHT SHOWCASE WING (`x = +5.55m, z = -1.75m`, yaw `-0.68 rad`)
+  //     3D Velvet Mystery Curtains `1 · 2 · 3` + Revolving Walnut/Brass Turntable + `SHOWROOM` Arch!
+  // --------------------------------------------------------------------------
+  const stageRightWing = new THREE.Group();
+  stageRightWing.name = 'StageRightShowcaseWing';
+  stageRightWing.position.set(5.55, 0, -1.75);
+  stageRightWing.rotation.y = -0.68;
+
+  const rightDaisLower = createChamferedBox({
+    width: 4.94,
+    height: 0.08,
+    depth: 2.44,
+    cornerRadius: 0.14,
+    material: walnutMat,
+  });
+  rightDaisLower.position.y = 0.04;
+  const rightDais = createChamferedBox({
+    width: 4.66,
+    height: 0.13,
+    depth: 2.16,
+    cornerRadius: 0.12,
+    material: walnutMat,
+  });
+  rightDais.position.y = 0.125;
+  const rightDaisTrim = createChamferedBox({
+    width: 5.02,
+    height: 0.036,
+    depth: 2.52,
+    cornerRadius: 0.15,
+    material: goldMat,
+  });
+  rightDaisTrim.position.y = 0.02;
+  const rightDaisUpperTrim = createChamferedBox({
+    width: 4.72,
+    height: 0.03,
+    depth: 2.22,
+    cornerRadius: 0.13,
+    material: goldMat,
+  });
+  rightDaisUpperTrim.position.y = 0.095;
+  const rightFootlightBar = new THREE.Mesh(
+    new THREE.BoxGeometry(4.06, 0.028, 0.04),
+    riserFootlightMat,
+  );
+  rightFootlightBar.position.set(0, 0.098, 1.11);
+  stageRightWing.add(rightDaisLower, rightDais, rightDaisTrim, rightDaisUpperTrim, rightFootlightBar);
+
+  const rightArchHeader = createChamferedBox({
+    width: 4.44,
+    height: 0.54,
+    depth: 0.28,
+    cornerRadius: 0.12,
+    material: peacockEnamelMat,
+  });
+  rightArchHeader.position.set(0, 3.12, -0.52);
+  const rightArchChrome = createChamferedBox({
+    width: 4.56,
+    height: 0.6,
+    depth: 0.22,
+    cornerRadius: 0.14,
+    material: aluminumMat,
+  });
+  rightArchChrome.position.set(0, 3.12, -0.55);
+  for (const rx of [-2.12, 2.12] as const) {
+    const col = createChamferedBox({
+      width: 0.24,
+      height: 2.98,
+      depth: 0.26,
+      cornerRadius: 0.06,
+      material: peacockEnamelMat,
+    });
+    col.position.set(rx, 1.58, -0.52);
+    stageRightWing.add(col);
+  }
+  if (typeof document !== 'undefined') {
+    const rac = document.createElement('canvas');
+    rac.width = 1592; // Exact 9.950:1 match to PlaneGeometry(4.18, 0.42) = 9.952:1!
+    rac.height = 160;
+    const rctx = rac.getContext('2d');
+    if (rctx) {
+      const rGrad = rctx.createLinearGradient(0, 0, 0, 160);
+      rGrad.addColorStop(0, '#1B7480');
+      rGrad.addColorStop(1, '#104952');
+      rctx.fillStyle = rGrad;
+      rctx.fillRect(0, 0, 1592, 160);
+      rctx.strokeStyle = '#FFD166';
+      rctx.lineWidth = 8;
+      rctx.strokeRect(10, 10, 1572, 140);
+      rctx.fillStyle = '#FFE494';
+      rctx.font = '900 58px "Jost", Arial, sans-serif';
+      rctx.textAlign = 'center';
+      rctx.textBaseline = 'middle';
+      rctx.fillText('★  SHOWROOM  ·  CURTAINS 1 · 2 · 3  ★', 796, 82, 1500);
+    }
+    const raTex = new THREE.CanvasTexture(rac);
+    raTex.colorSpace = THREE.SRGBColorSpace;
+    raTex.anisotropy = 8;
+    const raFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.18, 0.42),
+      new THREE.MeshBasicMaterial({ map: raTex, toneMapped: false }),
+    );
+    raFace.position.set(0, 3.12, -0.36);
+    stageRightWing.add(raFace);
+  }
+  stageRightWing.add(rightArchChrome, rightArchHeader);
+  addChasingBulbsAlongHeader(stageRightWing, 4.14, 3.12, 0.48, -0.35);
+
+  // Three Physical 3D Pleated Velvet Mystery Curtains (#1 Cerise, #2 Harvest Gold, #3 Peacock Teal) + Gold Bullion Valances & Number Medallions!
+  const rightCurtainsGroup = new THREE.Group();
+  rightCurtainsGroup.name = 'RightWing3DCurtainsGroup';
+  const curtainSpecs = [
+    { x: -1.38, mat: ceriseVelvetMat, num: '1', badgeHex: '#B81F48' },
+    { x: 0, mat: goldVelvetMat, num: '2', badgeHex: '#B8740A' },
+    { x: 1.38, mat: tealVelvetMat, num: '3', badgeHex: '#0F6C76' },
+  ] as const;
+  const foldGeom = new THREE.CylinderGeometry(0.074, 0.088, 2.68, 14);
+  const scallopGeom = new THREE.SphereGeometry(0.062, 10, 8);
+  for (const cs of curtainSpecs) {
+    const cBay = new THREE.Group();
+    cBay.position.set(cs.x, 0.16, -0.55);
+    for (let fold = -4; fold <= 4; fold++) {
+      const fMesh = new THREE.Mesh(foldGeom, cs.mat);
+      fMesh.position.set(fold * 0.125, 1.34, (Math.abs(fold) % 2) * 0.042);
+      fMesh.scale.set(1.0, 1.0, 0.84);
+      cBay.add(fMesh);
+    }
+    const valance = createChamferedBox({
+      width: 1.24,
+      height: 0.22,
+      depth: 0.28,
+      cornerRadius: 0.05,
+      material: walnutMat,
+    });
+    valance.position.set(0, 2.68, 0.03);
+    const valanceTrim = createChamferedBox({
+      width: 1.28,
+      height: 0.06,
+      depth: 0.3,
+      cornerRadius: 0.03,
+      material: goldMat,
+    });
+    valanceTrim.position.set(0, 2.55, 0.04);
+    for (let sc = -4; sc <= 4; sc++) {
+      const tassel = new THREE.Mesh(scallopGeom, goldMat);
+      tassel.position.set(sc * 0.135, 2.49, 0.14);
+      tassel.scale.set(1.0, 1.25, 0.55);
+      cBay.add(tassel);
+    }
+    cBay.add(valance, valanceTrim);
+    if (typeof document !== 'undefined') {
+      const nc = document.createElement('canvas');
+      nc.width = 128;
+      nc.height = 128;
+      const nctx = nc.getContext('2d');
+      if (nctx) {
+        nctx.fillStyle = '#FFF7E6';
+        nctx.beginPath();
+        nctx.arc(64, 64, 58, 0, Math.PI * 2);
+        nctx.fill();
+        nctx.strokeStyle = '#D9A441';
+        nctx.lineWidth = 10;
+        nctx.stroke();
+        nctx.fillStyle = cs.badgeHex;
+        nctx.font = '900 68px "Caprasimo", "Jost", Georgia, serif';
+        nctx.textAlign = 'center';
+        nctx.textBaseline = 'middle';
+        nctx.fillText(cs.num, 64, 68);
+      }
+      const nTex = new THREE.CanvasTexture(nc);
+      nTex.colorSpace = THREE.SRGBColorSpace;
+      const bezelRing = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.022, 10, 28), goldMat);
+      bezelRing.position.set(0, 1.56, 0.155);
+      const nDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(0.21, 28),
+        new THREE.MeshBasicMaterial({ map: nTex, toneMapped: false }),
+      );
+      nDisc.position.set(0, 1.56, 0.165);
+      cBay.add(bezelRing, nDisc);
+    }
+    rightCurtainsGroup.add(cBay);
+  }
+  stageRightWing.add(rightCurtainsGroup);
+
+  // Motorized Walnut & Brushed-Brass Revolving Prize Turntable (`rightWingTurntable`)
+  const rightWingTurntable = new THREE.Group();
+  rightWingTurntable.position.set(0, 0.22, 0.42);
+  const ttBrassRim = createFilletedShaft({ radius: 0.92, height: 0.11, material: goldMat });
+  const ttWalnutTop = createFilletedShaft({ radius: 0.84, height: 0.05, material: walnutMat });
+  ttWalnutTop.position.y = 0.09;
+  const ttCrownStar = createMidCenturyStarburst({
+    radius: 0.42,
+    rays: 12,
+    depth: 0.05,
+    primaryMat: goldMat,
+    accentMat: aluminumMat,
+    bulbMat: goldVelvetMat,
+  });
+  ttCrownStar.position.set(0, 0.56, 0);
+  rightWingTurntable.add(ttBrassRim, ttWalnutTop, ttCrownStar);
+  stageRightWing.add(rightWingTurntable);
+  unifiedStudioGroup.add(stageRightWing);
+
+  // --------------------------------------------------------------------------
+  // 2F) Continuous Coiled Black Broadcast Floor Cables Connecting Center Tote to Both Wings!
+  // --------------------------------------------------------------------------
+  for (const side of [-1, 1] as const) {
+    const floorCableCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 1.35, 0.032, 0.22),
+      new THREE.Vector3(side * 2.15, 0.026, 0.68),
+      new THREE.Vector3(side * 2.95, 0.026, 0.42),
+      new THREE.Vector3(side * 3.85, 0.026, -0.28),
+      new THREE.Vector3(side * 4.95, 0.028, -1.15),
+    ]);
+    const cableMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(floorCableCurve, 36, 0.028, 10, false),
+      studioCableMat,
+    );
+    cableMesh.castShadow = true;
+    cableMesh.receiveShadow = true;
+    unifiedStudioGroup.add(cableMesh);
+
+    // Extra coiled cable loop right beside the Upright Tote Cabinet plinth (matching studio floor detail!)
+    const coilLoop = new THREE.Mesh(
+      new THREE.TorusGeometry(0.32, 0.022, 8, 28),
+      studioCableMat,
+    );
+    coilLoop.rotation.x = Math.PI * 0.5;
+    coilLoop.scale.set(1.35, 0.78, 1.0);
+    coilLoop.position.set(side * 2.18, 0.024, 0.54);
+    unifiedStudioGroup.add(coilLoop);
+  }
+
+  // --------------------------------------------------------------------------
+  // 2G) Colossal 3D Sculpted `WORLD'S SMARTEST` Hero Marquee (`WorldSmartest3DHeroMarquee`)
+  //     Suspended over Center Stage during Start Screen `HUB` Establishing Shot;
+  //     hoists cleanly into the studio fly-loft when camera cranes in to `BOARD_SELECT`!
+  // --------------------------------------------------------------------------
+  const hero3DMarqueeGroup = new THREE.Group();
+  hero3DMarqueeGroup.name = 'WorldSmartest3DHeroMarquee';
+  hero3DMarqueeGroup.position.set(0, 3.55, -0.55);
+  hero3DMarqueeGroup.visible = false;
+
+  // Twin subtle dark gunmetal fly-loft rigging cables (zero bright white stripes!)
+  const riggingWireMat = new THREE.MeshStandardMaterial({
+    color: 0x252c35,
+    emissive: 0x000000,
+    emissiveIntensity: 0,
+    roughness: 0.78,
+    metalness: 0.22,
+  });
+  for (const fx of [-1.75, 1.75] as const) {
+    const flyCable = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.015, 0.015, 4.2, 10),
+      riggingWireMat,
+    );
+    flyCable.position.set(fx, 2.4, -0.08);
+    hero3DMarqueeGroup.add(flyCable);
+  }
+
+  // Sculpted 3D Multi-Ring Polychrome Sunburst Crown + Gold 5-Point Stars behind the 3D Marquee
+  const sunburstCrownRim = new THREE.Mesh(
+    new THREE.TorusGeometry(1.62, 0.055, 14, 48, Math.PI),
+    goldMat,
+  );
+  sunburstCrownRim.position.set(0, 0.42, -0.15);
+  hero3DMarqueeGroup.add(sunburstCrownRim);
+
+  const fanCrestColors = [0x00a5b5, 0xf4a91f, 0xff6738, 0xe63b7a, 0x1e56c5];
+  const rayBladeGeom = createChamferedBox({
+    width: 0.22,
+    height: 1.48,
+    depth: 0.075,
+    cornerRadius: 0.04,
+    material: goldMat,
+    castShadow: false,
+  });
+  for (let r = -7; r <= 7; r++) {
+    const ang = r * 0.175;
+    const rMat = new THREE.MeshStandardMaterial({
+      color: fanCrestColors[Math.abs(r) % fanCrestColors.length],
+      emissive: fanCrestColors[Math.abs(r) % fanCrestColors.length],
+      emissiveIntensity: 0.72,
+      roughness: 0.22,
+      metalness: 0.35,
+    });
+    const ray = new THREE.Mesh(rayBladeGeom.geometry, rMat);
+    ray.position.set(Math.sin(ang) * 1.48, Math.cos(ang) * 0.68 + 0.2, -0.18);
+    ray.rotation.z = -ang;
+    hero3DMarqueeGroup.add(ray);
+  }
+  for (const [sx, sy, sr] of [
+    [-2.05, 0.96, 0.22],
+    [-1.42, 1.18, 0.18],
+    [0, 1.32, 0.24],
+    [1.42, 1.18, 0.18],
+    [2.05, 0.96, 0.22],
+  ] as const) {
+    const star = createMidCenturyStarburst({
+      radius: sr,
+      rays: 5,
+      depth: 0.05,
+      primaryMat: goldMat,
+      accentMat: aluminumMat,
+      bulbMat: goldVelvetMat,
+    });
+    star.position.set(sx, sy, -0.09);
+    hero3DMarqueeGroup.add(star);
+  }
+
+  const heroMarqueeOuter = createChamferedBox({
+    width: 4.96,
+    height: 1.78,
+    depth: 0.26,
+    cornerRadius: 0.22,
+    material: goldMat,
+  });
+  const heroMarqueeEnamel = createChamferedBox({
+    width: 4.72,
+    height: 1.56,
+    depth: 0.29,
+    cornerRadius: 0.18,
+    material: peacockEnamelMat,
+  });
+  hero3DMarqueeGroup.add(heroMarqueeOuter, heroMarqueeEnamel);
+
+  let heroMarqueeTex: THREE.CanvasTexture | null = null;
+  if (typeof document !== 'undefined') {
+    const hmc = document.createElement('canvas');
+    hmc.width = 2048;
+    hmc.height = 668; // Exact 3.066:1 match to PlaneGeometry(4.54, 1.48) = 3.068:1!
+    heroMarqueeTex = new THREE.CanvasTexture(hmc);
+    heroMarqueeTex.colorSpace = THREE.SRGBColorSpace;
+    heroMarqueeTex.anisotropy = 16;
+
+    const paintHeroMarqueeFace = (): void => {
+      const hctx = hmc.getContext('2d');
+      if (!hctx) return;
+      const bg = hctx.createRadialGradient(1024, 334, 70, 1024, 334, 1060);
+      bg.addColorStop(0, '#FFF9E6');
+      bg.addColorStop(0.55, '#F6E6BD');
+      bg.addColorStop(1, '#DFBE7E');
+      hctx.fillStyle = bg;
+      hctx.fillRect(0, 0, 2048, 668);
+
+      // Polychrome carnival-broadcast sunburst rays inside cream marquee face
+      const rayPalette = [
+        'rgba(244, 169, 31, 0.22)',
+        'rgba(0, 150, 166, 0.14)',
+        'rgba(255, 107, 53, 0.14)',
+        'rgba(230, 57, 122, 0.11)',
+      ];
+      hctx.save();
+      hctx.translate(1024, 355);
+      for (let i = 0; i < 28; i++) {
+        hctx.rotate((Math.PI * 2) / 28);
+        hctx.fillStyle = rayPalette[i % rayPalette.length];
+        hctx.beginPath();
+        hctx.moveTo(0, 0);
+        hctx.lineTo(-68, -1200);
+        hctx.lineTo(68, -1200);
+        hctx.closePath();
+        hctx.fill();
+      }
+      hctx.restore();
+
+      // Outer brass & turquoise double border
+      hctx.strokeStyle = '#146874';
+      hctx.lineWidth = 24;
+      hctx.strokeRect(22, 22, 2004, 624);
+      hctx.strokeStyle = '#D99B26';
+      hctx.lineWidth = 10;
+      hctx.strokeRect(42, 42, 1964, 584);
+
+      // Top turquoise & gold pill: WORLD'S
+      hctx.fillStyle = '#135E6A';
+      hctx.beginPath();
+      hctx.roundRect(604, 54, 840, 112, 56);
+      hctx.fill();
+      hctx.strokeStyle = '#FFD166';
+      hctx.lineWidth = 8;
+      hctx.stroke();
+      hctx.fillStyle = '#FFE48F';
+      hctx.font = '900 76px "Jost", "Futura", Arial, sans-serif';
+      hctx.textAlign = 'center';
+      hctx.textBaseline = 'middle';
+      hctx.fillText('★  WORLD’S  ★', 1024, 112);
+
+      // Monumental 3D Extruded Bulb-Lit Hero Title: SMARTEST (true 1:1 unstretched proportions!)
+      hctx.font = '900 228px "Caprasimo", "Fraunces", Georgia, serif';
+      hctx.fillStyle = '#3B1D0E';
+      hctx.fillText('SMARTEST', 1036, 372, 1880);
+      hctx.fillStyle = '#B85A0E';
+      hctx.fillText('SMARTEST', 1030, 365, 1880);
+      const titleGrad = hctx.createLinearGradient(0, 220, 0, 480);
+      titleGrad.addColorStop(0, '#FFFDF2');
+      titleGrad.addColorStop(0.45, '#FFE07D');
+      titleGrad.addColorStop(1, '#F29F18');
+      hctx.fillStyle = titleGrad;
+      hctx.strokeStyle = '#4A2410';
+      hctx.lineWidth = 14;
+      hctx.strokeText('SMARTEST', 1024, 356, 1880);
+      hctx.fillText('SMARTEST', 1024, 356, 1880);
+
+      // Bottom broadcast ribbon: 100% contained inside wide walnut/gold cartouche
+      hctx.fillStyle = '#4A2410';
+      hctx.beginPath();
+      hctx.roundRect(128, 508, 1792, 88, 44);
+      hctx.fill();
+      hctx.strokeStyle = '#F4A91F';
+      hctx.lineWidth = 6;
+      hctx.stroke();
+      hctx.fillStyle = '#FFF7E6';
+      hctx.font = '900 39px "Jost", Arial, sans-serif';
+      hctx.fillText(
+        'LIVE FROM STUDIO 6A  ·  IN LIVING COLOR  ·  FIFTY MILLION WATCHING',
+        1024,
+        554,
+        1710,
+      );
+      if (heroMarqueeTex) heroMarqueeTex.needsUpdate = true;
+    };
+
+    paintHeroMarqueeFace();
+    if (document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (!isDisposed) paintHeroMarqueeFace();
+      });
+    }
+
+    const hmFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.54, 1.48),
+      new THREE.MeshBasicMaterial({ map: heroMarqueeTex, toneMapped: false }),
+    );
+    hmFace.position.set(0, 0, 0.16);
+    hero3DMarqueeGroup.add(hmFace);
+  }
+
+  // 36 Chasing #11 Tungsten Bulbs + Additive Bloom Halos around the 3D Hero Marquee perimeter
+  const heroBulbPts: Array<[number, number]> = [];
+  for (let i = 0; i < 12; i++) {
+    const bx = -2.24 + (i / 11) * 4.48;
+    heroBulbPts.push([bx, 0.76], [bx, -0.76]);
+  }
+  for (let j = 1; j <= 5; j++) {
+    const by = -0.76 + (j / 6) * 1.52;
+    heroBulbPts.push([-2.34, by], [2.34, by]);
+  }
+  const heroBulbOrbG = new THREE.SphereGeometry(0.044, 10, 8);
+  const heroBulbHaloG = new THREE.PlaneGeometry(0.24, 0.24);
+  const heroBulbCircuitMats: THREE.MeshStandardMaterial[] = [];
+  const hbDummy = new THREE.Object3D();
+  for (let c = 0; c < 4; c++) {
+    const cMat = new THREE.MeshStandardMaterial({
+      color: 0xf0c25e,
+      emissive: 0xffd166,
+      emissiveIntensity: 1.65,
+      roughness: 0.14,
+    });
+    if (wingBulbHaloTex) {
+      const hMat = new THREE.MeshBasicMaterial({
+        map: wingBulbHaloTex,
+        color: 0xffd56b,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      (cMat.userData as Record<string, unknown>).haloMat = hMat;
+    }
+    heroBulbCircuitMats.push(cMat);
+    const cPts = heroBulbPts.filter((_, idx) => idx % 4 === c);
+    const cInst = new THREE.InstancedMesh(heroBulbOrbG, cMat, cPts.length);
+    const hm = (cMat.userData as { haloMat?: THREE.MeshBasicMaterial }).haloMat;
+    const hInst = hm ? new THREE.InstancedMesh(heroBulbHaloG, hm, cPts.length) : null;
+    if (hInst) hInst.renderOrder = 4;
+    for (let k = 0; k < cPts.length; k++) {
+      hbDummy.position.set(cPts[k][0], cPts[k][1], 0.165);
+      hbDummy.updateMatrix();
+      cInst.setMatrixAt(k, hbDummy.matrix);
+      if (hInst) {
+        hbDummy.position.set(cPts[k][0], cPts[k][1], 0.19);
+        hbDummy.updateMatrix();
+        hInst.setMatrixAt(k, hbDummy.matrix);
+      }
+    }
+    cInst.instanceMatrix.needsUpdate = true;
+    hero3DMarqueeGroup.add(cInst);
+    if (hInst) {
+      hInst.instanceMatrix.needsUpdate = true;
+      hero3DMarqueeGroup.add(hInst);
+    }
+  }
+  unifiedStudioGroup.add(hero3DMarqueeGroup);
+
+  root.add(unifiedStudioGroup);
 
   const coveBarMat = new THREE.MeshStandardMaterial({
     color: spec.coveLightHex,
@@ -4067,106 +6015,175 @@ export function buildStageWorldV7(
   coveArcGeom.rotateY(Math.PI * 0.14 + Math.PI);
   const coveTrough = new THREE.Mesh(coveArcGeom, coveBarMat);
   coveTrough.position.set(0, 0.08, 1.5);
+  coveTrough.visible = !isStage1Painted;
   root.add(coveTrough);
 
   // --------------------------------------------------------------------------
-  // 3) Sleek Smooth-Ring Broadcast Stage Medallion (ZERO Floor Cog!) + Warm/Cool Light Pools
+  // 3) Sleek Smooth-Ring Studio Floor Accents (Concentric Brass + Neon Rings) + Light Pools
   // --------------------------------------------------------------------------
   const floorAccentGroup = new THREE.Group();
   floorAccentGroup.name = 'GlossyStageMedallionAndLightPools';
 
-  const stageMedallionMat = new THREE.MeshPhysicalMaterial({
-    color: spec.tableBedHex,
-    roughness: 0.16,
-    metalness: 0.16,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.07,
-    envMap,
-    envMapIntensity: 1.3,
-  });
-  const stageDisc = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.74, 2.78, 0.01, 64),
-    stageMedallionMat,
-  );
-  stageDisc.position.set(0, 0.005, -0.05);
-  stageDisc.receiveShadow = true;
+  const ringCenterZ = isStage1Painted ? -0.35 : -0.05;
 
-  // Sleek smooth beveled satin-brass outer bezel (NO cog notches!)
+  // Sleek smooth beveled satin-brass inner bezel
   const brassRingInner = createSmoothBeveledRing({
     innerRadius: 2.74,
     outerRadius: 2.86,
-    thickness: 0.014,
+    thickness: 0.016,
     material: goldMat,
     name: 'StudioFloorBrassRingOuter',
   });
-  brassRingInner.position.set(0, 0.008, -0.05);
+  brassRingInner.position.set(0, 0.009, ringCenterZ);
 
   const floorRingGlowMat = new THREE.MeshStandardMaterial({
-    color: palette.ringGlowHex,
-    emissive: palette.ringGlowHex,
-    emissiveIntensity: 1.05,
-    roughness: 0.16,
+    color: isStage1Painted ? 0x00e5ff : palette.ringGlowHex,
+    emissive: isStage1Painted ? 0x00d4eb : palette.ringGlowHex,
+    emissiveIntensity: isStage1Painted ? 1.65 : 1.05,
+    roughness: 0.12,
   });
-  const neonRingA = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.67, 72), floorRingGlowMat);
-  neonRingA.rotation.x = -Math.PI * 0.5;
-  neonRingA.position.set(0, 0.012, -0.05);
+  const floorAmberNeonMat = new THREE.MeshStandardMaterial({
+    color: 0xffd166,
+    emissive: 0xffb830,
+    emissiveIntensity: 1.48,
+    roughness: 0.12,
+  });
 
-  const neonRingB = new THREE.Mesh(new THREE.RingGeometry(3.64, 3.72, 72), floorRingGlowMat);
+  const neonRingA = new THREE.Mesh(new THREE.RingGeometry(2.58, 2.67, 72), floorRingGlowMat);
+  neonRingA.rotation.x = -Math.PI * 0.5;
+  neonRingA.position.set(0, 0.013, ringCenterZ);
+
+  const neonRingB = new THREE.Mesh(
+    new THREE.RingGeometry(3.52, 3.61, 72),
+    isStage1Painted ? floorAmberNeonMat : floorRingGlowMat,
+  );
   neonRingB.rotation.x = -Math.PI * 0.5;
-  neonRingB.position.set(0, 0.011, -0.05);
+  neonRingB.position.set(0, 0.012, ringCenterZ);
 
   const brassRingFar = createSmoothBeveledRing({
-    innerRadius: 3.74,
-    outerRadius: 3.84,
-    thickness: 0.01,
-    material: aluminumMat,
+    innerRadius: 3.66,
+    outerRadius: 3.8,
+    thickness: 0.014,
+    material: isStage1Painted ? goldMat : aluminumMat,
     name: 'StudioFloorAluminumRingOuter',
   });
-  brassRingFar.position.set(0, 0.007, -0.05);
+  brassRingFar.position.set(0, 0.008, ringCenterZ);
 
-  // Rich dual Warm (3200K key) + Cool (stage Living Color rim) floor specular light pools (calibrated for rich non-washed studio depth!)
+  if (isStage1Painted) {
+    // Innermost showcase ring visible curving across center floor in HUB + hugging dais perimeter
+    const innerShowcaseNeon = new THREE.Mesh(new THREE.RingGeometry(1.66, 1.73, 64), floorAmberNeonMat);
+    innerShowcaseNeon.rotation.x = -Math.PI * 0.5;
+    innerShowcaseNeon.position.set(0, 0.013, -1.65);
+
+    // Outer Peacock Turquoise neon + brass rim sweeping between podiums and proscenium arches
+    const neonRingC = new THREE.Mesh(new THREE.RingGeometry(4.44, 4.52, 80), floorRingGlowMat);
+    neonRingC.rotation.x = -Math.PI * 0.5;
+    neonRingC.position.set(0, 0.011, ringCenterZ);
+
+    const brassRingRim = createSmoothBeveledRing({
+      innerRadius: 4.55,
+      outerRadius: 4.68,
+      thickness: 0.012,
+      material: goldMat,
+      name: 'StudioFloorBrassRimFar',
+    });
+    brassRingRim.position.set(0, 0.007, ringCenterZ);
+
+    floorAccentGroup.add(innerShowcaseNeon, neonRingC, brassRingRim);
+
+    // 8 flush radial 24K brass sunburst floor inlay strips connecting inner & outer rings
+    const spokeStripTemplate = createChamferedBox({
+      width: 0.036,
+      height: 0.008,
+      depth: 1.68,
+      bevelThickness: 0.003,
+      bevelSize: 0.003,
+      bevelSegments: 2,
+      material: goldMat,
+      castShadow: false,
+      receiveShadow: true,
+    });
+    for (let s = 0; s < 8; s++) {
+      const ang = (s / 8) * Math.PI * 2 + Math.PI / 8;
+      const spoke = new THREE.Mesh(spokeStripTemplate.geometry.clone(), goldMat);
+      spoke.castShadow = false;
+      spoke.receiveShadow = true;
+      spoke.position.set(
+        Math.sin(ang) * 3.65,
+        0.006,
+        ringCenterZ + Math.cos(ang) * 3.65,
+      );
+      spoke.rotation.y = ang;
+      floorAccentGroup.add(spoke);
+    }
+    spokeStripTemplate.geometry.dispose();
+  }
+
+  // Rich dual Warm (3200K key) + Cool (stage Living Color rim) floor specular light pools
   const poolTexSoft = createFloorLightPoolTexture(
     'rgba(255, 255, 255, 0.28)',
     'rgba(255, 255, 255, 0.08)',
   );
+  const baseWarmPoolOpacity = isStage1Painted ? 0.14 : 0.36;
+  const baseCoolLPoolOpacity = isStage1Painted ? 0.22 : 0.32;
+  const baseWarmRPoolOpacity = isStage1Painted ? 0.22 : 0.28;
+
   const poolMatWarm = new THREE.MeshBasicMaterial({
     color: palette.warmPoolHex,
     map: poolTexSoft,
     transparent: true,
-    opacity: 0.36,
+    opacity: baseWarmPoolOpacity,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const centerPool = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7.6), poolMatWarm);
+  const centerPool = new THREE.Mesh(
+    new THREE.PlaneGeometry(isStage1Painted ? 4.8 : 7.6, isStage1Painted ? 3.8 : 7.6),
+    poolMatWarm,
+  );
   centerPool.rotation.x = -Math.PI * 0.5;
-  centerPool.position.set(0, 0.014, -0.35);
+  centerPool.position.set(0, 0.014, isStage1Painted ? -2.4 : -0.35);
 
   const poolMatCoolL = new THREE.MeshBasicMaterial({
     color: palette.coolPoolHex,
     map: poolTexSoft,
     transparent: true,
-    opacity: 0.32,
+    opacity: baseCoolLPoolOpacity,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const leftPool = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 5.8), poolMatCoolL);
+  const leftPool = new THREE.Mesh(
+    new THREE.PlaneGeometry(isStage1Painted ? 4.4 : 5.8, isStage1Painted ? 4.4 : 5.8),
+    poolMatCoolL,
+  );
   leftPool.rotation.x = -Math.PI * 0.5;
-  leftPool.position.set(-3.3, 0.013, -3.5);
+  leftPool.position.set(-3.2, 0.013, isStage1Painted ? -3.4 : -3.5);
 
   const poolMatWarmR = new THREE.MeshBasicMaterial({
     color: palette.warmPoolHex,
     map: poolTexSoft,
     transparent: true,
-    opacity: 0.28,
+    opacity: baseWarmRPoolOpacity,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const rightPool = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 5.8), poolMatWarmR);
+  const rightPool = new THREE.Mesh(
+    new THREE.PlaneGeometry(isStage1Painted ? 4.4 : 5.8, isStage1Painted ? 4.4 : 5.8),
+    poolMatWarmR,
+  );
   rightPool.rotation.x = -Math.PI * 0.5;
-  rightPool.position.set(3.3, 0.013, -3.5);
+  rightPool.position.set(3.2, 0.013, isStage1Painted ? -3.4 : -3.5);
+
+  if (isStage1Painted) {
+    // Twin warm amber stage-floor spotlight reflections matching stage01_studio6a_scenic.webp
+    for (const sx of [-2.15, 2.15] as const) {
+      const spotPool = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.4), poolMatWarmR);
+      spotPool.rotation.x = -Math.PI * 0.5;
+      spotPool.position.set(sx, 0.014, -5.6);
+      floorAccentGroup.add(spotPool);
+    }
+  }
 
   floorAccentGroup.add(
-    stageDisc,
     brassRingInner,
     neonRingA,
     neonRingB,
@@ -4375,217 +6392,48 @@ export function buildStageWorldV7(
   rightWingTruss.add(fresnel.group);
 
   // --------------------------------------------------------------------------
-  // 5) Layer 2 Upstage Props (`z <= -6.2m`): Row-C Risers, VIP Jury Loges &
-  //    Mobile Portrait Gouache Audience Apron (`atlas_crowd.webp`)
+  // 5) Layer 2 Upstage Props (`z <= -6.2m`): Row-C Booth-Tell Risers & VIP Jury Architecture
   // --------------------------------------------------------------------------
-  const crowdTiers: CrowdAnimatedTierV9[] = [];
-  const crowdFlashSprites: THREE.Sprite[] = [];
-  const crowdMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    emissive: 0xffffff,
-    emissiveIntensity: 0.46,
-    alphaTest: 0.35,
-    transparent: false,
-    side: THREE.DoubleSide,
-    roughness: 0.85,
-  });
-
-  const rowC = buildRowCAcousticRisers(
-    spec,
-    envMap,
-    crowdMat,
-    crowdTiers,
-    crowdFlashSprites,
-  );
-  rowC.group.position.set(-4.85, 0, 0.65);
+  const rowC = buildRowCAcousticRisers(spec, envMap, isStage1Painted);
+  rowC.group.position.set(isStage1Painted ? -4.55 : -4.85, 0, isStage1Painted ? 0.72 : 0.65);
   root.add(rowC.group);
 
-  const vipJury = buildVipJuryLoges(
-    envMap,
-    crowdMat,
-    crowdTiers,
-    crowdFlashSprites,
-  );
+  const vipJury = buildVipJuryLoges(envMap);
   vipJury.group.position.set(4.88, 0, 0.85);
+  if (isStage1Painted) {
+    vipJury.group.visible = false;
+  }
   root.add(vipJury.group);
 
-  const upperBalconyCrowd = buildUpperBackgroundBalconyCrowd(
-    envMap,
-    crowdMat,
-    crowdTiers,
-    crowdFlashSprites,
-  );
-  root.add(upperBalconyCrowd.group);
-
-  const allCrowdPlanes: THREE.Mesh[] = [
-    ...rowC.crowdPlanes,
-    ...vipJury.crowdPlanes,
-    ...upperBalconyCrowd.crowdPlanes,
-  ];
-  let crowdTextureReady = Boolean(cachedCrowdAtlasTextureV9?.image);
-  let isDisposed = false;
-
-  interface CrowdRowSpriteSpec {
-    readonly bounds: readonly [number, number, number, number];
-    readonly sprite?: NonNullable<ReturnType<typeof getAtlasSpriteEntryV9>>['sprite'];
+  // Smooth Full-Width Theatrical Dark Floor Vignette Gradient along the bottom edge (ZERO corner blob stickers!)
+  const vignetteCanvas = document.createElement('canvas');
+  vignetteCanvas.width = 64;
+  vignetteCanvas.height = 128;
+  const vCtx = vignetteCanvas.getContext('2d');
+  if (vCtx) {
+    const vGrad = vCtx.createLinearGradient(0, 0, 0, 128);
+    vGrad.addColorStop(0.0, 'rgba(6, 10, 18, 0.0)');
+    vGrad.addColorStop(0.32, 'rgba(6, 10, 18, 0.06)');
+    vGrad.addColorStop(0.66, 'rgba(6, 10, 18, 0.28)');
+    vGrad.addColorStop(1.0, 'rgba(6, 10, 18, 0.72)');
+    vCtx.fillStyle = vGrad;
+    vCtx.fillRect(0, 0, 64, 128);
   }
-
-  const crowdTierByObj = new Map<THREE.Object3D, CrowdAnimatedTierV9>();
-  for (let i = 0; i < crowdTiers.length; i++) {
-    crowdTierByObj.set(crowdTiers[i].obj, crowdTiers[i]);
-  }
-
-  const syncCrowdPlaneUvs = (spriteMap: Record<string, CrowdRowSpriteSpec>): void => {
-    for (let i = 0; i < allCrowdPlanes.length; i++) {
-      const m = allCrowdPlanes[i];
-      const key = (m.userData.crowdRowKey as string | undefined) ?? 'crowd_row_2';
-      const fallbackSpec =
-        key === 'crowd_row_1' || key === 'studio_crowd_front'
-          ? (spriteMap.studio_crowd_front ?? spriteMap.crowd_row_1)
-          : (spriteMap.studio_crowd_back ?? spriteMap.crowd_row_2);
-      const specEntry = spriteMap[key] ?? fallbackSpec;
-      const b = specEntry?.bounds ?? [0, 1, 0, 0.5];
-      const sprite = specEntry?.sprite;
-      const sub = m.userData.uSubRange as readonly [number, number] | undefined;
-      const uSpan = sub ? Math.max(0.01, sub[1] - sub[0]) : 1.0;
-      let u0 = b[0];
-      let u1 = b[1];
-      if (sub) {
-        const fullU = u1 - u0;
-        u0 = b[0] + sub[0] * fullU;
-        u1 = b[0] + sub[1] * fullU;
-      } else if (m.userData.mirrorU) {
-        const tmp = u0;
-        u0 = u1;
-        u1 = tmp;
-      }
-      const trueAspect = sprite
-        ? (sprite.w * uSpan) / Math.max(1, sprite.h)
-        : (1280 * uSpan) / 360;
-      const basePlaneH = (m.userData.planeHeight as number | undefined) ?? 0.72;
-      const maxW = m.userData.maxPlaneWidth as number | undefined;
-      const effectiveH =
-        maxW && maxW > 0
-          ? Math.min(basePlaneH, maxW / Math.max(0.05, trueAspect))
-          : basePlaneH;
-      const targetW = effectiveH * trueAspect;
-      const prevW = (m.userData.planeWidth as number | undefined) ?? targetW;
-      const prevH = (m.userData.planeHeight as number | undefined) ?? effectiveH;
-      if (Math.abs(prevW - targetW) > 1e-4 || Math.abs(prevH - effectiveH) > 1e-4) {
-        m.geometry.dispose();
-        m.geometry = new THREE.PlaneGeometry(targetW, effectiveH);
-        m.userData.planeWidth = targetW;
-        m.userData.planeHeight = effectiveH;
-      }
-      const bottomAnchorY = m.userData.bottomAnchorY as number | undefined;
-      if (bottomAnchorY !== undefined) {
-        const newBaseY = bottomAnchorY + effectiveH * 0.5;
-        m.position.y = newBaseY;
-        const tier = crowdTierByObj.get(m);
-        if (tier) {
-          tier.baseY = newBaseY;
-        }
-      }
-      setCrowdPlaneUvBounds(m, u0, u1, b[2], b[3]);
-      m.visible = crowdTextureReady;
-    }
-  };
-
-  if (typeof window !== 'undefined') {
-    void (async () => {
-      try {
-        const manifest = await loadAtlasManifestV9();
-        if (isDisposed) return;
-        const r1Entry = getAtlasSpriteEntryV9('crowd_row_1', manifest);
-        const r2Entry = getAtlasSpriteEntryV9('crowd_row_2', manifest);
-        const r3Entry = getAtlasSpriteEntryV9('crowd_row_3', manifest);
-        const vipEntry = getAtlasSpriteEntryV9('crowd_vip_pairs', manifest);
-        const frontEntry = getAtlasSpriteEntryV9('studio_crowd_front', manifest);
-        const backEntry = getAtlasSpriteEntryV9('studio_crowd_back', manifest);
-        const assetUrl =
-          r1Entry?.assetUrl ??
-          frontEntry?.assetUrl ??
-          backEntry?.assetUrl ??
-          `${((import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL || './').replace(/\/?$/, '/')}assets/v9/atlas_crowd.webp`;
-
-        const toUv = (
-          e: NonNullable<ReturnType<typeof getAtlasSpriteEntryV9>>['sprite'] | undefined,
-          fallback: readonly [number, number, number, number],
-        ): readonly [number, number, number, number] => {
-          if (!e) return fallback;
-          const u0 = e.x / e.sheetW;
-          const u1 = (e.x + e.w) / e.sheetW;
-          const v1 = 1 - e.y / e.sheetH;
-          const v0 = 1 - (e.y + e.h) / e.sheetH;
-          return [u0, u1, v0, v1];
-        };
-
-        const spriteMap: Record<string, CrowdRowSpriteSpec> = {
-          crowd_row_1: {
-            bounds: toUv(r1Entry?.sprite ?? frontEntry?.sprite, [0, 1, 0.7273, 1]),
-            sprite: r1Entry?.sprite ?? frontEntry?.sprite,
-          },
-          crowd_row_2: {
-            bounds: toUv(r2Entry?.sprite ?? backEntry?.sprite, [0, 1, 0.4545, 0.7273]),
-            sprite: r2Entry?.sprite ?? backEntry?.sprite,
-          },
-          crowd_row_3: {
-            bounds: toUv(r3Entry?.sprite ?? backEntry?.sprite, [0, 1, 0.1818, 0.4545]),
-            sprite: r3Entry?.sprite ?? backEntry?.sprite,
-          },
-          crowd_vip_pairs: {
-            bounds: toUv(vipEntry?.sprite ?? backEntry?.sprite, [0, 1278 / 1280, 0, 240 / 1320]),
-            sprite: vipEntry?.sprite ?? backEntry?.sprite,
-          },
-          studio_crowd_front: {
-            bounds: toUv(frontEntry?.sprite ?? r1Entry?.sprite, [0, 1, 0.7273, 1]),
-            sprite: frontEntry?.sprite ?? r1Entry?.sprite,
-          },
-          studio_crowd_back: {
-            bounds: toUv(backEntry?.sprite ?? r2Entry?.sprite, [0, 1, 0.4545, 0.7273]),
-            sprite: backEntry?.sprite ?? r2Entry?.sprite,
-          },
-        };
-
-        if (cachedCrowdAtlasTextureV9) {
-          crowdMat.map = cachedCrowdAtlasTextureV9;
-          crowdMat.emissiveMap = cachedCrowdAtlasTextureV9;
-          crowdMat.needsUpdate = true;
-          crowdTextureReady = Boolean(cachedCrowdAtlasTextureV9.image);
-          syncCrowdPlaneUvs(spriteMap);
-          return;
-        }
-
-        const loader = new THREE.TextureLoader();
-        loader.load(
-          assetUrl,
-          (tex) => {
-            if (isDisposed) {
-              tex.dispose();
-              return;
-            }
-            tex.colorSpace = THREE.SRGBColorSpace;
-            tex.anisotropy = 8;
-            tex.minFilter = THREE.LinearMipmapLinearFilter;
-            tex.magFilter = THREE.LinearFilter;
-            (tex.userData as Record<string, unknown>).__wsSharedAtlasTex = true;
-            cachedCrowdAtlasTextureV9 = tex;
-            crowdMat.map = tex;
-            crowdMat.emissiveMap = tex;
-            crowdMat.needsUpdate = true;
-            crowdTextureReady = true;
-            syncCrowdPlaneUvs(spriteMap);
-          },
-          undefined,
-          () => {
-            // Keep crowd planes hidden if offline/missing
-          },
-        );
-      } catch {
-        // Ignore headless loader errors
-      }
-    })();
-  }
+  const floorVignetteTex = new THREE.CanvasTexture(vignetteCanvas);
+  floorVignetteTex.colorSpace = THREE.SRGBColorSpace;
+  const floorVignetteMat = new THREE.MeshBasicMaterial({
+    map: floorVignetteTex,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    toneMapped: false,
+  });
+  const floorVignetteMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), floorVignetteMat);
+  floorVignetteMesh.name = 'ForegroundTheatricalFloorVignette';
+  floorVignetteMesh.renderOrder = 6;
+  floorVignetteMesh.castShadow = false;
+  floorVignetteMesh.receiveShadow = false;
+  root.add(floorVignetteMesh);
 
   // --------------------------------------------------------------------------
   // 6) Distinct Per-Season 1966 Architecture & Unobstructed Hero Setpiece!
@@ -4600,7 +6448,11 @@ export function buildStageWorldV7(
   const framingGroup = new THREE.Group();
   framingGroup.name = 'LivingColorMarqueeAndCameras';
 
-  const chasingBulbGroups: THREE.MeshStandardMaterial[][] = [...bespokeSet.chasingBulbGroups];
+  const chasingBulbGroups: THREE.MeshStandardMaterial[][] = [
+    ...bespokeSet.chasingBulbGroups,
+    heroBulbCircuitMats,
+    wingArchBulbCircuitMats,
+  ];
   const innerMarqueePillars: THREE.Group[] = [];
 
   // Instanced 4-circuit `#11` Marquee Pillars (`12` draw calls total instead of `54`!)
@@ -4735,104 +6587,129 @@ export function buildStageWorldV7(
     chasingBulbGroups.push(pCircuitMats);
   }
 
-  // Clean telescopic satin-brass floor-bolted support struts terminating FLUSH into the bottom
-  // of the marquee sign frame (NEVER poking out above the sign like antennas!)
-  const marqueeStrutShoes: THREE.Group[] = [];
-  for (const rx of [-0.84, 0.84]) {
-    const railShoe = createFloorShoe(0.22, 0.22, 0.06, goldMat, bluedMat);
-    railShoe.position.set(rx, 0, -4.52);
-    framingGroup.add(railShoe);
-    marqueeStrutShoes.push(railShoe);
-  }
-
+  // Roof-Mounted "ON THE AIR" Brushed-Chrome Backlit Sign + Twin Red Glass Rotary Studio Beacons (`OnTheAirLivingColorCrown`)
   const marqueeCrownGroup = new THREE.Group();
   marqueeCrownGroup.name = 'OnTheAirLivingColorCrown';
-  marqueeCrownGroup.position.set(0, 1.92, -4.46);
+  marqueeCrownGroup.position.set(0, 2.72, -0.14);
 
-  const signSupportLegs: THREE.Mesh[] = [];
-  for (const rx of [-0.84, 0.84]) {
-    const leg = createFilletedShaft({
-      radius: 0.022,
-      height: 1.0,
+  const ceilingDropStrutLen = 4.8;
+  const ceilingDropStruts: THREE.Mesh[] = [];
+  const ceilingDropCollars: THREE.Mesh[] = [];
+  for (const sx of [-0.48, 0.48] as const) {
+    const strut = createFilletedShaft({
+      radius: 0.018,
+      height: ceilingDropStrutLen,
       anglageBevel: 0.004,
-      radialSegments: 20,
-      material: goldMat,
+      radialSegments: 16,
+      centered: true,
+      material: aluminumMat,
+      castShadow: false,
+      name: sx < 0 ? 'ProsceniumCeilingDropStrutL' : 'ProsceniumCeilingDropStrutR',
     });
-    leg.scale.y = 1.66;
-    leg.position.set(rx, -0.2 - 1.66, -0.06);
-    marqueeCrownGroup.add(leg);
-    signSupportLegs.push(leg);
+    strut.position.set(sx, 0.22 + ceilingDropStrutLen * 0.5, -0.04);
+    const collar = createFilletedShaft({
+      radius: 0.036,
+      height: 0.042,
+      anglageBevel: 0.006,
+      radialSegments: 16,
+      centered: true,
+      material: goldMat,
+      castShadow: false,
+      name: sx < 0 ? 'ProsceniumCeilingCollarL' : 'ProsceniumCeilingCollarR',
+    });
+    collar.position.set(sx, 0.18, -0.04);
+    strut.visible = false;
+    collar.visible = false;
+    marqueeCrownGroup.add(strut, collar);
+    ceilingDropStruts.push(strut);
+    ceilingDropCollars.push(collar);
   }
 
   const crownStarburstBulbMat = new THREE.MeshStandardMaterial({
     color: 0xfff8df,
-    emissive: 0xffd56b,
-    emissiveIntensity: 1.25,
+    emissive: 0xff3b30,
+    emissiveIntensity: 1.65,
     roughness: 0.12,
   });
-  const crownStarburst = createMidCenturyStarburst({
-    radius: 0.84,
-    rays: 16,
-    depth: 0.05,
-    primaryMat: goldMat,
-    accentMat: aluminumMat,
-    bulbMat: crownStarburstBulbMat,
-    name: 'CenterLivingColorStarburst',
-  });
-  crownStarburst.scale.setScalar(0.44);
-  crownStarburst.position.set(0, 0.28, -0.14);
-  compactStaticMeshesInGroup(crownStarburst);
-  marqueeCrownGroup.add(crownStarburst);
 
-  // Ultra-HD 1024x256 Milk-Glass Illuminated Marquee Sign (Deep Velvety NBC Crimson — ZERO pink washout!)
-  const signCanvas = document.createElement('canvas');
-  signCanvas.width = 1024;
-  signCanvas.height = 256;
-  const sctx = signCanvas.getContext('2d');
-  if (sctx) {
-    sctx.fillStyle = '#F7EEDB';
-    sctx.fillRect(0, 0, 1024, 256);
+  const buildCrownMarqueeTex = (
+    mode: 'RESTING' | 'APPLAUSE' | 'LAUGH' | 'JACKPOT',
+  ): THREE.CanvasTexture => {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 212; // Exact 4.830:1 match to PlaneGeometry(1.16, 0.24) = 4.833:1!
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      const chromeGrad = ctx.createLinearGradient(0, 0, 0, 212);
+      chromeGrad.addColorStop(0, '#F1F5F9');
+      chromeGrad.addColorStop(0.5, '#94A3B8');
+      chromeGrad.addColorStop(1, '#CBD5E1');
+      ctx.fillStyle = chromeGrad;
+      ctx.fillRect(0, 0, 1024, 212);
 
-    const bandGrad = sctx.createLinearGradient(0, 18, 0, 238);
-    bandGrad.addColorStop(0.0, '#B81428');
-    bandGrad.addColorStop(0.55, '#8F0C1E');
-    bandGrad.addColorStop(1.0, '#640715');
-    sctx.fillStyle = bandGrad;
-    sctx.fillRect(18, 18, 988, 220);
+      ctx.fillStyle = '#1E1A18';
+      ctx.fillRect(16, 14, 992, 184);
 
-    const stripeColors = ['#0096A6', '#22C55E', '#F4A91F', '#FF6738', '#E63B7A', '#1E56C5'];
-    const segW = 948 / stripeColors.length;
-    for (let i = 0; i < stripeColors.length; i++) {
-      sctx.fillStyle = stripeColors[i];
-      sctx.fillRect(38 + i * segW, 206, segW + 1, 14);
-    }
-
-    sctx.strokeStyle = '#F4A91F';
-    sctx.lineWidth = 6;
-    sctx.strokeRect(30, 30, 964, 196);
-
-    const maxWidth = signCanvas.width - 96;
-    let fontSize = 50;
-    while (fontSize > 22) {
-      sctx.font = `900 ${fontSize}px "Jost", "Futura", "Century Gothic", "Trebuchet MS", Arial, sans-serif`;
-      if (sctx.measureText(palette.signText).width <= maxWidth) {
-        break;
+      const bg = ctx.createLinearGradient(0, 22, 0, 190);
+      if (mode === 'JACKPOT') {
+        bg.addColorStop(0, '#F59E0B');
+        bg.addColorStop(0.5, '#D97706');
+        bg.addColorStop(1, '#92400E');
+      } else if (mode === 'APPLAUSE') {
+        bg.addColorStop(0, '#1496A4');
+        bg.addColorStop(0.55, '#0D7480');
+        bg.addColorStop(1, '#084C54');
+      } else if (mode === 'LAUGH') {
+        bg.addColorStop(0, '#E6397A');
+        bg.addColorStop(0.55, '#BE185D');
+        bg.addColorStop(1, '#831843');
+      } else {
+        bg.addColorStop(0, '#EF233C');
+        bg.addColorStop(0.5, '#C81428');
+        bg.addColorStop(1, '#7F0916');
       }
-      fontSize -= 2;
-    }
-    sctx.fillStyle = '#FFF8E7';
-    sctx.textAlign = 'center';
-    sctx.textBaseline = 'middle';
-    sctx.shadowColor = 'rgba(30, 20, 14, 0.72)';
-    sctx.shadowBlur = 10;
-    sctx.shadowOffsetY = 4;
-    sctx.fillText(palette.signText, signCanvas.width * 0.5, 118, maxWidth);
-  }
-  const signTex = new THREE.CanvasTexture(signCanvas);
-  signTex.colorSpace = THREE.SRGBColorSpace;
-  signTex.anisotropy = 16;
+      ctx.fillStyle = bg;
+      ctx.fillRect(24, 22, 976, 168);
 
-  // `toneMapped: false` keeps the central milk-glass stage showcase marquee rich & un-crushed by AgX!
+      const glow = ctx.createRadialGradient(512, 106, 26, 512, 106, 460);
+      glow.addColorStop(0, 'rgba(255, 240, 200, 0.34)');
+      glow.addColorStop(1, 'rgba(255, 240, 200, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(24, 22, 976, 168);
+
+      ctx.strokeStyle = '#FFD166';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(32, 30, 960, 152);
+
+      const heroText =
+        mode === 'JACKPOT'
+          ? '★ JACKPOT! ★'
+          : mode === 'APPLAUSE'
+            ? '★ APPLAUSE ★'
+            : mode === 'LAUGH'
+              ? '★ STUDIO LAUGH ★'
+              : 'ON THE AIR';
+      ctx.font = '900 100px "Jost", "Futura", "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(24, 8, 8, 0.65)';
+      ctx.fillText(heroText, 516, 114, 910);
+      ctx.fillStyle = '#FFFDF5';
+      ctx.shadowColor = 'rgba(255, 236, 179, 0.75)';
+      ctx.shadowBlur = 14;
+      ctx.fillText(heroText, 512, 109, 910);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 16;
+    return tex;
+  };
+
+  const signTex = buildCrownMarqueeTex('RESTING');
+  const signApplauseTex = buildCrownMarqueeTex('APPLAUSE');
+  const signLaughTex = buildCrownMarqueeTex('LAUGH');
+  const signJackpotTex = buildCrownMarqueeTex('JACKPOT');
+
   const signFaceMat = new THREE.MeshBasicMaterial({
     map: signTex,
     color: 0xffffff,
@@ -4843,436 +6720,77 @@ export function buildStageWorldV7(
   });
 
   const signFrame = createChamferedBox({
-    width: 1.96,
-    height: 0.44,
-    depth: 0.12,
-    cornerRadius: 0.08,
-    material: goldMat,
+    width: 1.26,
+    height: 0.31,
+    depth: 0.14,
+    cornerRadius: 0.055,
+    material: aluminumMat,
   });
-  signFrame.position.set(0, 0.28, 0);
-  signFrame.scale.set(0.9, 0.78, 1.0);
-  const signFace = new THREE.Mesh(new THREE.PlaneGeometry(1.84, 0.34), signFaceMat);
-  signFace.position.set(0, 0, 0.068);
+  signFrame.position.set(0, 0.16, 0);
+  const signFace = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.24), signFaceMat);
+  signFace.position.set(0, 0, 0.074);
   signFrame.add(signFace);
 
-  const signBulbMats: THREE.MeshStandardMaterial[] = [];
-  for (let c = 0; c < 4; c++) {
-    const bm = new THREE.MeshStandardMaterial({
-      color: 0xfff8e2,
-      emissive: 0xffd56b,
-      emissiveIntensity: 1.1,
-      roughness: 0.12,
-    });
-    const hm = new THREE.MeshBasicMaterial({
-      map: typeof document !== 'undefined' ? getTungstenBulbHaloTexture() : null,
-      color: 0xffd56b,
-      transparent: true,
-      opacity: 0.65,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      toneMapped: false,
-    });
-    (bm.userData as Record<string, unknown>).haloMat = hm;
-    signBulbMats.push(bm);
-  }
-  const signBulbCoords: Array<[number, number]> = [];
-  for (let b = 0; b < 7; b++) {
-    const bx = -0.78 + b * 0.26;
-    signBulbCoords.push([bx, 0.215], [bx, -0.215]);
-  }
-  const signOrbGeom = new THREE.SphereGeometry(0.025, 10, 8);
-  const signHaloGeom = new THREE.PlaneGeometry(0.15, 0.15);
-  const signDummy = new THREE.Object3D();
-  for (let c = 0; c < 4; c++) {
-    const pts = signBulbCoords.filter((_, idx) => idx % 4 === c);
-    if (pts.length === 0) continue;
-    const hm = (signBulbMats[c].userData as { haloMat: THREE.MeshBasicMaterial }).haloMat;
-    const bInst = new THREE.InstancedMesh(signOrbGeom, signBulbMats[c], pts.length);
-    const hInst = new THREE.InstancedMesh(signHaloGeom, hm, pts.length);
-    hInst.renderOrder = 4;
-    for (let k = 0; k < pts.length; k++) {
-      signDummy.position.set(pts[k][0], pts[k][1], 0.064);
-      signDummy.updateMatrix();
-      bInst.setMatrixAt(k, signDummy.matrix);
-      signDummy.position.set(pts[k][0], pts[k][1], 0.088);
-      signDummy.updateMatrix();
-      hInst.setMatrixAt(k, signDummy.matrix);
-    }
-    bInst.instanceMatrix.needsUpdate = true;
-    hInst.instanceMatrix.needsUpdate = true;
-    signFrame.add(bInst, hInst);
-  }
-  chasingBulbGroups.push(signBulbMats);
-  marqueeCrownGroup.add(signFrame);
-
-  // Authentic Backlit 1966 3D Reactive Studio Lightbox Signs (`ON THE AIR`, `APPLAUSE`, `LAUGH`, `JACKPOT!`)
-  const SIGN_BOX_SPECS: Record<
-    ReactiveSignIdV9,
-    {
-      readonly width: number;
-      readonly height: number;
-      readonly depth: number;
-      readonly faceW: number;
-      readonly faceH: number;
-      readonly canvasW: number;
-      readonly label: string;
-      readonly name: string;
-      readonly bulbCount: number;
-    }
-  > = {
-    ON_THE_AIR: {
-      width: 1.44,
-      height: 0.46,
-      depth: 0.13,
-      faceW: 1.34,
-      faceH: 0.38,
-      canvasW: 512,
-      label: 'ON THE AIR',
-      name: 'StudioLightbox_OnTheAir',
-      bulbCount: 4,
-    },
-    APPLAUSE: {
-      width: 1.68,
-      height: 0.5,
-      depth: 0.13,
-      faceW: 1.56,
-      faceH: 0.42,
-      canvasW: 512,
-      label: 'APPLAUSE',
-      name: 'StudioLightbox_Applause',
-      bulbCount: 4,
-    },
-    LAUGH: {
-      width: 1.56,
-      height: 0.48,
-      depth: 0.13,
-      faceW: 1.44,
-      faceH: 0.4,
-      canvasW: 512,
-      label: 'LAUGH',
-      name: 'StudioLightbox_Laugh',
-      bulbCount: 4,
-    },
-    JACKPOT: {
-      width: 1.78,
-      height: 0.5,
-      depth: 0.14,
-      faceW: 1.66,
-      faceH: 0.42,
-      canvasW: 576,
-      label: 'JACKPOT!',
-      name: 'StudioLightbox_Jackpot',
-      bulbCount: 10,
-    },
-  };
-
-  type SignTexVariant =
-    | 'RESTING_SMOKED_AMBER'
-    | 'ON_AIR_RED'
-    | 'APPLAUSE_AMBER'
-    | 'APPLAUSE_CRIMSON'
-    | 'LAUGH_TANGERINE'
-    | 'LAUGH_GOLD'
-    | 'JACKPOT_GOLD'
-    | 'JACKPOT_CERISE';
-
-  const buildProsceniumLightbox = (kind: ReactiveSignIdV9) => {
-    const cfg = SIGN_BOX_SPECS[kind];
-    const boxGroup = new THREE.Group();
-    boxGroup.name = cfg.name;
-
-    const housing = createChamferedBox({
-      width: cfg.width,
-      height: cfg.height,
-      depth: cfg.depth,
-      cornerRadius: 0.06,
-      bevelThickness: 0.01,
-      bevelSize: 0.01,
-      bevelSegments: 3,
+  // Twin Sculpted 1966 Red Glass Rotary Studio Beacon Domes flanking ON THE AIR!
+  const rotaryBeaconSpinners: THREE.Object3D[] = [];
+  const beaconRubyGlassMat = new THREE.MeshPhysicalMaterial({
+    color: 0xff2233,
+    emissive: 0xd90429,
+    emissiveIntensity: 1.45,
+    roughness: 0.08,
+    metalness: 0.05,
+    transmission: 0.55,
+    transparent: true,
+    opacity: 0.9,
+    clearcoat: 1.0,
+    envMap,
+  });
+  for (const bx of [-0.82, 0.82] as const) {
+    const beaconGroup = new THREE.Group();
+    beaconGroup.position.set(bx, -0.02, 0);
+    const chromeCollar = createFilletedShaft({
+      radius: 0.115,
+      topRadius: 0.1,
+      height: 0.075,
+      anglageBevel: 0.008,
+      radialSegments: 24,
       material: aluminumMat,
       castShadow: false,
     });
-    const brassBezel = createChamferedBox({
-      width: cfg.width - 0.05,
-      height: cfg.height - 0.05,
-      depth: cfg.depth + 0.01,
-      cornerRadius: 0.05,
-      bevelThickness: 0.009,
-      bevelSize: 0.009,
-      bevelSegments: 3,
-      material: goldMat,
+    const glassDome = createTurnedOrb({
+      radius: 0.092,
+      heightScale: 1.32,
+      hemiOnly: true,
+      radialSegments: 24,
+      material: beaconRubyGlassMat,
       castShadow: false,
     });
-    const visorHood = createChamferedBox({
-      width: cfg.width + 0.02,
-      height: 0.024,
-      depth: cfg.depth + 0.05,
-      cornerRadius: 0.012,
-      bevelThickness: 0.005,
-      bevelSize: 0.005,
-      bevelSegments: 2,
-      material: goldMat,
+    glassDome.position.y = 0.072;
+
+    const spinner = new THREE.Group();
+    spinner.position.y = 0.12;
+    const innerReflector = createChamferedBox({
+      width: 0.09,
+      height: 0.07,
+      depth: 0.03,
+      cornerRadius: 0.01,
+      material: crownStarburstBulbMat,
       castShadow: false,
     });
-    visorHood.position.set(0, cfg.height * 0.5 - 0.014, 0.028);
+    spinner.add(innerReflector);
+    rotaryBeaconSpinners.push(spinner);
 
-    boxGroup.add(housing, brassBezel, visorHood);
-
-    // Flush rear lateral mounting cleats strictly inside housing width/height (zero protruding upper shaft!)
-    for (const side of [-1, 1] as const) {
-      const cleat = createChamferedBox({
-        width: 0.055,
-        height: Math.min(0.14, cfg.height * 0.36),
-        depth: 0.05,
-        cornerRadius: 0.01,
-        material: aluminumMat,
-        castShadow: false,
-      });
-      cleat.position.set(side * (cfg.width * 0.32), 0, -cfg.depth * 0.5 - 0.012);
-      boxGroup.add(cleat);
-    }
-
-    const makeFaceTex = (variant: SignTexVariant): THREE.CanvasTexture => {
-      const c = document.createElement('canvas');
-      c.width = cfg.canvasW;
-      c.height = 192;
-      const ctx = c.getContext('2d');
-      if (ctx) {
-        ctx.fillStyle = '#2A160B';
-        ctx.fillRect(0, 0, cfg.canvasW, 192);
-
-        if (variant === 'RESTING_SMOKED_AMBER') {
-          const g = ctx.createLinearGradient(0, 12, 0, 180);
-          g.addColorStop(0.0, '#3B2112');
-          g.addColorStop(0.55, '#522E18');
-          g.addColorStop(1.0, '#2A160B');
-          ctx.fillStyle = g;
-          ctx.fillRect(12, 12, cfg.canvasW - 24, 168);
-
-          ctx.strokeStyle = '#7A4E28';
-          ctx.lineWidth = 5;
-          ctx.strokeRect(20, 20, cfg.canvasW - 40, 152);
-
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.shadowColor = 'rgba(20, 10, 4, 0.85)';
-          ctx.shadowBlur = 4;
-          ctx.shadowOffsetY = 2;
-          if (kind === 'ON_THE_AIR') {
-            ctx.beginPath();
-            ctx.arc(62, 96, 13, 0, Math.PI * 2);
-            ctx.fillStyle = '#9C3B2B';
-            ctx.fill();
-            ctx.fillStyle = '#C89B4F';
-            ctx.font = '900 58px "Jost", "Futura", "Arial Black", sans-serif';
-            ctx.fillText(cfg.label, cfg.canvasW * 0.55, 98);
-          } else {
-            ctx.fillStyle = '#C89B4F';
-            ctx.font =
-              kind === 'JACKPOT'
-                ? '900 76px "Caprasimo", "Jost", "Arial Black", sans-serif'
-                : '900 70px "Jost", "Futura", "Arial Black", sans-serif';
-            ctx.fillText(cfg.label, cfg.canvasW * 0.5, 98, cfg.canvasW - 56);
-          }
-        } else {
-          const g = ctx.createLinearGradient(0, 12, 0, 180);
-          if (variant === 'ON_AIR_RED') {
-            g.addColorStop(0.0, '#E61E3A');
-            g.addColorStop(0.55, '#C4122C');
-            g.addColorStop(1.0, '#8C091C');
-          } else if (variant === 'APPLAUSE_AMBER' || variant === 'LAUGH_GOLD' || variant === 'JACKPOT_GOLD') {
-            g.addColorStop(0.0, '#FFF1A8');
-            g.addColorStop(0.5, '#F6B221');
-            g.addColorStop(1.0, '#C97A08');
-          } else if (variant === 'LAUGH_TANGERINE') {
-            g.addColorStop(0.0, '#FF9B54');
-            g.addColorStop(0.55, '#FF6B35');
-            g.addColorStop(1.0, '#B83308');
-          } else {
-            g.addColorStop(0.0, '#FF4D79');
-            g.addColorStop(0.55, '#E6397A');
-            g.addColorStop(1.0, '#9E0B34');
-          }
-          ctx.fillStyle = g;
-          ctx.fillRect(12, 12, cfg.canvasW - 24, 168);
-
-          const darkInk =
-            variant === 'APPLAUSE_AMBER' ||
-            variant === 'LAUGH_GOLD' ||
-            variant === 'JACKPOT_GOLD';
-          ctx.strokeStyle = darkInk ? '#3A2214' : '#FFD56B';
-          ctx.lineWidth = 6;
-          ctx.strokeRect(20, 20, cfg.canvasW - 40, 152);
-
-          if (variant === 'JACKPOT_GOLD' || variant === 'JACKPOT_CERISE') {
-            ctx.strokeStyle = variant === 'JACKPOT_GOLD' ? '#008B94' : '#FFD56B';
-            ctx.setLineDash([16, 12]);
-            ctx.lineWidth = 4;
-            ctx.strokeRect(30, 30, cfg.canvasW - 60, 132);
-            ctx.setLineDash([]);
-          }
-
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          if (variant === 'ON_AIR_RED') {
-            ctx.fillStyle = '#FFF9EC';
-            ctx.beginPath();
-            ctx.arc(64, 96, 15, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.font = '900 58px "Jost", "Futura", "Arial Black", sans-serif';
-            ctx.shadowColor = 'rgba(42, 20, 9, 0.55)';
-            ctx.shadowBlur = 6;
-            ctx.fillText('ON THE AIR', cfg.canvasW * 0.55, 98);
-          } else {
-            ctx.fillStyle = darkInk ? '#2A150B' : '#FFF9EC';
-            ctx.font =
-              kind === 'JACKPOT'
-                ? '900 76px "Caprasimo", "Jost", "Arial Black", sans-serif'
-                : '900 72px "Jost", "Futura", "Arial Black", sans-serif';
-            ctx.shadowColor = darkInk
-              ? 'rgba(255, 250, 224, 0.45)'
-              : 'rgba(42, 20, 9, 0.55)';
-            ctx.shadowBlur = 6;
-            ctx.fillText(cfg.label, cfg.canvasW * 0.5, 98, cfg.canvasW - 56);
-          }
-        }
-      }
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 8;
-      return t;
-    };
-
-    const restingTex = makeFaceTex('RESTING_SMOKED_AMBER');
-    const primaryTex = makeFaceTex(
-      kind === 'ON_THE_AIR'
-        ? 'ON_AIR_RED'
-        : kind === 'APPLAUSE'
-          ? 'APPLAUSE_AMBER'
-          : kind === 'LAUGH'
-            ? 'LAUGH_TANGERINE'
-            : 'JACKPOT_GOLD',
-    );
-    const altTex =
-      kind === 'ON_THE_AIR'
-        ? null
-        : makeFaceTex(
-            kind === 'APPLAUSE'
-              ? 'APPLAUSE_CRIMSON'
-              : kind === 'LAUGH'
-                ? 'LAUGH_GOLD'
-                : 'JACKPOT_CERISE',
-          );
-
-    const faceMat = new THREE.MeshBasicMaterial({
-      map: kind === 'ON_THE_AIR' ? primaryTex : restingTex,
-      color: kind === 'ON_THE_AIR' ? 0xffffff : 0xc2b09c,
-      toneMapped: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
+    const rubyHalo = createTungstenBulbHaloSprite({
+      scale: 0.36,
+      opacity: 0.72,
+      colorHex: 0xff2a3d,
     });
-    const faceMesh = new THREE.Mesh(new THREE.PlaneGeometry(cfg.faceW, cfg.faceH), faceMat);
-    faceMesh.position.set(0, 0, cfg.depth * 0.5 + 0.01);
-    boxGroup.add(faceMesh);
+    rubyHalo.position.set(0, 0.14, 0.04);
+    beaconGroup.add(chromeCollar, glassDome, spinner, rubyHalo);
+    signFrame.add(beaconGroup);
+  }
 
-    const bulbCoords: Array<[number, number]> = [];
-    const hx = cfg.width * 0.5 - 0.08;
-    const hy = cfg.height * 0.5 - 0.065;
-    if (cfg.bulbCount === 10) {
-      for (let i = 0; i < 4; i++) {
-        const bx = -hx + (i / 3) * (hx * 2);
-        bulbCoords.push([bx, hy], [bx, -hy]);
-      }
-      bulbCoords.push([-hx, 0], [hx, 0]);
-    } else {
-      bulbCoords.push([-hx, hy], [hx, hy], [-hx, -hy], [hx, -hy]);
-    }
-
-    const bulbHalos: THREE.Sprite[] = [];
-    const bulbMats: THREE.MeshStandardMaterial[] = [];
-    for (const [bx, by] of bulbCoords) {
-      const bm = new THREE.MeshStandardMaterial({
-        color: 0xfff8e2,
-        emissive: kind === 'ON_THE_AIR' ? 0xff3b5c : 0xffd56b,
-        emissiveIntensity: kind === 'ON_THE_AIR' ? 1.25 : 0.72,
-        roughness: 0.12,
-      });
-      const bulb = createTurnedOrb({
-        radius: 0.022,
-        radialSegments: 14,
-        material: bm,
-        castShadow: false,
-        receiveShadow: false,
-      });
-      bulb.position.set(bx, by, cfg.depth * 0.5 + 0.01);
-      boxGroup.add(bulb);
-      bulbMats.push(bm);
-
-      const halo = createTungstenBulbHaloSprite({
-        scale: 0.12,
-        opacity: kind === 'ON_THE_AIR' ? 0.62 : 0.28,
-        colorHex: kind === 'ON_THE_AIR' ? 0xff6b7a : 0xffd56b,
-      });
-      halo.position.set(bx, by, cfg.depth * 0.5 + 0.034);
-      boxGroup.add(halo);
-      bulbHalos.push(halo);
-    }
-
-    const centerGlowHalo = createTungstenBulbHaloSprite({
-      scale: 0.85,
-      opacity: kind === 'ON_THE_AIR' ? 0.28 : 0.12,
-      colorHex: kind === 'ON_THE_AIR' ? 0xff3b5c : 0xffd56b,
-    });
-    centerGlowHalo.scale.set(cfg.width * 0.92, cfg.height * 0.86, 1);
-    centerGlowHalo.position.set(0, 0, cfg.depth * 0.5 + 0.036);
-    boxGroup.add(centerGlowHalo);
-
-    return {
-      kind,
-      group: boxGroup,
-      housing,
-      faceMat,
-      restingTex,
-      primaryTex,
-      altTex,
-      bulbMats,
-      bulbHalos,
-      centerGlowHalo,
-      basePos: new THREE.Vector3(),
-      baseScale: new THREE.Vector3(1, 1, 1),
-      baseZ: 0.02,
-    };
-  };
-
-  const onTheAirLightbox = buildProsceniumLightbox('ON_THE_AIR');
-  const applauseLightbox = buildProsceniumLightbox('APPLAUSE');
-  const laughLightbox = buildProsceniumLightbox('LAUGH');
-  const jackpotLightbox = buildProsceniumLightbox('JACKPOT');
-
-  onTheAirLightbox.group.position.set(-1.76, 0.24, 0.02);
-  onTheAirLightbox.baseScale.set(0.76, 0.76, 1.0);
-  onTheAirLightbox.group.scale.copy(onTheAirLightbox.baseScale);
-
-  applauseLightbox.group.position.set(-1.76, -0.26, 0.02);
-  applauseLightbox.baseScale.set(0.68, 0.68, 1.0);
-  applauseLightbox.group.scale.copy(applauseLightbox.baseScale);
-
-  laughLightbox.group.position.set(1.76, 0.24, 0.02);
-  laughLightbox.baseScale.set(0.74, 0.74, 1.0);
-  laughLightbox.group.scale.copy(laughLightbox.baseScale);
-
-  jackpotLightbox.group.position.set(1.76, -0.26, 0.02);
-  jackpotLightbox.baseScale.set(0.66, 0.66, 1.0);
-  jackpotLightbox.group.scale.copy(jackpotLightbox.baseScale);
-
-  marqueeCrownGroup.add(
-    onTheAirLightbox.group,
-    applauseLightbox.group,
-    laughLightbox.group,
-    jackpotLightbox.group,
-  );
-
+  marqueeCrownGroup.add(signFrame);
   framingGroup.add(marqueeCrownGroup);
 
   // Twin Historically Authentic 1966 RCA TK-41C Network Television Pedestal Cameras (ZERO blue!):
@@ -5344,6 +6862,7 @@ export function buildStageWorldV7(
     polygonOffsetUnits: -2,
   });
 
+  const studioCameraGroups: THREE.Group[] = [];
   const camTurretHeads: THREE.Group[] = [];
   const camBaseYaw: number[] = [];
   const camTallyMats: THREE.MeshStandardMaterial[] = [];
@@ -5351,8 +6870,8 @@ export function buildStageWorldV7(
   for (const side of [-1, 1] as const) {
     const tkCam = new THREE.Group();
     tkCam.name = side < 0 ? 'RCA_TK41C_Camera_1' : 'RCA_TK41C_Camera_2';
-    tkCam.position.set(side * 3.22, 0, -1.35);
-    const baseYaw = -side * 0.72;
+    tkCam.position.set(side * 4.48, 0, 0.72);
+    const baseYaw = -side * 0.58;
     tkCam.rotation.y = baseYaw;
 
     tkCam.add(
@@ -5746,8 +7265,10 @@ export function buildStageWorldV7(
     compactStaticMeshesInGroup(headPivot);
     tkCam.add(headPivot);
     compactStaticMeshesInGroup(tkCam, new Set([headPivot]));
+    tkCam.visible = false;
     framingGroup.add(tkCam);
 
+    studioCameraGroups.push(tkCam);
     camTurretHeads.push(headPivot);
     camBaseYaw.push(0);
     camTallyMats.push(tallyMat);
@@ -5755,8 +7276,62 @@ export function buildStageWorldV7(
 
   root.add(framingGroup);
 
+  let activeWingOverlayMode:
+    | 'NONE'
+    | 'BIG_WHEEL'
+    | 'GREMLIN'
+    | 'PLINKO'
+    | 'CURTAINS'
+    | 'BARGAIN'
+    | 'SHOWROOM' = 'NONE';
+  let lastFramingState = { isPortrait: false, aspect: 1.6, viewportHeight: 900 };
+
+  const syncUnifiedStudioVisibility = (): void => {
+    bespokeSet.group.visible = !isStage1Painted && !isStudioHubMode;
+    for (let i = 0; i < innerMarqueePillars.length; i++) {
+      innerMarqueePillars[i].visible = false;
+    }
+    hero3DMarqueeGroup.visible = isStudioHubMode;
+    marqueeCrownGroup.visible = !isStudioHubMode && activeCameraZone === 'CENTER_TOTE';
+    duelPodiumsGroup.visible =
+      isStudioHubMode ||
+      (activeCameraZone === 'LEFT_APPARATUS' && activeWingOverlayMode === 'NONE') ||
+      (activeCameraZone === 'RIGHT_SHOWCASE' && activeWingOverlayMode === 'NONE');
+    const hideLeftApparatusStandins =
+      activeWingOverlayMode === 'BIG_WHEEL' ||
+      activeWingOverlayMode === 'GREMLIN' ||
+      activeWingOverlayMode === 'PLINKO';
+    const hideRightShowcaseStandins =
+      activeWingOverlayMode === 'CURTAINS' ||
+      activeWingOverlayMode === 'SHOWROOM' ||
+      activeWingOverlayMode === 'BARGAIN';
+    leftWheelStand.visible = !hideLeftApparatusStandins;
+    leftGremlinRig.visible = !hideLeftApparatusStandins;
+    leftPlinkoRig.visible = !hideLeftApparatusStandins;
+    rightCurtainsGroup.visible = !hideRightShowcaseStandins;
+    rightWingTurntable.visible = !hideRightShowcaseStandins;
+    const hideWingsOnPortraitHub = isStudioHubMode && lastFramingState.isPortrait;
+    stageLeftWing.visible = !hideWingsOnPortraitHub;
+    stageRightWing.visible = !hideWingsOnPortraitHub;
+    leftWingTruss.visible = activeCameraZone !== 'LEFT_APPARATUS';
+    rightWingTruss.visible = activeCameraZone !== 'RIGHT_SHOWCASE';
+    rowC.group.visible = activeCameraZone !== 'LEFT_APPARATUS';
+    for (let i = 0; i < studioCameraGroups.length; i++) {
+      studioCameraGroups[i].visible = isStudioHubMode;
+    }
+    if (paintedCycMesh && paintedStage1Tex) {
+      paintedCycMesh.visible = true;
+      pleatInst.visible = false;
+      auditoriumRiserGroup.visible = false;
+    }
+    if (isStudioHubMode || isBoardActive) {
+      scheduleStageAssetsLoad();
+    }
+  };
+  syncUnifiedStudioVisibility();
+
   // --------------------------------------------------------------------------
-  // 8) Soft Additive Sweeping Overhead Volumetric Studio Spotlight Cones
+  // 8) Chiaroscuro Overhead Volumetric Studio Spotlight Cones (Aligned to Fresnel Cans!)
   // --------------------------------------------------------------------------
   const volCones: Array<{
     mesh: THREE.Mesh;
@@ -5764,6 +7339,7 @@ export function buildStageWorldV7(
     baseOpacity: number;
     baseRotZ: number;
     phase: number;
+    sweepAmp: number;
   }> = [];
   const coneSpecs: ReadonlyArray<{
     pos: [number, number, number];
@@ -5773,10 +7349,15 @@ export function buildStageWorldV7(
     h: number;
     hex: number;
     opacity: number;
+    sweepAmp?: number;
   }> = [
-    { pos: [0, 3.6, -0.4], rot: [0.06, 0, 0], topR: 0.45, botR: 3.1, h: 7.4, hex: palette.spotTintHex, opacity: 0.068 },
-    { pos: [-2.6, 3.8, -2.8], rot: [0.08, 0, -0.22], topR: 0.35, botR: 2.35, h: 7.6, hex: palette.coolPoolHex, opacity: 0.058 },
-    { pos: [2.6, 3.8, -2.8], rot: [0.08, 0, 0.22], topR: 0.35, botR: 2.35, h: 7.6, hex: palette.warmPoolHex, opacity: 0.058 },
+    { pos: [-2.65, 2.75, 0.45], rot: [-0.14, 0, -0.44], topR: 0.18, botR: 1.95, h: 4.85, hex: 0xffd885, opacity: 0.22, sweepAmp: 0.03 },
+    { pos: [2.65, 2.75, 0.45], rot: [-0.14, 0, 0.44], topR: 0.18, botR: 1.95, h: 4.85, hex: 0xffcf72, opacity: 0.22, sweepAmp: 0.03 },
+    { pos: [0, 2.85, -1.25], rot: [0.06, 0, 0], topR: 0.28, botR: 2.35, h: 5.1, hex: palette.spotTintHex, opacity: 0.14, sweepAmp: 0.025 },
+    { pos: [-5.15, 2.68, -1.05], rot: [-0.12, 0, 0.24], topR: 0.19, botR: 1.85, h: 4.75, hex: 0x19d3e6, opacity: 0.2, sweepAmp: 0.055 },
+    { pos: [-3.95, 2.74, -0.85], rot: [-0.1, 0, -0.18], topR: 0.17, botR: 1.65, h: 4.65, hex: 0xff9f45, opacity: 0.16, sweepAmp: 0.045 },
+    { pos: [5.15, 2.68, -1.05], rot: [-0.12, 0, -0.24], topR: 0.19, botR: 1.85, h: 4.75, hex: 0xffcb5c, opacity: 0.2, sweepAmp: 0.055 },
+    { pos: [3.95, 2.74, -0.85], rot: [-0.1, 0, 0.18], topR: 0.17, botR: 1.65, h: 4.65, hex: 0xf0568e, opacity: 0.16, sweepAmp: 0.045 },
   ];
 
   for (let i = 0; i < coneSpecs.length; i++) {
@@ -5797,7 +7378,8 @@ export function buildStageWorldV7(
       mat: cone.material,
       baseOpacity: cs.opacity,
       baseRotZ: cs.rot[2],
-      phase: i * 1.9,
+      phase: i * 1.45,
+      sweepAmp: cs.sweepAmp ?? 0.045,
     });
   }
 
@@ -5945,16 +7527,22 @@ export function buildStageWorldV7(
   const signControllers: Record<
     ReactiveSignIdV9,
     {
-      lightbox: ReturnType<typeof buildProsceniumLightbox>;
       active: boolean;
       remainingSec: number; // Infinity for persistent
     }
   > = {
-    ON_THE_AIR: { lightbox: onTheAirLightbox, active: true, remainingSec: Infinity },
-    APPLAUSE: { lightbox: applauseLightbox, active: false, remainingSec: 0 },
-    LAUGH: { lightbox: laughLightbox, active: false, remainingSec: 0 },
-    JACKPOT: { lightbox: jackpotLightbox, active: false, remainingSec: 0 },
+    ON_THE_AIR: { active: true, remainingSec: Infinity },
+    APPLAUSE: { active: false, remainingSec: 0 },
+    LAUGH: { active: false, remainingSec: 0 },
+    JACKPOT: { active: false, remainingSec: 0 },
   };
+
+  const signBaseScale = new THREE.Vector3(0.94, 0.88, 1.0);
+  const tmpCamFwd = new THREE.Vector3();
+  const tmpCamRight = new THREE.Vector3();
+  const tmpCamUp = new THREE.Vector3();
+  const tmpWorldUp = new THREE.Vector3(0, 1, 0);
+  const tmpLookMat = new THREE.Matrix4();
 
   let activeCrowdMood: CrowdMoodV9 = 'IDLE';
   let crowdMoodRemainingSec = 0;
@@ -5962,14 +7550,18 @@ export function buildStageWorldV7(
   const applyDimmingToBackdrop = () => {
     cycMat.emissiveIntensity = baseCycEmissive * apertureDimFactor;
     coveBarMat.emissiveIntensity = baseCoveEmissive * apertureDimFactor;
-    floorRingGlowMat.emissiveIntensity = 1.05 * apertureDimFactor;
+    floorRingGlowMat.emissiveIntensity = (isStage1Painted ? 1.65 : 1.05) * apertureDimFactor;
+    floorAmberNeonMat.emissiveIntensity = 1.48 * apertureDimFactor;
     signFaceMat.color.setScalar(Math.max(0.58, apertureDimFactor));
+    if (paintedStage1Mat) {
+      paintedStage1Mat.color.setScalar(Math.max(0.45, apertureDimFactor));
+    }
     for (let i = 0; i < bespokeSet.dimmableAcryliteMats.length; i++) {
       bespokeSet.dimmableAcryliteMats[i].emissiveIntensity = 0.82 * apertureDimFactor;
     }
-    poolMatWarm.opacity = 0.36 * apertureDimFactor;
-    poolMatCoolL.opacity = 0.32 * apertureDimFactor;
-    poolMatWarmR.opacity = 0.28 * apertureDimFactor;
+    poolMatWarm.opacity = baseWarmPoolOpacity * apertureDimFactor;
+    poolMatCoolL.opacity = baseCoolLPoolOpacity * apertureDimFactor;
+    poolMatWarmR.opacity = baseWarmRPoolOpacity * apertureDimFactor;
     for (let i = 0; i < volCones.length; i++) {
       volCones[i].mat.opacity = volCones[i].baseOpacity * apertureDimFactor;
     }
@@ -5981,10 +7573,6 @@ export function buildStageWorldV7(
     spec,
     root,
     reactiveSigns: {
-      ON_THE_AIR: onTheAirLightbox.housing,
-      APPLAUSE: applauseLightbox.housing,
-      LAUGH: laughLightbox.housing,
-      JACKPOT: jackpotLightbox.housing,
       MARQUEE_TITLE: signFrame,
     },
 
@@ -6130,21 +7718,116 @@ export function buildStageWorldV7(
     },
 
     setWingSpanX(halfSpanMeters: number, wingZ = -4.8): void {
-      const clampedX = Math.max(2.95, Math.min(11.5, halfSpanMeters));
+      const clampedX = Math.max(5.8, Math.min(11.5, halfSpanMeters));
       leftWingTruss.position.set(-clampedX, 0, wingZ);
       rightWingTruss.position.set(clampedX, 0, wingZ);
     },
 
-    setMarqueeCrownY(yMeters: number): void {
-      const clampedY = THREE.MathUtils.clamp(yMeters, 1.32, 2.52);
-      marqueeCrownGroup.position.y = clampedY;
-      // Telescope the twin bottom stanchions cleanly down to the y = 0.06m floor shoes!
-      const sScale = Math.max(0.5, marqueeCrownGroup.scale.y || 1);
-      const legLen = Math.max(0.4, (clampedY - 0.06) / sScale - 0.2);
-      for (let i = 0; i < signSupportLegs.length; i++) {
-        signSupportLegs[i].scale.y = legLen;
-        signSupportLegs[i].position.y = -0.2 - legLen;
+    setBoardActive(active: boolean): void {
+      isBoardActive = Boolean(active);
+      syncUnifiedStudioVisibility();
+      this.setPortraitFraming?.(
+        lastFramingState.isPortrait,
+        lastFramingState.aspect,
+        lastFramingState.viewportHeight,
+      );
+    },
+
+    setStudioHubMode(hubActive: boolean): void {
+      const next = Boolean(hubActive);
+      if (isStudioHubMode === next) return;
+      isStudioHubMode = next;
+      if (next) {
+        activeCameraZone = 'HUB_WIDE';
       }
+      syncUnifiedStudioVisibility();
+      this.setPortraitFraming?.(
+        lastFramingState.isPortrait,
+        lastFramingState.aspect,
+        lastFramingState.viewportHeight,
+      );
+    },
+
+    setActiveCameraZone(
+      zone: 'HUB_WIDE' | 'CENTER_TOTE' | 'LEFT_APPARATUS' | 'RIGHT_SHOWCASE',
+    ): void {
+      activeCameraZone = zone;
+      isStudioHubMode = zone === 'HUB_WIDE';
+      if (zone === 'HUB_WIDE' || zone === 'CENTER_TOTE') {
+        activeWingOverlayMode = 'NONE';
+      }
+      syncUnifiedStudioVisibility();
+      this.setPortraitFraming?.(
+        lastFramingState.isPortrait,
+        lastFramingState.aspect,
+        lastFramingState.viewportHeight,
+      );
+    },
+
+    setActiveWingOverlayMode(
+      mode: 'NONE' | 'BIG_WHEEL' | 'GREMLIN' | 'PLINKO' | 'CURTAINS' | 'BARGAIN' | 'SHOWROOM',
+    ): void {
+      activeWingOverlayMode = mode;
+      syncUnifiedStudioVisibility();
+    },
+
+    setPodiumMatchState(
+      playerCash: number,
+      rivalCash: number,
+      rivalName = 'CHAMPION',
+      rivalPortraitAsset?: string,
+      hubMode = isStudioHubMode,
+    ): void {
+      const shortChamp = rivalName.trim().split(/\s+/).slice(-1)[0]?.toUpperCase() || 'CHAMP';
+      if (hubMode) {
+        challengerRig.repaint('CHALLENGER', 'YOU');
+        championRig.repaint('CHAMPION', shortChamp);
+      } else {
+        challengerRig.repaint('YOU', `$${Math.max(0, Math.round(playerCash)).toLocaleString()}`);
+        championRig.repaint(shortChamp, `$${Math.max(0, Math.round(rivalCash)).toLocaleString()}`);
+      }
+      if (
+        rivalPortraitAsset &&
+        rivalPortraitAsset !== activeChampAssetFile &&
+        champFaceMatRef &&
+        typeof window !== 'undefined'
+      ) {
+        activeChampAssetFile = rivalPortraitAsset;
+        const portraitBaseUrl = (
+          (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL || './'
+        ).replace(/\/?$/, '/');
+        new THREE.TextureLoader().load(
+          `${portraitBaseUrl}assets/v7/portraits/${rivalPortraitAsset}`,
+          (tex) => {
+            if (isDisposed || !champFaceMatRef) {
+              tex.dispose();
+              return;
+            }
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.wrapS = THREE.ClampToEdgeWrapping;
+            tex.wrapT = THREE.ClampToEdgeWrapping;
+            tex.repeat.set(0.5, 0.5);
+            tex.offset.set(0, 0.5);
+            tex.needsUpdate = true;
+            champPortraitTex?.dispose();
+            champPortraitTex = tex;
+            champFaceMatRef.map = tex;
+            champFaceMatRef.needsUpdate = true;
+            onAsyncAssetLoaded?.();
+          },
+          undefined,
+          () => {},
+        );
+      }
+    },
+
+    spinLeftWingWheel(boostRadPerSec = 9.5): void {
+      leftWheelBoostVel = Math.max(leftWheelBoostVel, boostRadPerSec);
+    },
+
+    setMarqueeCrownY(yMeters: number): void {
+      const clampedY = THREE.MathUtils.clamp(yMeters, 1.32, 4.9);
+      marqueeCrownGroup.position.set(0, clampedY, -0.14);
     },
 
     setPortraitFraming(
@@ -6152,151 +7835,129 @@ export function buildStageWorldV7(
       aspect = isPortrait ? 0.52 : 1.6,
       viewportHeight = isPortrait ? 844 : 900,
     ): void {
-      upperBalconyCrowd.group.visible = isPortrait && viewportHeight >= 700;
+      lastFramingState = { isPortrait, aspect, viewportHeight };
       marqueeCrownGroup.scale.setScalar(1.0);
-
-      if (!isPortrait) {
-        if (aspect >= 1.45) {
-          // Desktop Landscape (`1440×900`): Open Center Vista + Symmetrical Flanking Lightboxes (zero pillar bulb overlap!)
-          innerMarqueePillars[0].position.set(-2.74, 0, -4.52);
-          innerMarqueePillars[1].position.set(2.74, 0, -4.52);
-          signFrame.scale.set(0.84, 0.78, 1.0);
-          signFrame.position.set(0, 0.28, 0.0);
-
-          onTheAirLightbox.group.position.set(-1.76, 0.24, 0.02);
-          onTheAirLightbox.baseScale.set(0.76, 0.76, 1.0);
-          onTheAirLightbox.baseZ = 0.02;
-
-          applauseLightbox.group.position.set(-1.76, -0.26, 0.02);
-          applauseLightbox.baseScale.set(0.68, 0.68, 1.0);
-          applauseLightbox.baseZ = 0.02;
-
-          laughLightbox.group.position.set(1.76, 0.24, 0.02);
-          laughLightbox.baseScale.set(0.74, 0.74, 1.0);
-          laughLightbox.baseZ = 0.02;
-
-          jackpotLightbox.group.position.set(1.76, -0.26, 0.02);
-          jackpotLightbox.baseScale.set(0.66, 0.66, 1.0);
-          jackpotLightbox.baseZ = 0.02;
-        } else {
-          // Tablet Landscape (`1024×768`): Open Center Vista + Symmetrical Flanking Lightboxes!
-          innerMarqueePillars[0].position.set(-2.66, 0, -4.52);
-          innerMarqueePillars[1].position.set(2.66, 0, -4.52);
-          signFrame.scale.set(0.8, 0.74, 1.0);
-          signFrame.position.set(0, 0.22, 0.0);
-
-          onTheAirLightbox.group.position.set(-1.68, 0.22, 0.02);
-          onTheAirLightbox.baseScale.set(0.72, 0.72, 1.0);
-          onTheAirLightbox.baseZ = 0.02;
-
-          applauseLightbox.group.position.set(-1.68, -0.25, 0.02);
-          applauseLightbox.baseScale.set(0.65, 0.65, 1.0);
-          applauseLightbox.baseZ = 0.02;
-
-          laughLightbox.group.position.set(1.68, 0.22, 0.02);
-          laughLightbox.baseScale.set(0.7, 0.7, 1.0);
-          laughLightbox.baseZ = 0.02;
-
-          jackpotLightbox.group.position.set(1.68, -0.25, 0.02);
-          jackpotLightbox.baseScale.set(0.63, 0.63, 1.0);
-          jackpotLightbox.baseZ = 0.02;
-        }
-      } else if (aspect >= 0.7) {
-        // Tablet Portrait (`768×1024`, `820×1180`): Open Center Vista + Background Upper Balconies!
-        innerMarqueePillars[0].position.set(-2.18, 0, -4.64);
-        innerMarqueePillars[1].position.set(2.18, 0, -4.64);
-        signFrame.scale.set(0.72, 0.66, 1.0);
-        signFrame.position.set(0, 0.16, 0.02);
-
-        onTheAirLightbox.group.position.set(-1.42, 0.2, 0.03);
-        onTheAirLightbox.baseScale.set(0.66, 0.66, 1.0);
-        onTheAirLightbox.baseZ = 0.03;
-
-        applauseLightbox.group.position.set(-1.42, -0.23, 0.03);
-        applauseLightbox.baseScale.set(0.58, 0.58, 1.0);
-        applauseLightbox.baseZ = 0.03;
-
-        laughLightbox.group.position.set(1.42, 0.2, 0.03);
-        laughLightbox.baseScale.set(0.62, 0.62, 1.0);
-        laughLightbox.baseZ = 0.03;
-
-        jackpotLightbox.group.position.set(1.42, -0.23, 0.03);
-        jackpotLightbox.baseScale.set(0.54, 0.54, 1.0);
-        jackpotLightbox.baseZ = 0.03;
-
-        upperBalconyCrowd.leftBox.position.set(-1.24, 1.06, -5.85);
-        upperBalconyCrowd.leftBox.scale.setScalar(0.667);
-        upperBalconyCrowd.rightBox.position.set(1.24, 1.06, -5.85);
-        upperBalconyCrowd.rightBox.scale.setScalar(0.667);
-      } else if (viewportHeight >= 700) {
-        // Phone Portrait (`390×844`): Open Center Vista + Background Upper Balconies (`z = -5.85`)!
-        innerMarqueePillars[0].position.set(-1.88, 0, -4.66);
-        innerMarqueePillars[1].position.set(1.88, 0, -4.66);
-        signFrame.scale.set(0.68, 0.6, 1.0);
-        signFrame.position.set(0, 0.5, 0.03);
-
-        onTheAirLightbox.group.position.set(-1.2, 0.52, 0.03);
-        onTheAirLightbox.baseScale.set(0.56, 0.56, 1.0);
-        onTheAirLightbox.baseZ = 0.03;
-
-        applauseLightbox.group.position.set(-1.2, 0.12, 0.03);
-        applauseLightbox.baseScale.set(0.5, 0.5, 1.0);
-        applauseLightbox.baseZ = 0.03;
-
-        laughLightbox.group.position.set(1.2, 0.52, 0.03);
-        laughLightbox.baseScale.set(0.54, 0.54, 1.0);
-        laughLightbox.baseZ = 0.03;
-
-        jackpotLightbox.group.position.set(1.2, 0.12, 0.03);
-        jackpotLightbox.baseScale.set(0.48, 0.48, 1.0);
-        jackpotLightbox.baseZ = 0.03;
-
-        upperBalconyCrowd.leftBox.position.set(-1.28, 0.98, -5.85);
-        upperBalconyCrowd.leftBox.scale.setScalar(0.9);
-        upperBalconyCrowd.rightBox.position.set(1.28, 0.98, -5.85);
-        upperBalconyCrowd.rightBox.scale.setScalar(0.9);
+      const hideWingsOnPortraitHub = isStudioHubMode && isPortrait;
+      stageLeftWing.visible = !hideWingsOnPortraitHub;
+      stageRightWing.visible = !hideWingsOnPortraitHub;
+      if (isStudioHubMode && !isPortrait) {
+        stageLeftWing.position.set(-5.12, 0, -1.86);
+        stageRightWing.position.set(5.12, 0, -1.86);
       } else {
-        // Compact Phone (`390×660`): Clean Single-Row Proscenium Ribbon (Balcony hidden for `h < 700`)!
-        innerMarqueePillars[0].position.set(-1.88, 0, -4.66);
-        innerMarqueePillars[1].position.set(1.88, 0, -4.66);
-        signFrame.scale.set(0.46, 0.54, 1.0);
-        signFrame.position.set(0, 0.02, 0.03);
-
-        onTheAirLightbox.group.position.set(-1.4, 0.02, 0.03);
-        onTheAirLightbox.baseScale.set(0.36, 0.48, 1.0);
-        onTheAirLightbox.baseZ = 0.03;
-
-        applauseLightbox.group.position.set(-0.8, 0.02, 0.03);
-        applauseLightbox.baseScale.set(0.34, 0.48, 1.0);
-        applauseLightbox.baseZ = 0.03;
-
-        laughLightbox.group.position.set(0.77, 0.02, 0.03);
-        laughLightbox.baseScale.set(0.35, 0.48, 1.0);
-        laughLightbox.baseZ = 0.03;
-
-        jackpotLightbox.group.position.set(1.37, 0.02, 0.03);
-        jackpotLightbox.baseScale.set(0.33, 0.4, 1.0);
-        jackpotLightbox.baseZ = 0.03;
+        stageLeftWing.position.set(-5.55, 0, -1.75);
+        stageRightWing.position.set(5.55, 0, -1.75);
       }
 
-      crownStarburst.position.set(0, signFrame.position.y, -0.14);
-      const strutX = 0.82 * signFrame.scale.x;
-      signSupportLegs[0].position.x = -strutX;
-      signSupportLegs[1].position.x = strutX;
-      marqueeStrutShoes[0].position.x = -strutX;
-      marqueeStrutShoes[1].position.x = strutX;
+      const isCompactPhonePortrait = isPortrait && aspect < 0.72;
+      if (!isPortrait) {
+        challengerPodium.position.set(-3.44, 0, -0.22);
+        challengerPodium.scale.setScalar(0.84);
+        championPodium.position.set(3.14, 0, -0.18);
+        championPodium.scale.setScalar(0.86);
+        hostLectern.position.set(-2.64, 0, -0.04);
+        hostLectern.scale.setScalar(0.8);
+      } else if (isCompactPhonePortrait && isStudioHubMode) {
+        challengerPodium.position.set(-2.28, 0, -0.14);
+        challengerPodium.scale.setScalar(0.72);
+        championPodium.position.set(2.06, 0, -0.06);
+        championPodium.scale.setScalar(0.76);
+        hostLectern.position.set(-1.66, 0, 0.08);
+        hostLectern.scale.setScalar(0.68);
+      } else {
+        challengerPodium.position.set(-2.48, 0, -0.1);
+        challengerPodium.scale.setScalar(0.84);
+        championPodium.position.set(2.18, 0, -0.06);
+        championPodium.scale.setScalar(0.84);
+        hostLectern.position.set(-1.74, 0, 0.08);
+        hostLectern.scale.setScalar(0.78);
+      }
 
-      onTheAirLightbox.group.scale.copy(onTheAirLightbox.baseScale);
-      applauseLightbox.group.scale.copy(applauseLightbox.baseScale);
-      laughLightbox.group.scale.copy(laughLightbox.baseScale);
-      jackpotLightbox.group.scale.copy(jackpotLightbox.baseScale);
+      if (!isPortrait) {
+        const isShortLandscape = viewportHeight <= 500;
+        const sCrown = isShortLandscape ? 0.68 : aspect >= 1.45 ? 0.92 : 0.88;
+        signBaseScale.set(sCrown, sCrown, 1.0);
+        signFrame.position.set(0, isShortLandscape ? 0.1 : 0.16, 0.0);
+        hero3DMarqueeGroup.scale.setScalar(aspect >= 1.45 ? 0.94 : 0.86);
+        hero3DMarqueeGroup.position.set(0, 4.34, 0.16);
+      } else if (aspect >= 0.7) {
+        signBaseScale.set(0.84, 0.84, 1.0);
+        signFrame.position.set(0, 0.14, 0.0);
+        hero3DMarqueeGroup.scale.setScalar(0.82);
+        hero3DMarqueeGroup.position.set(0, 4.54, 0.16);
+      } else if (viewportHeight >= 700) {
+        signBaseScale.set(0.76, 0.76, 1.0);
+        signFrame.position.set(0, 0.12, 0.0);
+        hero3DMarqueeGroup.scale.setScalar(0.81);
+        hero3DMarqueeGroup.position.set(0, 4.46, 0.16);
+      } else {
+        signBaseScale.set(0.68, 0.68, 1.0);
+        signFrame.position.set(0, 0.1, 0.0);
+        hero3DMarqueeGroup.scale.setScalar(0.76);
+        hero3DMarqueeGroup.position.set(0, 4.42, 0.16);
+      }
+
+      signFrame.scale.copy(signBaseScale);
+      const signTopY = signFrame.position.y + 0.16 * signBaseScale.y;
+      const strutOffsetX = 0.48 * signBaseScale.x;
+      for (let i = 0; i < ceilingDropStruts.length; i++) {
+        const sx = i === 0 ? -strutOffsetX : strutOffsetX;
+        ceilingDropStruts[i].position.set(sx, signTopY - 0.04 + ceilingDropStrutLen * 0.5, -0.04);
+        ceilingDropCollars[i].position.set(sx, signTopY + 0.012, -0.04);
+      }
+    },
+
+    setCameraParallax(
+      camPos: THREE.Vector3,
+      lookAt: THREE.Vector3,
+      fovDeg: number,
+      aspect: number,
+    ): void {
+      if (paintedCycMesh && !reducedMotionMode) {
+        paintedCycMesh.rotation.y = -camPos.x * 0.012;
+      }
+
+      tmpCamFwd.subVectors(lookAt, camPos);
+      if (tmpCamFwd.lengthSq() < 1e-6) return;
+      tmpCamFwd.normalize();
+      tmpCamRight.crossVectors(tmpCamFwd, tmpWorldUp);
+      if (tmpCamRight.lengthSq() < 1e-6) tmpCamRight.set(1, 0, 0);
+      else tmpCamRight.normalize();
+      tmpCamUp.crossVectors(tmpCamRight, tmpCamFwd).normalize();
+
+      const vigDist = 2.2;
+      const halfH = vigDist * Math.tan(THREE.MathUtils.degToRad(fovDeg * 0.5));
+      const halfW = halfH * Math.max(0.35, aspect);
+      const vigW = halfW * 2.3;
+      const vigH = halfH * 0.24;
+
+      tmpLookMat.makeBasis(tmpCamRight, tmpCamUp, tmpCamFwd.clone().negate());
+      floorVignetteMesh.position
+        .copy(camPos)
+        .addScaledVector(tmpCamFwd, vigDist)
+        .addScaledVector(tmpCamUp, -halfH + vigH * 0.48);
+      floorVignetteMesh.quaternion.setFromRotationMatrix(tmpLookMat);
+      floorVignetteMesh.scale.set(vigW, vigH, 1);
     },
 
     update(dtSec: number, elapsedSec: number): void {
-      bespokeSet.update(dtSec, elapsedSec);
+      if (!reducedMotionMode) {
+        if (leftWheelBoostVel > 0.01) {
+          leftWingWheelRotor.rotation.z -= leftWheelBoostVel * dtSec;
+          leftWheelBoostVel *= Math.exp(-dtSec * 1.45);
+        } else {
+          leftWingWheelRotor.rotation.z -= 0.42 * dtSec;
+        }
+        rightWingTurntable.rotation.y += 0.55 * dtSec;
 
-      // Gentle 1966 Starburst glisten & smooth 4-circuit `#11` incandescent marquee bulb chase + synced 2700K halation!
-      crownStarburst.rotation.z = elapsedSec * 0.14;
+        const gremStep = Math.floor(elapsedSec * 5.2) % gremlinSquareMats.length;
+        for (let gi = 0; gi < gremlinSquareMats.length; gi++) {
+          gremlinSquareMats[gi].emissiveIntensity = gi === gremStep ? 2.25 : 0.48;
+        }
+        for (let rb = 0; rb < rotaryBeaconSpinners.length; rb++) {
+          rotaryBeaconSpinners[rb].rotation.y = elapsedSec * 6.4 + rb * Math.PI;
+        }
+      }
+
       const chasePhase = elapsedSec * 4.5;
       for (let g = 0; g < chasingBulbGroups.length; g++) {
         const bulbs = chasingBulbGroups[g];
@@ -6321,182 +7982,56 @@ export function buildStageWorldV7(
         }
       }
 
-      // 4 Reactive Studio Lightbox Sign Controllers (`ON THE AIR`, `APPLAUSE`, `LAUGH`, `JACKPOT!`)
       for (const signId of ['ON_THE_AIR', 'APPLAUSE', 'LAUGH', 'JACKPOT'] as const) {
         const ctrl = signControllers[signId];
-        const lb = ctrl.lightbox;
         if (ctrl.active && Number.isFinite(ctrl.remainingSec)) {
           ctrl.remainingSec = Math.max(0, ctrl.remainingSec - dtSec);
           if (ctrl.remainingSec <= 0) {
             ctrl.active = false;
           }
         }
-
-        if (!ctrl.active) {
-          if (lb.faceMat.map !== lb.restingTex) {
-            lb.faceMat.map = lb.restingTex;
-            lb.faceMat.needsUpdate = true;
-          }
-          const restDim = 0.76 * Math.max(0.68, apertureDimFactor);
-          lb.faceMat.color.setScalar(restDim);
-          lb.centerGlowHalo.material.color.setHex(0xffd56b);
-          lb.centerGlowHalo.material.opacity = 0.03 * Math.max(0.6, apertureDimFactor);
-          lb.group.scale.copy(lb.baseScale);
-          lb.group.rotation.z = 0;
-          lb.group.position.z = lb.baseZ;
-          for (let i = 0; i < lb.bulbHalos.length; i++) {
-            lb.bulbHalos[i].material.color.setHex(0xffd56b);
-            lb.bulbHalos[i].material.opacity = 0.08 * Math.max(0.6, apertureDimFactor);
-            lb.bulbMats[i].emissiveIntensity = 0.22 * Math.max(0.6, apertureDimFactor);
-          }
-        } else if (signId === 'ON_THE_AIR') {
-          if (lb.faceMat.map !== lb.primaryTex) {
-            lb.faceMat.map = lb.primaryTex;
-            lb.faceMat.needsUpdate = true;
-          }
-          const onAirPulse = 0.92 + 0.08 * Math.sin(elapsedSec * 3.2);
-          lb.faceMat.color.setScalar(onAirPulse * Math.max(0.7, apertureDimFactor));
-          lb.centerGlowHalo.material.color.setHex(0xff3b5c);
-          lb.centerGlowHalo.material.opacity = 0.34 * onAirPulse * Math.max(0.6, apertureDimFactor);
-          lb.group.scale.copy(lb.baseScale);
-          lb.group.position.z = lb.baseZ;
-          for (let i = 0; i < lb.bulbHalos.length; i++) {
-            const tw = 0.5 + 0.5 * Math.sin(elapsedSec * 5.0 + i * 1.4);
-            lb.bulbHalos[i].material.color.setHex(0xff6b7a);
-            lb.bulbHalos[i].material.opacity = (0.4 + tw * 0.44) * Math.max(0.6, apertureDimFactor);
-            lb.bulbMats[i].emissiveIntensity = 1.35 * Math.max(0.65, apertureDimFactor);
-          }
-        } else {
-          const freqHz = signId === 'JACKPOT' ? 7.5 : signId === 'LAUGH' ? 4.8 : 5.6;
-          const blinkTick = Math.floor(elapsedSec * freqHz * 2);
-          const isAlt = (blinkTick & 1) === 1;
-          const wave = 0.68 + 0.32 * Math.abs(Math.sin(elapsedSec * Math.PI * freqHz * 2));
-          if (lb.altTex) {
-            const nextTex = isAlt ? lb.altTex : lb.primaryTex;
-            if (lb.faceMat.map !== nextTex) {
-              lb.faceMat.map = nextTex;
-              lb.faceMat.needsUpdate = true;
-            }
-          }
-          lb.faceMat.color.setScalar(0.88 + 0.12 * wave);
-          const haloHex =
-            signId === 'APPLAUSE'
-              ? isAlt
-                ? 0xff477e
-                : 0xffd56b
-              : signId === 'LAUGH'
-                ? isAlt
-                  ? 0xffd56b
-                  : 0xff6b35
-                : isAlt
-                  ? 0xe6397a
-                  : 0xf2a922;
-          lb.centerGlowHalo.material.color.setHex(haloHex);
-          lb.centerGlowHalo.material.opacity = (signId === 'JACKPOT' ? 0.82 : 0.6) * wave;
-
-          const popAmp = signId === 'JACKPOT' ? 0.06 : signId === 'LAUGH' ? 0.05 : 0.045;
-          const pop = reducedMotionMode ? 1.0 : 1.0 + popAmp * wave;
-          lb.group.scale.set(
-            lb.baseScale.x * pop,
-            lb.baseScale.y * pop,
-            lb.baseScale.z,
-          );
-          lb.group.position.z = signId === 'JACKPOT' ? lb.baseZ + 0.04 : lb.baseZ;
-          lb.group.rotation.z =
-            signId === 'LAUGH' && !reducedMotionMode
-              ? Math.sin(elapsedSec * 12.0) * 0.02
-              : 0;
-
-          for (let i = 0; i < lb.bulbHalos.length; i++) {
-            const chaseMatch =
-              signId === 'JACKPOT'
-                ? (i + blinkTick) % 3 === 0
-                : ((i + blinkTick) & 1) === 0;
-            lb.bulbHalos[i].material.color.setHex(haloHex);
-            lb.bulbHalos[i].material.opacity = chaseMatch ? 0.95 : 0.32;
-            lb.bulbMats[i].emissiveIntensity = chaseMatch
-              ? signId === 'JACKPOT'
-                ? 2.6
-                : 2.35
-              : 0.68;
-          }
-        }
       }
 
-      // Live 1960s Gouache Studio Audience Choreography (`IDLE`, `APPLAUSE`, `LAUGH`, `GASP`, `OVATION`, `SYMPATHY`)
+      const activeCrownMode: 'JACKPOT' | 'LAUGH' | 'APPLAUSE' | 'RESTING' = signControllers.JACKPOT.active
+        ? 'JACKPOT'
+        : signControllers.LAUGH.active
+          ? 'LAUGH'
+          : signControllers.APPLAUSE.active
+            ? 'APPLAUSE'
+            : 'RESTING';
+      const targetCrownTex =
+        activeCrownMode === 'JACKPOT'
+          ? signJackpotTex
+          : activeCrownMode === 'LAUGH'
+            ? signLaughTex
+            : activeCrownMode === 'APPLAUSE'
+              ? signApplauseTex
+              : signTex;
+      if (signFaceMat.map !== targetCrownTex) {
+        signFaceMat.map = targetCrownTex;
+        signFaceMat.needsUpdate = true;
+      }
+
+      const isExcited = activeCrownMode !== 'RESTING';
+      const crownPulse =
+        isExcited && !reducedMotionMode
+          ? 1.0 + (activeCrownMode === 'JACKPOT' ? 0.055 : 0.038) * Math.abs(Math.sin(elapsedSec * 9.0))
+          : 1.0;
+      signFrame.scale.set(
+        signBaseScale.x * crownPulse,
+        signBaseScale.y * crownPulse,
+        signBaseScale.z,
+      );
+      crownStarburstBulbMat.emissiveIntensity =
+        (isExcited ? 2.4 : 1.65) * Math.max(0.55, apertureDimFactor);
+
       if (activeCrowdMood !== 'IDLE' && Number.isFinite(crowdMoodRemainingSec)) {
         crowdMoodRemainingSec = Math.max(0, crowdMoodRemainingSec - dtSec);
         if (crowdMoodRemainingSec <= 0) {
           activeCrowdMood = 'IDLE';
         }
       }
-      if (crowdTextureReady) {
-        crowdMat.emissiveIntensity =
-          (activeCrowdMood === 'OVATION' ? 0.62 : activeCrowdMood === 'APPLAUSE' ? 0.54 : 0.46) *
-          Math.max(0.55, apertureDimFactor);
-        for (let i = 0; i < crowdTiers.length; i++) {
-          const ct = crowdTiers[i];
-          if (reducedMotionMode) {
-            ct.obj.position.y = ct.baseY;
-            ct.obj.rotation.x = ct.baseRotX;
-            ct.obj.rotation.z = 0;
-            ct.obj.scale.set(1, 1, 1);
-            continue;
-          }
-          let dy = 0;
-          let rx = 0;
-          let rz = 0;
-          let sy = 1;
-          const ph = ct.phase;
-          if (activeCrowdMood === 'IDLE') {
-            dy = 0.008 * Math.sin(elapsedSec * 2.1 + ph);
-            rz = 0.012 * Math.sin(elapsedSec * 1.4 + ph);
-          } else if (activeCrowdMood === 'APPLAUSE') {
-            dy = 0.055 * Math.abs(Math.sin(elapsedSec * 11.5 + ph));
-            sy = 1 + 0.03 * Math.sin(elapsedSec * 11.5 + ph);
-          } else if (activeCrowdMood === 'LAUGH') {
-            dy = 0.035 * Math.abs(Math.sin(elapsedSec * 9.5 + ph));
-            rz = 0.045 * Math.sin(elapsedSec * 9.5 + ph);
-            rx = -0.1 + 0.05 * Math.sin(elapsedSec * 14 + ph);
-          } else if (activeCrowdMood === 'GASP') {
-            dy = 0.02;
-            rx = 0.16;
-            rz = 0.006 * Math.sin(elapsedSec * 28 + ph);
-          } else if (activeCrowdMood === 'OVATION') {
-            dy = 0.13 + 0.075 * Math.abs(Math.sin(elapsedSec * 12.5 + ph));
-            sy = 1 + 0.04 * Math.sin(elapsedSec * 12.5 + ph);
-          } else if (activeCrowdMood === 'SYMPATHY') {
-            dy = -0.04;
-            rx = 0.08;
-            rz = 0.025 * Math.sin(elapsedSec * 3.5 + ph);
-          }
-          ct.obj.position.y = ct.baseY + (ct.isFrontRow ? dy * 0.72 : dy);
-          ct.obj.rotation.x = ct.baseRotX + rx;
-          ct.obj.rotation.z = rz;
-          ct.obj.scale.set(1, sy, 1);
-        }
 
-        // 6 Press Flashbulb Sprites alternating during OVATION
-        for (let f = 0; f < crowdFlashSprites.length; f++) {
-          const sp = crowdFlashSprites[f];
-          if (activeCrowdMood === 'OVATION') {
-            const cycle = (elapsedSec * 3.8 + f * 0.37) % 1.0;
-            if (cycle < 0.22) {
-              const decay = 1.0 - cycle / 0.22;
-              sp.visible = true;
-              sp.material.opacity = 0.92 * decay;
-              const sc = 0.34 + 0.22 * decay;
-              sp.scale.set(sc, sc, 1);
-            } else {
-              sp.visible = false;
-            }
-          } else {
-            sp.visible = false;
-          }
-        }
-      }
-
-      // Live 1966 Broadcast Pedestal Camera Sweep + Alternating Crimson ON-AIR Tally Cuts!
       const liveCamIdx = Math.floor(elapsedSec / 6.5) % 2;
       for (let c = 0; c < camTurretHeads.length; c++) {
         const sweep = Math.sin(elapsedSec * 0.36 + c * 2.1) * 0.14;
@@ -6516,13 +8051,13 @@ export function buildStageWorldV7(
         }
       }
 
-      // Gentle overhead volumetric studio spot cone drift
+      const spotAmpScale = reducedMotionMode ? 0.15 : 1.0;
       for (let i = 0; i < volCones.length; i++) {
         const vc = volCones[i];
-        vc.mesh.rotation.z = vc.baseRotZ + Math.sin(elapsedSec * 0.32 + vc.phase) * 0.045;
+        vc.mesh.rotation.z =
+          vc.baseRotZ + Math.sin(elapsedSec * 0.42 + vc.phase) * vc.sweepAmp * spotAmpScale;
       }
 
-      // 1. Fresnel Lamp 8ms snap / 110ms decay HDR 3.0 pulse (100% exempt from card dimming!)
       if (fresnelTimerSec >= 0) {
         fresnelTimerSec += dtSec;
         let env = 0;
@@ -6540,7 +8075,6 @@ export function buildStageWorldV7(
         fresnel.lensMat.emissiveIntensity = hdr * 0.92;
       }
 
-      // 2. Row-C Rolled-Program Glint HDR shimmer (100% exempt from card dimming!)
       if (rowCGlintActive) {
         const twinkle = 2.65 + Math.sin(elapsedSec * 14.0) * 0.45;
         rowC.programMat.emissiveIntensity = twinkle * 0.85;
@@ -6548,7 +8082,6 @@ export function buildStageWorldV7(
         rowC.glintGroup.rotation.z = elapsedSec * 1.8;
       }
 
-      // 3. Active Coup Regime Animations
       if (activeRegime === 'REGIME_A_ROZ_PHARMA') {
         const phase = Math.floor(elapsedSec * 6.0);
         for (let i = 0; i < rozBulbMats.length; i++) {
@@ -6570,21 +8103,30 @@ export function buildStageWorldV7(
     dispose(): void {
       isDisposed = true;
       camBadgeTex.dispose();
-      for (const lb of [
-        onTheAirLightbox,
-        applauseLightbox,
-        laughLightbox,
-        jackpotLightbox,
-      ]) {
-        lb.restingTex.dispose();
-        lb.primaryTex.dispose();
-        lb.altTex?.dispose();
-      }
-      // Temporarily detach shared cached atlas texture before tree disposal
-      if (crowdMat.map === cachedCrowdAtlasTextureV9) {
-        crowdMat.map = null;
-        crowdMat.emissiveMap = null;
-      }
+      signTex.dispose();
+      signApplauseTex.dispose();
+      signLaughTex.dispose();
+      signJackpotTex.dispose();
+      floorVignetteTex.dispose();
+      heroMarqueeTex?.dispose();
+      heroMarqueeTex = null;
+      challengerPortraitTex?.dispose();
+      challengerPortraitTex = null;
+      hostPortraitTex?.dispose();
+      hostPortraitTex = null;
+      champPortraitTex?.dispose();
+      champPortraitTex = null;
+      challengerStandinTex?.dispose();
+      challengerStandinTex = null;
+      hostStandinTex?.dispose();
+      hostStandinTex = null;
+      champStandinTex?.dispose();
+      champStandinTex = null;
+      challengerRig.tex?.dispose();
+      championRig.tex?.dispose();
+      boothGlassTex?.dispose();
+      paintedStage1Tex?.dispose();
+      paintedStage1Tex = null;
       disposeObject3DTree(root);
     },
   };

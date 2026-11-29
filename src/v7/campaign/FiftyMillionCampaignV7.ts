@@ -475,6 +475,7 @@ export function createInitialCampaignSaveStateV7(): CampaignSaveStateV7 {
   return {
     version: 'WS_V7_GOLD_1',
     waiver: null,
+    waiverConfirmedByPlayer: false,
     currentEpisode: 1,
     season: 1,
     cleanPurseCash: 0,
@@ -863,6 +864,10 @@ export class CampaignDirectorV7 {
       const merged: CampaignSaveStatePersistedV7 = {
         version: 'WS_V7_GOLD_1',
         waiver: sanitizedWaiver,
+        waiverConfirmedByPlayer:
+          typeof parsed.waiverConfirmedByPlayer === 'boolean'
+            ? parsed.waiverConfirmedByPlayer
+            : false,
         currentEpisode: ep,
         season: episodeToSeasonV7(ep),
         cleanPurseCash: sanitizeFiniteIntV7(parsed.cleanPurseCash, 0, 0),
@@ -962,6 +967,7 @@ export class CampaignDirectorV7 {
     dayJob: DayJobIdV7,
     stageVice: StageViceIdV7,
     lienGoal: LienGoalIdV7,
+    confirmedByPlayer: boolean = true,
   ): ContestantWaiverV7 {
     const persisted = this.state as CampaignSaveStatePersistedV7;
     const ep = this.state.currentEpisode;
@@ -973,6 +979,9 @@ export class CampaignDirectorV7 {
       stampedAtIso: new Date().toISOString(),
     };
     this.state.waiver = waiver;
+    if (confirmedByPlayer) {
+      this.state.waiverConfirmedByPlayer = true;
+    }
 
     // Grant +1 broker favor strictly ONCE per episode (switching goals before the
     // same episode transfers the +1 cleanly instead of letting players farm favor!).
@@ -1006,6 +1015,7 @@ export class CampaignDirectorV7 {
       'NIGHT_FACT_CHECKER',
       'SCOREBOARD_GRUDGE',
       'CLEAN_PURSE_250K',
+      false,
     );
   }
 

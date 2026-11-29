@@ -4747,7 +4747,7 @@ function buildSculpt_31_FiveSlotTrunk(sculpt: THREE.Group, p: TrophyPaletteV7): 
   };
 }
 
-/** #32 — Safe-Cracker's Open Circular $250K Bank Vault Door w/ 6 Locking Bolts & Spinning Wheel */
+/** #32 — Safe-Cracker's Open Circular $222K Bank Vault Door w/ 6 Locking Bolts & Spinning Wheel */
 function buildSculpt_32_BrassVaultDoor(sculpt: THREE.Group, p: TrophyPaletteV7): KineticCallback {
   // Heavy architectural steel vault frame cradle seated directly on velvet cushion
   const sill = createChamferedBox({
@@ -4811,7 +4811,7 @@ function buildSculpt_32_BrassVaultDoor(sculpt: THREE.Group, p: TrophyPaletteV7):
     doorGroup.add(bolt);
   }
 
-  // Glowing emerald "$250K PAID IN FULL" heart crystal behind the spinning combination wheel
+  // Glowing emerald "$222K PAID IN FULL" heart crystal behind the spinning combination wheel
   const vaultJewel = createTurnedOrb({ radius: 0.088, heightScale: 0.55, material: p.emerald });
   vaultJewel.rotation.x = Math.PI * 0.5;
   vaultJewel.position.z = 0.05;
@@ -5113,7 +5113,7 @@ function buildSculpt_35_SovereignCrown(sculpt: THREE.Group, p: TrophyPaletteV7):
   };
 }
 
-/** #36 — World's Smartest $250,000 Grand Masterpiece: Celestial Obelisk, Tri-Gimbal Armillary & 6-Plume Living Color Peacock Fan! */
+/** #36 — World's Smartest $222,000 Grand Masterpiece: Celestial Obelisk, Tri-Gimbal Armillary & 6-Plume Living Color Peacock Fan! */
 function buildSculpt_36_GrandMasterpiece(sculpt: THREE.Group, p: TrophyPaletteV7): KineticCallback {
   // Monumental octagonal platinum & gold stepped master plinth
   const stepA = createNotchedBezel({

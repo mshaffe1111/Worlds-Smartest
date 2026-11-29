@@ -127,11 +127,12 @@
 .wst7-curtain-backdrop {
   background:
     radial-gradient(
-      ellipse 84% 58% at 50% 44%,
-      rgba(0, 139, 148, 0.44) 0%,
-      rgba(44, 24, 16, 0.84) 62%,
-      rgba(44, 24, 16, 0.94) 100%
+      ellipse 84% 62% at 50% 44%,
+      rgba(28, 16, 10, 0.12) 0%,
+      rgba(28, 16, 10, 0.34) 64%,
+      rgba(20, 11, 7, 0.48) 100%
     );
+  backdrop-filter: none;
   animation: wst7-backdrop-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -800,11 +801,12 @@
 .wst7-bargain-backdrop {
   background:
     radial-gradient(
-      ellipse 82% 64% at 50% 46%,
-      rgba(110, 59, 35, 0.68) 0%,
-      rgba(44, 24, 16, 0.94) 72%,
-      rgba(24, 14, 9, 0.98) 100%
+      ellipse 84% 64% at 50% 46%,
+      rgba(28, 16, 10, 0.14) 0%,
+      rgba(28, 16, 10, 0.36) 66%,
+      rgba(20, 11, 7, 0.5) 100%
     );
+  backdrop-filter: none;
   animation: wst7-backdrop-in 0.26s ease-out both;
 }
 
@@ -1325,10 +1327,11 @@
   background:
     radial-gradient(
       circle at 50% 48%,
-      rgba(244, 169, 31, 0.32) 0%,
-      rgba(62, 32, 18, 0.76) 54%,
-      rgba(30, 20, 14, 0.88) 100%
+      rgba(244, 169, 31, 0.22) 0%,
+      rgba(28, 16, 10, 0.32) 56%,
+      rgba(20, 11, 7, 0.46) 100%
     );
+  backdrop-filter: none;
   animation: wst7-secret-lifecycle 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
@@ -1959,10 +1962,11 @@
   background:
     radial-gradient(
       ellipse 84% 62% at 50% 44%,
-      rgba(0, 139, 148, 0.54) 0%,
-      rgba(44, 24, 16, 0.92) 66%,
-      rgba(44, 24, 16, 0.97) 100%
+      rgba(28, 16, 10, 0.12) 0%,
+      rgba(28, 16, 10, 0.34) 66%,
+      rgba(20, 11, 7, 0.48) 100%
     );
+  backdrop-filter: none;
   animation: wst7-backdrop-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -2221,10 +2225,11 @@
   background:
     radial-gradient(
       ellipse 86% 64% at 50% 45%,
-      rgba(110, 59, 35, 0.68) 0%,
-      rgba(44, 24, 16, 0.93) 68%,
-      rgba(44, 24, 16, 0.98) 100%
+      rgba(28, 16, 10, 0.14) 0%,
+      rgba(28, 16, 10, 0.36) 66%,
+      rgba(20, 11, 7, 0.5) 100%
     );
+  backdrop-filter: none;
   animation: wst7-backdrop-in 0.16s ease-out both;
 }
 
@@ -2730,6 +2735,50 @@
   }
 }
 
+/* Mobile Portrait Wing Arch Clearance (`390x844` & `390x660`):
+   Seat 2D Big Wheel / Gremlin / Mystery Curtain Header Plaques cleanly below the 3D Wing Arch Fascia! */
+@media (max-width: 720px) and (orientation: portrait) {
+  .wst7-wheel-stage,
+  .wst7-gremlin-stage,
+  .wst7-curtain-proscenium {
+    margin-top: auto;
+    margin-bottom: 6px;
+  }
+
+  .wst7-wheel-header,
+  .wst7-gremlin-header,
+  .wst7-curtain-crown {
+    width: fit-content;
+    max-width: 96%;
+    padding: 6px 14px 8px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(46, 24, 13, 0.95) 0%, rgba(26, 13, 7, 0.97) 100%);
+    box-shadow:
+      inset 0 0 0 2px rgba(244, 169, 31, 0.82),
+      inset 0 1px 0 rgba(255, 245, 208, 0.5),
+      0 8px 20px rgba(14, 7, 3, 0.76);
+  }
+
+  .wst7-crown-bulbs-svg {
+    display: none;
+  }
+
+  .wst7-wheel-headline,
+  .wst7-gremlin-headline,
+  .wst7-curtain-headline {
+    font-size: clamp(22px, 6.2vw, 30px);
+  }
+
+  .wst7-wheel-cabinet {
+    width: min(304px, 78vw, 41dvh);
+    height: min(304px, 78vw, 41dvh);
+  }
+
+  .wst7-curtain-arch-btn {
+    min-height: clamp(206px, 34dvh, 276px);
+  }
+}
+
 /* Compact Mobile Portrait (`390x660`) — Zero Scroll! */
 @media (max-height: 700px) and (orientation: portrait) {
   .wst7-turntable-pedestal {
@@ -2741,52 +2790,109 @@
   }
   .wst7-wheel-stage,
   .wst7-gremlin-stage {
+    margin-top: auto;
+    margin-bottom: 4px;
     gap: 6px;
+  }
+
+  .wst7-curtain-proscenium {
+    margin-top: auto;
+    margin-bottom: 6px;
+    gap: 8px;
   }
 
   .wst7-wheel-headline,
   .wst7-gremlin-headline {
-    font-size: clamp(24px, 6.4vw, 32px);
+    font-size: clamp(22px, 6vw, 30px);
   }
 
   .wst7-wheel-cabinet {
-    width: min(296px, 78vw, 43dvh);
-    height: min(296px, 78vw, 43dvh);
+    width: min(278px, 74vw, 39dvh);
+    height: min(278px, 74vw, 39dvh);
   }
 
   .wst7-gremlin-board-frame {
     padding: 7px;
     gap: 5px;
-    grid-template-rows: repeat(4, minmax(56px, auto));
+    grid-template-rows: repeat(4, minmax(54px, auto));
   }
 
   .wst7-pyl-square {
-    min-height: 56px;
+    min-height: 54px;
     padding: 4px 3px;
   }
 
   .wst7-gremlin-controls,
   .wst7-wheel-controls {
     gap: 7px;
+    width: 100%;
   }
 }
 
-/* Tablet Landscape (`1024x768`) & Desktop Mid-Height — 2-Column Prime-Time Studio Split */
-@media (min-width: 820px) and (max-height: 820px) and (orientation: landscape) {
+.wst7-wing-console-card {
+  display: contents;
+}
+
+.wst7-wheel-header,
+.wst7-gremlin-header {
+  order: 1;
+}
+
+.wst7-wheel-arena,
+.wst7-gremlin-board-frame {
+  order: 2;
+}
+
+.wst7-wheel-controls,
+.wst7-gremlin-controls {
+  order: 3;
+}
+
+/* Tablet Landscape (`1024x768`) & Desktop (`1280x800`, `1440x900`, `1920x1080`) — 2-Column Prime-Time Studio Split */
+@media (min-width: 820px) and (min-height: 501px) and (orientation: landscape) {
+  .wst7-curtain-proscenium {
+    margin-top: clamp(152px, 21dvh, 206px);
+    margin-bottom: auto;
+    gap: 10px;
+  }
+
+  .wst7-curtain-crown {
+    width: fit-content;
+    max-width: min(640px, 94%);
+    padding: 8px 24px 10px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(34, 39, 46, 0.88) 0%, rgba(26, 30, 36, 0.93) 100%);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 217, 102, 0.45),
+      inset 0 0 0 1px rgba(255, 248, 230, 0.16),
+      0 14px 30px rgba(18, 12, 8, 0.52);
+  }
+
+  .wst7-curtain-crown .wst7-crown-bulbs-svg {
+    display: none;
+  }
+
+  .wst7-curtain-headline {
+    font-size: clamp(26px, 3.2vw, 38px);
+  }
+
+  .wst7-curtain-arch-btn {
+    min-height: clamp(208px, 33dvh, 282px);
+  }
+
   .wst7-wheel-stage {
-    width: min(920px, 100%);
+    width: min(940px, 100%);
     display: grid;
-    grid-template-columns: auto minmax(300px, 370px);
-    grid-template-areas:
-      'wheel head'
-      'wheel ctrl';
-    gap: 12px 28px;
+    grid-template-columns: auto minmax(312px, 392px);
+    grid-template-areas: 'wheel panel';
+    gap: 16px 28px;
     align-items: center;
     justify-content: center;
   }
 
   .wst7-wheel-arena {
     grid-area: wheel;
+    order: 0;
     padding-top: 6px;
   }
 
@@ -2795,41 +2901,56 @@
     height: min(440px, 64dvh);
   }
 
-  .wst7-wheel-header {
-    grid-area: head;
-    align-self: end;
-  }
-
-  .wst7-wheel-controls {
-    grid-area: ctrl;
-    align-self: start;
-    width: 100%;
-  }
-
   .wst7-gremlin-stage {
-    width: min(940px, 100%);
+    width: min(960px, 100%);
     display: grid;
-    grid-template-columns: minmax(420px, 520px) minmax(280px, 350px);
-    grid-template-areas:
-      'board head'
-      'board ctrl';
-    gap: 14px 24px;
+    grid-template-columns: minmax(420px, 520px) minmax(300px, 382px);
+    grid-template-areas: 'board panel';
+    gap: 16px 24px;
     align-items: center;
     justify-content: center;
   }
 
   .wst7-gremlin-board-frame {
     grid-area: board;
+    order: 0;
   }
 
-  .wst7-gremlin-header {
-    grid-area: head;
-    align-self: end;
+  .wst7-wing-console-card {
+    grid-area: panel;
+    align-self: center;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px 18px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(34, 39, 46, 0.88) 0%, rgba(26, 30, 36, 0.93) 100%);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 217, 102, 0.45),
+      inset 0 0 0 1px rgba(255, 248, 230, 0.16),
+      0 18px 36px rgba(18, 12, 8, 0.56);
   }
 
+  .wst7-wing-console-card svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .wst7-wing-console-card .wst7-gremlin-headline {
+    font-size: clamp(24px, 2.65vw, 35px);
+  }
+
+  .wst7-wing-console-card .wst7-wheel-headline {
+    font-size: clamp(26px, 2.85vw, 38px);
+  }
+
+  .wst7-wheel-header,
+  .wst7-gremlin-header,
+  .wst7-wheel-controls,
   .wst7-gremlin-controls {
-    grid-area: ctrl;
-    align-self: start;
+    order: 0;
     width: 100%;
   }
 }
@@ -2843,28 +2964,23 @@
 
   .wst7-wheel-stage {
     width: min(810px, 100%);
+    margin-top: 48px;
     display: grid;
     grid-template-columns: auto minmax(260px, 1fr);
-    grid-template-areas:
-      'wheel head'
-      'wheel ctrl';
+    grid-template-areas: 'wheel panel';
     gap: 6px 20px;
     align-items: center;
   }
 
   .wst7-wheel-arena {
     grid-area: wheel;
-    padding-top: 4px;
+    order: 0;
+    padding-top: 10px;
   }
 
   .wst7-wheel-cabinet {
-    width: min(296px, 78dvh);
-    height: min(296px, 78dvh);
-  }
-
-  .wst7-wheel-header {
-    grid-area: head;
-    align-self: end;
+    width: min(246px, 63dvh);
+    height: min(246px, 63dvh);
   }
 
   .wst7-wheel-headline {
@@ -2872,8 +2988,7 @@
   }
 
   .wst7-wheel-controls {
-    grid-area: ctrl;
-    align-self: start;
+    order: 0;
     width: 100%;
     gap: 7px;
   }
@@ -2890,15 +3005,14 @@
     width: min(820px, 100%);
     display: grid;
     grid-template-columns: minmax(360px, 1.15fr) minmax(240px, 0.85fr);
-    grid-template-areas:
-      'board head'
-      'board ctrl';
+    grid-template-areas: 'board panel';
     gap: 6px 16px;
     align-items: center;
   }
 
   .wst7-gremlin-board-frame {
     grid-area: board;
+    order: 0;
     padding: 6px;
     gap: 4px;
     grid-template-rows: repeat(4, minmax(56px, 64px));
@@ -2914,11 +3028,6 @@
     height: 18px;
   }
 
-  .wst7-gremlin-header {
-    grid-area: head;
-    align-self: end;
-  }
-
   .wst7-gremlin-headline {
     font-size: 23px;
   }
@@ -2932,10 +3041,32 @@
   }
 
   .wst7-gremlin-controls {
-    grid-area: ctrl;
-    align-self: start;
+    order: 0;
     width: 100%;
     gap: 8px;
+  }
+
+  .wst7-wing-console-card {
+    grid-area: panel;
+    align-self: center;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px 10px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(34, 39, 46, 0.86) 0%, rgba(26, 30, 36, 0.92) 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 217, 102, 0.42),
+      inset 0 0 0 1px rgba(255, 248, 230, 0.14),
+      0 10px 24px rgba(18, 12, 8, 0.52);
+  }
+
+  .wst7-wheel-header,
+  .wst7-gremlin-header {
+    order: 0;
+    width: 100%;
   }
 }
 

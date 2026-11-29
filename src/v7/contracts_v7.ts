@@ -590,7 +590,7 @@ export type StageViceIdV7 =
   | 'SCOREBOARD_GRUDGE'; // Trailing Rival adds +0.50 Comeback Mult!
 
 export type LienGoalIdV7 =
-  | 'CLEAN_PURSE_250K' // Clean network buyout track
+  | 'CLEAN_PURSE_250K' // Clean $222K network buyout track (legacy ID preserved for save compatibility)
   | 'DIRTY_HOUSE_MARKER' // Contraband trunk & Canary hustle track
   | 'STAGE_10_BIBLE'; // Vera Karp whistle-blower horological audit track
 
@@ -800,6 +800,7 @@ export interface NextEpisodeCliffhangerTeaserV7 {
 export interface CampaignSaveStateV7 {
   readonly version: 'WS_V7_GOLD_1';
   waiver: ContestantWaiverV7 | null;
+  waiverConfirmedByPlayer?: boolean;
   currentEpisode: number; // 1 .. 90
   season: 1 | 2 | 3 | 4;
   cleanPurseCash: number; // Exact integer $1
@@ -847,7 +848,10 @@ export interface CampaignSaveStateV7 {
 export type VoiceSpeakerIdV8 =
   | 'BOOTH_ANNOUNCER'
   | 'GRANT_BELLAMY'
-  | 'STUDIO_GREMLIN';
+  | 'STUDIO_GREMLIN'
+  | 'ROZ_KORMAN'
+  | 'VERA_KARP'
+  | 'RIVAL_CHAMPION';
 
 export type VoicePriorityTierV8 = 1 | 2 | 3; // 3 = Bumper/Twist/Jackpot/Ceremony, 2 = Host Call, 1 = Quip
 
@@ -985,7 +989,100 @@ export type StudioVoiceCueIdV8 =
   | 'VO_GREMLIN_TAUNT_1'
   | 'VO_GREMLIN_TAUNT_2'
   | 'VO_GREMLIN_TAUNT_3'
-  | 'VO_GREMLIN_TAUNT_4';
+  | 'VO_GREMLIN_TAUNT_4'
+  // --- Wave 3 Multi-Character Studio Cast & Spoken Champion Expansion (+92 Cues = 212 Total!) ---
+  | 'VO_W3_ROZ_COLD_BEAT1'
+  | 'VO_W3_VERA_COLD_BEAT2'
+  | 'VO_W3_GRANT_COLD_BEAT3'
+  | 'VO_W3_ROZ_TRUNK_1'
+  | 'VO_W3_ROZ_TRUNK_2'
+  | 'VO_W3_VERA_AUDIT_1'
+  | 'VO_W3_ANN_HUB_1'
+  | 'VO_W3_ANN_HUB_2'
+  | 'VO_W3_ANN_SHOWROOM_1'
+  | 'VO_W3_ANN_SHOWROOM_2'
+  | 'VO_W3_ANN_SWEEPS_1'
+  | 'VO_W3_ANN_SWEEPS_2'
+  | 'VO_W3_ANN_QUICK_1'
+  | 'VO_W3_ANN_QUICK_2'
+  | 'VO_W3_ANN_BLITZ_1'
+  | 'VO_W3_ANN_BLITZ_2'
+  | 'VO_W3_HOST_CAT_SCI_1'
+  | 'VO_W3_HOST_CAT_SCI_2'
+  | 'VO_W3_HOST_CAT_SCI_3'
+  | 'VO_W3_HOST_CAT_POP_1'
+  | 'VO_W3_HOST_CAT_POP_2'
+  | 'VO_W3_HOST_CAT_POP_3'
+  | 'VO_W3_HOST_CAT_LIT_1'
+  | 'VO_W3_HOST_CAT_LIT_2'
+  | 'VO_W3_HOST_CAT_LIT_3'
+  | 'VO_W3_HOST_CAT_HIST_1'
+  | 'VO_W3_HOST_CAT_HIST_2'
+  | 'VO_W3_HOST_CAT_HIST_3'
+  | 'VO_W3_HOST_CAT_WORLD_1'
+  | 'VO_W3_HOST_CAT_WORLD_2'
+  | 'VO_W3_HOST_CAT_WORLD_3'
+  | 'VO_W3_HOST_CAT_MONEY_1'
+  | 'VO_W3_HOST_CAT_MONEY_2'
+  | 'VO_W3_HOST_CAT_MONEY_3'
+  | 'VO_W3_HOST_TOP_SHELF_1'
+  | 'VO_W3_HOST_TOP_SHELF_2'
+  | 'VO_W3_HOST_TOP_SHELF_3'
+  | 'VO_W3_HOST_TOP_SHELF_4'
+  | 'VO_W3_HOST_CLOCK_5S_1'
+  | 'VO_W3_HOST_CLOCK_5S_2'
+  | 'VO_W3_HOST_CLOCK_5S_3'
+  | 'VO_W3_HOST_LEAD_SWING_1'
+  | 'VO_W3_HOST_LEAD_SWING_2'
+  | 'VO_W3_HOST_LEAD_SWING_3'
+  | 'VO_W3_HOST_LEAD_SWING_4'
+  | 'VO_W3_HOST_NECK_1'
+  | 'VO_W3_HOST_NECK_2'
+  | 'VO_W3_HOST_NECK_3'
+  | 'VO_W3_RIV_DOTTY_INTRO'
+  | 'VO_W3_RIV_DOTTY_CLAIM_1'
+  | 'VO_W3_RIV_DOTTY_CLAIM_2'
+  | 'VO_W3_RIV_DOTTY_TRAILED'
+  | 'VO_W3_RIV_CARMEN_INTRO'
+  | 'VO_W3_RIV_CARMEN_CLAIM_1'
+  | 'VO_W3_RIV_CARMEN_CLAIM_2'
+  | 'VO_W3_RIV_CARMEN_TRAILED'
+  | 'VO_W3_RIV_CHET_INTRO'
+  | 'VO_W3_RIV_CHET_CLAIM_1'
+  | 'VO_W3_RIV_CHET_CLAIM_2'
+  | 'VO_W3_RIV_CHET_TRAILED'
+  | 'VO_W3_RIV_PEGGY_INTRO'
+  | 'VO_W3_RIV_PEGGY_CLAIM_1'
+  | 'VO_W3_RIV_PEGGY_CLAIM_2'
+  | 'VO_W3_RIV_PEGGY_TRAILED'
+  | 'VO_W3_RIV_TOBY_INTRO'
+  | 'VO_W3_RIV_TOBY_CLAIM_1'
+  | 'VO_W3_RIV_TOBY_CLAIM_2'
+  | 'VO_W3_RIV_TOBY_TRAILED'
+  | 'VO_W3_RIV_INEZ_INTRO'
+  | 'VO_W3_RIV_INEZ_CLAIM_1'
+  | 'VO_W3_RIV_INEZ_CLAIM_2'
+  | 'VO_W3_RIV_INEZ_TRAILED'
+  | 'VO_W3_RIV_KERR_INTRO'
+  | 'VO_W3_RIV_KERR_CLAIM_1'
+  | 'VO_W3_RIV_KERR_CLAIM_2'
+  | 'VO_W3_RIV_KERR_TRAILED'
+  | 'VO_W3_RIV_REX_INTRO'
+  | 'VO_W3_RIV_REX_CLAIM_1'
+  | 'VO_W3_RIV_REX_CLAIM_2'
+  | 'VO_W3_RIV_REX_TRAILED'
+  | 'VO_W3_RIV_MILES_INTRO'
+  | 'VO_W3_RIV_MILES_CLAIM_1'
+  | 'VO_W3_RIV_MILES_CLAIM_2'
+  | 'VO_W3_RIV_MILES_TRAILED'
+  | 'VO_W3_RIV_MALE_INTRO'
+  | 'VO_W3_RIV_MALE_CLAIM_1'
+  | 'VO_W3_RIV_MALE_CLAIM_2'
+  | 'VO_W3_RIV_MALE_TRAILED'
+  | 'VO_W3_RIV_FEM_INTRO'
+  | 'VO_W3_RIV_FEM_CLAIM_1'
+  | 'VO_W3_RIV_FEM_CLAIM_2'
+  | 'VO_W3_RIV_FEM_TRAILED';
 
 export type StudioVoicePoolIdV8 =
   | 'POOL_TV_INTRO'
@@ -1015,7 +1112,23 @@ export type StudioVoicePoolIdV8 =
   | 'POOL_BOOTH_BUSTED'
   | 'POOL_COUCH_PASS'
   | 'POOL_CREDITS_SIGNOFF'
-  | 'POOL_GREMLIN_GLEE';
+  | 'POOL_GREMLIN_GLEE'
+  | 'POOL_HUB_WELCOME'
+  | 'POOL_SHOWROOM_OPEN'
+  | 'POOL_SWEEPS_OPEN'
+  | 'POOL_QUICK_OPEN'
+  | 'POOL_BLITZ_OPEN'
+  | 'POOL_ROZ_TRUNK'
+  | 'POOL_HOST_CAT_SCI'
+  | 'POOL_HOST_CAT_POP'
+  | 'POOL_HOST_CAT_LIT'
+  | 'POOL_HOST_CAT_HIST'
+  | 'POOL_HOST_CAT_WORLD'
+  | 'POOL_HOST_CAT_MONEY'
+  | 'POOL_HOST_TOP_SHELF'
+  | 'POOL_HOST_CLOCK_5S'
+  | 'POOL_HOST_LEAD_SWING'
+  | 'POOL_HOST_NECK';
 
 export interface StudioVoiceCueSpecV8 {
   readonly cueId: StudioVoiceCueIdV8;
@@ -1077,15 +1190,17 @@ export interface GremlinSkitPlayInputV8 {
 export type InstantBargainKindV8 =
   | 'GOLD_PROP'
   | 'NEXT_TILE_2X'
-  | 'FINAL_WAGER_SHIELD';
+  | 'FINAL_WAGER_SHIELD'
+  | 'FREEZE_RIVAL';
 
 export interface InstantBargainItemV8 {
   readonly kind: InstantBargainKindV8;
   readonly title: string;
   readonly subtitle: string;
-  readonly costLiveCash: number; // $250..$450 deducted from live match score!
+  readonly costLiveCash: number; // $200..$450 deducted from live match score!
   readonly badgeTag: string;
   readonly relicId?: string;
+  readonly prizeId?: GrandPrizeIdV9;
 }
 
 export interface InstantBargainChoiceResultV8 {
@@ -1262,6 +1377,7 @@ export interface ShowEndCreditsOptsV8 {
   readonly bestStreakInMatch: number;
   readonly accuracyPct: number;
   readonly durationMs?: number; // default 9500ms
+  readonly endingId?: string;
   readonly reducedMotion?: boolean;
   readonly onPlayCreditsTheme?: () => void;
   readonly onPlaySignoffVoice?: () => void;

@@ -234,10 +234,9 @@ export function mountStarburstPlinkoPanelV9(
   boardCabinet.style.cssText = [
     'position:relative',
     'width:100%',
-    'max-width:390px',
+    'max-width:352px',
     'height:auto',
     `aspect-ratio:${cfg.width} / ${visualBoardH}`,
-    'min-height:368px',
     'margin:0 auto',
     'border-radius:16px',
     'border:5px solid var(--ws9-walnut-deep, #5c301b)',
@@ -450,6 +449,7 @@ export function mountStarburstPlinkoPanelV9(
 
   // Primary Action & Outcome Banner
   const actionRow = document.createElement('div');
+  actionRow.className = 'ws9-plinko-action-row';
   actionRow.style.cssText = [
     'display:flex',
     'flex-direction:column',
@@ -538,7 +538,7 @@ export function mountStarburstPlinkoPanelV9(
     const hasToken = ledger.plinkoTokens > 0;
     const canAfford = hasToken || ledger.showroomCash >= PLINKO_ENTRY_COST_SC;
     statusRow.innerHTML = `
-      <span class="ws9-pill-badge">CASH: $${ledger.showroomCash.toLocaleString()} SC</span>
+      <span class="ws9-pill-badge">CASH: $${ledger.showroomCash.toLocaleString()} SHOWROOM</span>
       <span class="ws9-pill-badge" style="background:${hasToken ? '#f2a922' : '#ede0c4'};color:#141b29;">🪙 TOKENS: ${ledger.plinkoTokens}</span>
     `;
     dropBtn.disabled = isDropping || !canAfford;
@@ -547,9 +547,9 @@ export function mountStarburstPlinkoPanelV9(
     } else if (hasToken) {
       dropBtn.textContent = `🪙 DROP WITH 1 TOKEN · LANE ${selectedLane + 1}`;
     } else if (canAfford) {
-      dropBtn.textContent = `★ DROP FOR $${PLINKO_ENTRY_COST_SC} SC · LANE ${selectedLane + 1}`;
+      dropBtn.textContent = `★ DROP FOR $${PLINKO_ENTRY_COST_SC} SHOWROOM · LANE ${selectedLane + 1}`;
     } else {
-      dropBtn.textContent = `NEED 1 TOKEN OR $${PLINKO_ENTRY_COST_SC} SC`;
+      dropBtn.textContent = `NEED 1 TOKEN OR $${PLINKO_ENTRY_COST_SC} SHOWROOM`;
     }
     laneButtons.forEach((b) => {
       b.disabled = isDropping || !canAfford;
@@ -611,7 +611,7 @@ export function mountStarburstPlinkoPanelV9(
     } else {
       const res = playShowroomPlinkoDropV9(lane, true);
       if (!res.ok || !res.outcome) {
-        resultBanner.textContent = res.reason ?? `Need 1 Plinko Token or $${PLINKO_ENTRY_COST_SC} SC!`;
+        resultBanner.textContent = res.reason ?? `Need 1 Plinko Token or $${PLINKO_ENTRY_COST_SC} Showroom Dollars!`;
         refreshUiState();
         return Promise.resolve(null);
       }
@@ -683,7 +683,7 @@ export function mountStarburstPlinkoPanelV9(
         resultBanner.textContent =
           opts.mode === 'SWEEPS_FREE_DROP'
             ? `LANDED IN ${outcome.bucketLabel}!`
-            : `LANDED IN ${outcome.bucketLabel} (+$${outcome.cashWonSC.toLocaleString()} SC)!`;
+            : `LANDED IN ${outcome.bucketLabel} (+$${outcome.cashWonSC.toLocaleString()} SHOWROOM DOLLARS)!`;
 
         refreshUiState();
         resolve(outcome);

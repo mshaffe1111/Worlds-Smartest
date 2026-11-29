@@ -1619,13 +1619,15 @@ export function seedVipBluffTilesOnTiles(
   const seedBase = mixSeedV9((opts?.seed ?? 1966) + (opts?.season ?? 1) * 193);
   const prefCats = new Set(opts?.preferredCategories ?? []);
 
-  // Never overwrite major visible twists or locked vaults; prefer unlocked tiles so VIP Bluff is playable early
-  const eligible = playable.filter(
+  // Never overwrite major visible twists, locked vaults, or Tile 0 (starter square); prefer unlocked tiles so VIP Bluff is playable early
+  const rawEligible = playable.filter(
     (t) =>
       t.tvTwist === 'NONE' &&
       !t.isVaultLocked &&
       t.tvTwistV9 !== 'VIP_BLUFF',
   );
+  const nonStarterEligible = rawEligible.filter((t) => t.index > 0);
+  const eligible = nonStarterEligible.length >= desiredCount ? nonStarterEligible : rawEligible;
   const unlockedPreferred = eligible.filter(
     (t) => !t.isLiveWireLocked && !t.isTopologyLocked && (prefCats.size === 0 || prefCats.has(t.category)),
   );
@@ -2286,9 +2288,10 @@ export class BoardTwistsEngineV7 {
     const playMode = this.getActivePlayMode();
     const topology = this.getActiveUnlockTopology();
 
-    // 1. LOCKED_VAULT (1 high-value $500 Gold Vault per non-Blitz board, positioned upstage/central with neighbors)
+    // 1. LOCKED_VAULT (1 high-value $500 Gold Vault per non-Blitz board, positioned upstage/central with neighbors; never on Tile 0)
     if (!this.context.isBlitzPhase && playable.length >= 6) {
-      const vaultCandidates = [...playable].sort((a, b) => {
+      const vaultSource = playable.filter((t) => t.index > 0);
+      const vaultCandidates = [...(vaultSource.length > 0 ? vaultSource : playable)].sort((a, b) => {
         const aTopBias = -a.z * 80 - Math.abs(a.x) * 35 + a.baseChips * 0.4;
         const bTopBias = -b.z * 80 - Math.abs(b.x) * 35 + b.baseChips * 0.4;
         return bTopBias - aTopBias || a.index - b.index;
@@ -2303,13 +2306,15 @@ export class BoardTwistsEngineV7 {
       assigned.add(vaultTile.index);
     }
 
-    // Helper to pick deterministically from unassigned playable tiles
+    // Helper to pick deterministically from unassigned playable tiles (preserving Tile 0 as a clean classic starter square!)
     const pickNextUnassigned = (
       salt: number,
       preferFilter?: (t: BoardTileNodeV7) => boolean,
     ): BoardTileNodeV7 | null => {
-      const pool = playable.filter((t) => !assigned.has(t.index));
-      if (pool.length === 0) return null;
+      const rawPool = playable.filter((t) => !assigned.has(t.index));
+      if (rawPool.length === 0) return null;
+      const nonStarterPool = rawPool.filter((t) => t.index > 0);
+      const pool = nonStarterPool.length > 0 ? nonStarterPool : rawPool;
       const preferred = preferFilter ? pool.filter(preferFilter) : pool;
       const source = preferred.length > 0 ? preferred : pool;
       const h = this.computeDeterministicBoardHash(salt + waveNumber * 17);

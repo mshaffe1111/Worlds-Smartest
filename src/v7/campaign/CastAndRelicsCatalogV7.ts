@@ -39,13 +39,17 @@ export { TROPHY_CATALOG_V7, type TrophySpecV7 };
 /** Canonical 1966 Studio 6A Emcee & Network Host (Grant Bellamy painted 2x2 sheet). */
 export const EMCEE_PORTRAIT_ASSET_V7 = './assets/v7/portraits/grant_bellamy.jpg';
 
-/** All 9 verified hand-painted 1966 gouache 2x2 portrait sheets on disk. */
+/** Canonical 1966 Studio 6A Challenger Contestant (`YOU` painted 2x2 emotion sheet). */
+export const CHALLENGER_PORTRAIT_ASSET_V7 = './assets/v7/portraits/challenger_you.jpg';
+
+/** All verified hand-painted 1966 gouache 2x2 portrait sheets on disk. */
 export const VERIFIED_PAINTED_PORTRAIT_FILES_V7 = [
   './assets/v7/portraits/alastair_kerr.jpg',
   './assets/v7/portraits/arthur_pendleton.jpg',
   './assets/v7/portraits/betty_lou_harper.jpg',
   './assets/v7/portraits/buzz_halvorsen.jpg',
   './assets/v7/portraits/carmen_delgado.jpg',
+  './assets/v7/portraits/challenger_you.jpg',
   './assets/v7/portraits/chet_kowalski.jpg',
   './assets/v7/portraits/clara_von_berg.jpg',
   './assets/v7/portraits/dotty_vance.jpg',
@@ -1430,7 +1434,7 @@ export const FOIL_SPECS_V7: Record<FoilFinishV7, FoilBonusSpecV7> = {
   SILVER_HALIDE: {
     foil: 'SILVER_HALIDE',
     label: 'Royal Cobalt Chrome',
-    badgeHex: '#1E56C5',
+    badgeHex: '#7FB3FF',
     summary: 'Quick-draw chrome finish: +0.08× multiplier whenever you lock in within 7 seconds.',
   },
   DICHROIC: {

@@ -427,7 +427,7 @@ html body .wsv8-klaxon-stage[data-mode='DRAMATIC_BANNER'] .wsv8-klaxon-sweep-lay
   display: none;
 }
 
-/* 2. Gleaming Brushed Champagne Gold (#F2A922 / #FFF6E3) & Emerald Rebound Pot HUD Pill */
+/* 2. Rebound Pot FX Root & Header-Integrated State (Floating top:58px yellow banner removed!) */
 html body .wsv8-rebound-pot-root {
   position: fixed;
   inset: 0;
@@ -438,60 +438,8 @@ html body .wsv8-rebound-pot-root {
   overflow: hidden;
 }
 
-body:has(.ws7-top-bug-wrap.ws7-hidden) .wsv8-rebound-pot-pill-anchor,
-body:has(.ws7-modal-stage:not(.ws7-hidden)) .wsv8-rebound-pot-pill-anchor,
-body:has(.ws7-utility-stage:not(.ws7-hidden)) .wsv8-rebound-pot-pill-anchor,
-body:has(.ws7-question-stage:not(.ws7-hidden)) .wsv8-rebound-pot-pill-anchor {
-  display: none !important;
-}
-
 html body .wsv8-rebound-pot-pill-anchor {
-  position: fixed;
-  top: calc(var(--ws7-safe-top, 0px) + 58px);
-  left: calc(var(--ws7-safe-left, 0px) + 8px);
-  right: calc(var(--ws7-safe-right, 0px) + 8px);
-  margin: 0 auto;
-  width: fit-content;
-  max-width: calc(100vw - 16px);
-  pointer-events: none !important;
-  z-index: 56;
-}
-
-html body .wsv8-rebound-pot-pill-anchor[data-empty='true'],
-html body .wsv8-rebound-pot-root[data-hidden='true'] .wsv8-rebound-pot-pill-anchor {
   display: none !important;
-}
-
-html body .wsv8-rebound-pot-pill {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 28px;
-  padding: 3px 13px 3px 11px;
-  border-radius: 999px;
-  background:
-    linear-gradient(180deg, #FFF8E6 0%, #FCE29A 48%, #F2A922 100%);
-  border: 2px solid #8F5605;
-  box-shadow:
-    inset 0 1px 0 #FFFFFF,
-    0 0 0 1.5px #FFF6E3,
-    0 5px 14px rgba(74, 36, 18, 0.34),
-    0 0 18px rgba(242, 169, 34, 0.52);
-  color: #141B29;
-  font-family: var(--ws7-font-broadcast, 'Jost', sans-serif);
-  font-size: 14px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  line-height: 1.12;
-  white-space: nowrap;
-  pointer-events: none !important;
-  animation: wsv8PotIdleGlow 1.9s ease-in-out infinite alternate;
-}
-
-html body .wsv8-rebound-pot-pill[data-bump='true'] {
-  animation: wsv8PotCoinDropBump 0.44s cubic-bezier(0.2, 1.35, 0.36, 1) both;
 }
 
 html body .wsv8-rebound-coins-svg {
@@ -499,30 +447,6 @@ html body .wsv8-rebound-coins-svg {
   height: 21px;
   flex: 0 0 21px;
   filter: drop-shadow(0 1px 2px rgba(92, 52, 4, 0.35));
-}
-
-html body .wsv8-rebound-pot-label {
-  color: #4A2412;
-  text-transform: uppercase;
-}
-
-html body .wsv8-rebound-pot-amount {
-  color: #FFFDF7;
-  background: linear-gradient(180deg, #18A957 0%, #0E7A3D 100%);
-  border: 1.5px solid #095429;
-  border-radius: 999px;
-  padding: 1px 9px;
-  font-family: var(--ws7-font-mono, 'Michroma', 'Jost', sans-serif);
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-
-html body .wsv8-rebound-pot-next {
-  color: #0B5D31;
-  text-transform: uppercase;
-  font-weight: 900;
 }
 
 /* FX Overlay for Flying Gold $ Coins & Scoop Celebration Banner */
@@ -703,30 +627,14 @@ html body .wsv8-flavor-subpill {
 
 /* 4. Compact Portrait (390x660) & Landscape (844x390) Zero-Overlap Bounds */
 @media (max-width: 520px), (max-height: 710px) {
-  html body .wsv8-rebound-pot-pill-anchor {
-    top: calc(var(--ws7-safe-top, 0px) + 56px);
-  }
-
-  html body .wsv8-rebound-pot-pill {
-    min-height: 25px;
-    padding: 2px 10px 2px 8px;
-    gap: 5px;
-    font-size: 13.5px;
-  }
-
   html body .wsv8-rebound-coins-svg {
     width: 17px;
     height: 17px;
     flex-basis: 17px;
   }
 
-  html body .wsv8-rebound-pot-amount {
-    font-size: 13px;
-    padding: 1px 6px;
-  }
-
   html body .wsv8-rebound-scoop-banner {
-    top: calc(var(--ws7-safe-top, 0px) + 56px);
+    top: calc(var(--ws7-safe-top, 0px) + 58px);
     padding: 5px 12px;
     font-size: 13.5px;
     white-space: normal;
@@ -784,32 +692,14 @@ html body .wsv8-flavor-subpill {
 }
 
 @media (max-height: 480px) and (orientation: landscape) {
-  html body .wsv8-rebound-pot-pill-anchor {
-    top: calc(var(--ws7-safe-top, 0px) + 46px);
-  }
-
-  html body .wsv8-rebound-pot-pill {
-    min-height: 22px;
-    max-height: 22px;
-    padding: 1px 10px 1px 8px;
-    gap: 5px;
-    font-size: 13px;
-    border-width: 1.5px;
-  }
-
   html body .wsv8-rebound-coins-svg {
     width: 15px;
     height: 15px;
     flex-basis: 15px;
   }
 
-  html body .wsv8-rebound-pot-amount {
-    font-size: 12.5px;
-    padding: 0 6px;
-  }
-
   html body .wsv8-rebound-scoop-banner {
-    top: calc(var(--ws7-safe-top, 0px) + 47px);
+    top: calc(var(--ws7-safe-top, 0px) + 54px);
     padding: 4px 12px;
     font-size: 13px;
   }
@@ -1337,21 +1227,19 @@ export function renderReboundPotHudPill(
 export const renderReboundPotHudPillV8 = renderReboundPotHudPill;
 
 /**
- * Persistent, non-blocking 1966 Champagne-Gold & Emerald Rebound Pot HUD Pill controller.
- * Docks cleanly beneath the center Turn counter (`pointer-events: none`, hidden at $0,
- * guaranteed `0px` 3D board tile overlap on `390x660` & `844x390`!) and bursts
- * golden `$` coins straight into the winning LEFT or RIGHT scoreboard drum on scoop!
+ * Studio Rebound Pot controller — routes live Rebound Pot cash directly into the
+ * symmetrical brass split-flap header's center Rebound flap (`wsv8:rebound-pot-change`)
+ * with zero floating top-of-stage banner overlap, while keeping flying gold coin
+ * scoop VFX into the winning LEFT or RIGHT Solari drum.
  */
 export class StudioReboundPotControllerV8 {
   private readonly container: HTMLElement;
   private readonly rootEl: HTMLDivElement;
-  private readonly pillAnchorEl: HTMLDivElement;
-  private readonly pillEl: HTMLDivElement;
-  private readonly amountSpanEl: HTMLSpanElement;
   private readonly fxLayerEl: HTMLDivElement;
   private readonly activeTimers = new Set<number>();
 
   private potCash = 0;
+  private visible = false;
   private reducedMotion = false;
   private readonly onDropSfx?: () => void;
   private readonly onScoopSfx?: () => void;
@@ -1369,47 +1257,16 @@ export class StudioReboundPotControllerV8 {
     this.rootEl.dataset.reducedMotion = this.reducedMotion ? 'true' : 'false';
     this.rootEl.dataset.hidden = 'false';
 
-    this.pillAnchorEl = document.createElement('div');
-    this.pillAnchorEl.className = 'wsv8-rebound-pot-pill-anchor';
-    this.pillAnchorEl.dataset.empty = 'true';
-
-    this.pillEl = document.createElement('div');
-    this.pillEl.className = 'wsv8-rebound-pot-pill';
-    this.pillEl.dataset.bump = 'false';
-    this.pillEl.setAttribute('role', 'status');
-    this.pillEl.setAttribute('aria-live', 'polite');
-
-    const coinsWrap = document.createElement('span');
-    coinsWrap.innerHTML = renderSilverDollarStackSvg('wsv8-rebound-coins-svg').trim();
-
-    const labelEl = document.createElement('span');
-    labelEl.className = 'wsv8-rebound-pot-label';
-    labelEl.textContent = 'REBOUND POT:';
-
-    this.amountSpanEl = document.createElement('span');
-    this.amountSpanEl.className = 'wsv8-rebound-pot-amount';
-    this.amountSpanEl.textContent = '+$0';
-
-    const nextEl = document.createElement('span');
-    nextEl.className = 'wsv8-rebound-pot-next';
-    nextEl.textContent = 'NEXT HIT!';
-
-    this.pillEl.append(
-      coinsWrap.firstElementChild ?? coinsWrap,
-      labelEl,
-      this.amountSpanEl,
-      nextEl,
-    );
-    this.pillAnchorEl.appendChild(this.pillEl);
-
     this.fxLayerEl = document.createElement('div');
     this.fxLayerEl.className = 'wsv8-rebound-fx-layer';
 
-    this.rootEl.append(this.pillAnchorEl, this.fxLayerEl);
+    this.rootEl.appendChild(this.fxLayerEl);
     this.container.appendChild(this.rootEl);
 
     if (opts.initialCash && opts.initialCash > 0) {
       this.setPotCash(opts.initialCash);
+    } else {
+      this.syncPillDom(false);
     }
   }
 
@@ -1429,12 +1286,14 @@ export class StudioReboundPotControllerV8 {
     this.rootEl.dataset.reducedMotion = this.reducedMotion ? 'true' : 'false';
   }
 
-  /** Explicitly hides/shows the idle Rebound Pot pill (e.g., outside live match play). */
+  /** Explicitly hides/shows the Rebound Pot state (e.g., outside live match play). */
   public setVisible(visible: boolean): void {
-    this.rootEl.dataset.hidden = visible ? 'false' : 'true';
+    this.visible = Boolean(visible);
+    this.rootEl.dataset.hidden = this.visible ? 'false' : 'true';
+    this.dispatchReboundStateEvent(false);
   }
 
-  /** Directly sets the pot cash (clamped to integer >= 0) and syncs the pill UI. */
+  /** Directly sets the pot cash (clamped to integer >= 0) and syncs the header flap. */
   public setPotCash(cash: number): void {
     this.potCash = Math.max(0, Math.round(cash || 0));
     this.syncPillDom(false);
@@ -1448,7 +1307,7 @@ export class StudioReboundPotControllerV8 {
 
   /**
    * Increments the Studio Rebound Pot (`+$100` default) whenever ANY clue is missed,
-   * illuminating the Champagne-Gold & Emerald Rebound Pot Pill beneath the Turn counter.
+   * illuminating the inset amber Solari Rebound flap inside the center header drum.
    */
   public addMissToPot(amount = 100): number {
     const delta = Math.max(0, Math.round(amount));
@@ -1491,47 +1350,48 @@ export class StudioReboundPotControllerV8 {
       }
     }
     this.activeTimers.clear();
+    this.potCash = 0;
+    this.visible = false;
+    this.dispatchReboundStateEvent(false);
     this.rootEl.remove();
   }
 
+  private dispatchReboundStateEvent(animateBump: boolean): void {
+    if (typeof CustomEvent === 'undefined') return;
+    const detail = {
+      potCash: this.potCash,
+      visible: this.visible,
+      bump: animateBump,
+    };
+    this.container.dispatchEvent(new CustomEvent('wsv8:rebound-pot-change', { detail }));
+    if (typeof document !== 'undefined') {
+      document.dispatchEvent(new CustomEvent('wsv8:rebound-pot-change', { detail }));
+    }
+  }
+
   private syncPillDom(animateBump: boolean): void {
-    if (this.potCash <= 0) {
-      this.pillAnchorEl.dataset.empty = 'true';
-      this.amountSpanEl.textContent = '+$0';
-      this.pillEl.dataset.bump = 'false';
-      return;
-    }
-
-    this.amountSpanEl.textContent = `+$${this.potCash.toLocaleString()}`;
-    this.pillEl.setAttribute(
-      'aria-label',
-      `Studio Rebound Pot: plus ${this.potCash} dollars on next hit`,
-    );
-    this.pillAnchorEl.dataset.empty = 'false';
-
-    if (animateBump && !this.reducedMotion && typeof window !== 'undefined') {
-      this.pillEl.dataset.bump = 'false';
-      void this.pillEl.offsetWidth;
-      this.pillEl.dataset.bump = 'true';
-      this.scheduleCleanup(() => {
-        this.pillEl.dataset.bump = 'false';
-      }, 480);
-    }
+    this.dispatchReboundStateEvent(animateBump);
   }
 
   private resolvePotOriginPoint(): { x: number; y: number } {
     const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
-    const vh = typeof window !== 'undefined' ? window.innerHeight : 844;
-    const rect = this.pillEl.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) {
-      return {
-        x: rect.left + rect.width * 0.5,
-        y: rect.top + rect.height * 0.5,
-      };
+    if (typeof document !== 'undefined') {
+      const flapEl =
+        this.container.querySelector<HTMLElement>('.ws7-rebound-flap, .ws7-turn-pill') ??
+        document.querySelector<HTMLElement>('.ws7-rebound-flap, .ws7-turn-pill');
+      if (flapEl) {
+        const rect = flapEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          return {
+            x: rect.left + rect.width * 0.5,
+            y: rect.top + rect.height * 0.5,
+          };
+        }
+      }
     }
     return {
       x: vw * 0.5,
-      y: vh <= 480 && vw > vh ? 57 : 70,
+      y: 28,
     };
   }
 

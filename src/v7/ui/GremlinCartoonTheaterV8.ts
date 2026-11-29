@@ -295,12 +295,12 @@ export function ensureGremlinTheaterStylesV8(doc?: Document): void {
       background:
         radial-gradient(
           ellipse 84% 72% at 50% 44%,
-          rgba(126, 70, 38, 0.56) 0%,
-          rgba(56, 30, 17, 0.82) 60%,
-          rgba(28, 15, 9, 0.91) 100%
+          rgba(28, 16, 10, 0.14) 0%,
+          rgba(28, 16, 10, 0.34) 64%,
+          rgba(20, 11, 7, 0.48) 100%
         );
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
       overflow: hidden;
       user-select: none;
       pointer-events: auto;
@@ -1347,7 +1347,7 @@ export function renderPodiumGremlinStandeesHTMLV8(
           data-lockout="${isLockout}"
           role="status"
           aria-label="${ribbonText}">
-      <span class="ws8gt-standee-pins">${pins.join('')}</span>
+      ${compact ? '' : `<span class="ws8gt-standee-pins">${pins.join('')}</span>`}
       <span class="ws8gt-brass-ribbon">${ribbonText}</span>
     </span>
   `.trim();
@@ -1640,7 +1640,8 @@ export function playGremlinCartoonSkitV8(
   const boingAtMs = reduced ? 360 : 1680;
 
   const scoreBefore = Math.max(0, Math.round(input.scoreBefore || 0));
-  const cashLost = Math.max(0, Math.round(input.cashLost || 0));
+  const rawCashLost = Math.max(0, Math.round(input.cashLost || 0));
+  const cashLost = Math.min(scoreBefore, rawCashLost);
   const scoreAfter = Math.max(0, scoreBefore - cashLost);
   const clampedGremlins = clampInt(input.newGremlinCount || 1, 1, 4);
   const initialGremlins = Math.max(1, clampedGremlins - 1);

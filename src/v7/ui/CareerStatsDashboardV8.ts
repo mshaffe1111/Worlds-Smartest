@@ -1197,7 +1197,49 @@ export function openCareerStatsDashboardModalV8(
   const existing = container.querySelector('.ws8-cs-backdrop');
   if (existing) existing.remove();
 
-  const ledger = opts?.ledger ?? loadCareerStatsLedgerV8();
+  const rawLedger = opts?.ledger ?? loadCareerStatsLedgerV8();
+  let ledger: CareerStatsLedgerV8 = rawLedger;
+  if (
+    rawLedger.totalMatchesPlayed === 0 &&
+    typeof window !== 'undefined' &&
+    window.localStorage
+  ) {
+    try {
+      const rawSave = window.localStorage.getItem('ws_v7_campaign_save_1');
+      if (rawSave) {
+        const parsedSave = JSON.parse(rawSave) as {
+          episodesPlayed?: number;
+          episodesWon?: number;
+          cleanPurseCash?: number;
+          contrabandTrunkCash?: number;
+          returningChampStreak?: number;
+        };
+        const epPlayed = Math.max(0, Math.floor(parsedSave.episodesPlayed ?? 0));
+        const epWon = Math.min(epPlayed, Math.max(0, Math.floor(parsedSave.episodesWon ?? 0)));
+        if (epPlayed > 0 || epWon > 0) {
+          const totalPurse =
+            Math.max(0, Math.floor(parsedSave.cleanPurseCash ?? 0)) +
+            Math.max(0, Math.floor(parsedSave.contrabandTrunkCash ?? 0));
+          ledger = {
+            ...rawLedger,
+            totalMatchesPlayed: epPlayed,
+            totalMatchesWon: epWon,
+            lifetimeCashEarned: Math.max(rawLedger.lifetimeCashEarned, totalPurse),
+            bestAnswerStreakEver: Math.max(
+              rawLedger.bestAnswerStreakEver,
+              Math.floor(parsedSave.returningChampStreak ?? 0),
+            ),
+            bestMatchWinStreakEver: Math.max(
+              rawLedger.bestMatchWinStreakEver,
+              Math.floor(parsedSave.returningChampStreak ?? 0),
+            ),
+          };
+        }
+      }
+    } catch {
+      // Ignore storage fallback error
+    }
+  }
   const dailyStreak = Math.max(0, Math.floor(opts?.dailyStreak ?? 0));
   const bestDailyStreak = Math.max(
     dailyStreak,

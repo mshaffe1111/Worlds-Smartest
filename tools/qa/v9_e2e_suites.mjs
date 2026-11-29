@@ -18,6 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   DIST_BUDGET_BYTES,
+  INITIAL_BOOT_BUDGET_BYTES,
   REPO_ROOT,
   runAllStaticGates,
 } from './v9_static_gates.mjs';
@@ -304,19 +305,22 @@ async function probeCapabilities(browser) {
     };
     const tel = hooks.getTelemetry ? api.getTelemetry() : {};
     const hub = {
-      hasCampaign: hasBtn(/play-campaign/i, /CAMPAIGN/i),
-      hasDaily: hasBtn(/play-daily/i, /DAILY/i),
-      hasBlitz: hasBtn(/blitz/i, /60s\\s*BLITZ|60-SECOND\\s*BLITZ/i),
-      hasSweeps: hasBtn(/sweeps/i, /SWEEPS/i),
-      hasShowroom: hasBtn(/showroom/i, /PRIZE\\s*SHOWROOM/i),
-      hasQuickShow: hasBtn(/quick-show/i, /QUICK\\s*SHOW/i),
-      hasCouch: hasBtn(/couch-party/i, /2P\\s*COUCH/i),
+      hasOptionsCorner: hasBtn(/open-options/i, /OPTIONS/i),
+      hasCampaign: hasBtn(/play-campaign/i, /PLAY\\s*CAMPAIGN/i),
+      hasDaily: hasBtn(/play-daily/i, /DAILY\\s*BROADCAST/i),
+      hasGameModes: hasBtn(/open-game-modes/i, /GAME\\s*MODES/i),
+      hasBackstageHub: hasBtn(/open-backstage-hub/i, /SHOWROOM\\s*&\\s*BACKSTAGE/i),
     };
     return {
       hooks,
       hub,
       boardCatalogCount: tel.boardCatalogCount || 0,
-      has3TierHub: hub.hasBlitz && hub.hasSweeps && hub.hasShowroom,
+      has3TierHub:
+        hub.hasOptionsCorner &&
+        hub.hasCampaign &&
+        hub.hasDaily &&
+        hub.hasGameModes &&
+        hub.hasBackstageHub,
       hasAllV9Hooks:
         hooks.getShowroomState &&
         hooks.getSweepsState &&
@@ -409,10 +413,39 @@ async function enterCampaignBoard(browser) {
 }
 
 async function enableTurboIfOff(browser) {
+  const alreadyVisible = await browser.evalJs(
+    'Boolean(document.querySelector("button[data-action=\\"toggle-turbo\\"]"))',
+  );
+  if (!alreadyVisible) {
+    const hasHudMenu = await browser.evalJs(
+      'Boolean(document.querySelector("button[data-action=\\"hud-menu\\"]"))',
+    );
+    if (hasHudMenu) {
+      const drawerOpen = await browser.evalJs(
+        'Boolean(document.querySelector(".ws7-mobile-hud-drawer:not(.ws7-hidden)"))',
+      );
+      if (!drawerOpen) {
+        await browser.clickSelector('button[data-action="hud-menu"]').catch(() => {});
+        await sleep(120);
+      }
+      await browser.clickSelector('.ws7-mobile-hud-drawer button[data-action="open-options"]').catch(() => {});
+    } else {
+      await browser.clickSelector('button[data-action="open-options"]').catch(() => {});
+    }
+    await sleep(180);
+  }
   await browser.evalJs(`(() => {
-    const btn = document.querySelector('button.ws9-turbo-pill[data-action="turbo"]');
-    if (btn && btn.dataset.active !== 'true') btn.click();
+    const btn = document.querySelector('button[data-action="toggle-turbo"]');
+    if (!btn) return false;
+    const isPressed = btn.getAttribute('aria-pressed') === 'true' || /4×|ON/i.test(btn.innerText || '');
+    if (!isPressed) btn.click();
+    return true;
   })()`);
+  await sleep(120);
+  if (!alreadyVisible) {
+    await browser.pressKey('Escape').catch(() => {});
+    await sleep(140);
+  }
 }
 
 async function dismissTheaterIfPresent(browser) {
@@ -640,12 +673,24 @@ async function completeWinnersCircleSprint(browser, oracle, { wantCorrect = true
   return summaryText;
 }
 
+async function openGameModesAndClick(browser, action) {
+  await browser.clickSelector('button[data-action="open-game-modes"]');
+  await sleep(160);
+  await browser.clickSelector(`button[data-action="${action}"]`);
+}
+
+async function openBackstageAndClick(browser, action) {
+  await browser.clickSelector('button[data-action="open-backstage-hub"]');
+  await sleep(160);
+  await browser.clickSelector(`button[data-action="${action}"]`);
+}
+
 async function findAndTriggerVipBluff(browser, baseUrl, oracle, { wantCorrect = true } = {}) {
   // Quick Show CLASSIC_TOTE guarantees 1-2 open VIP_BLUFF squares on Turns 1..4 (before Turn 5 reRackFreshWave clears tvTwistV9)
   const launchQuickShow = async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="quick-show"]');
+    await openGameModesAndClick(browser, 'quick-show');
     await sleep(220);
     await browser.clickSelector('button.ws66-qp-format-btn[data-mode="CLASSIC_TOTE"]').catch(() => {});
     await sleep(80);
@@ -706,7 +751,7 @@ async function runSmokeMode({ browser, baseUrl, opts }) {
     });
     await runCase(
       results,
-      { id: 'SMOKE-STATIC', tier: 'SMOKE', req: 'R10', name: 'Static & bundle gates (S1–S6, dist < 20MB)', strict: opts.strict },
+      { id: 'SMOKE-STATIC', tier: 'SMOKE', req: 'R10', name: 'Static & bundle gates (S1–S6, initial boot < 4MB)', strict: opts.strict },
       async () => {
         const fails = staticReport.gates.filter((g) => g.status === 'FAIL' || (opts.strict && !g.ok));
         if (fails.length > 0) throw new Error(fails.map((f) => `${f.gate}[${f.status}]: ${f.details}`).join(' | '));
@@ -852,53 +897,89 @@ async function runTier1({ browser, baseUrl, opts, staticReport, oracle }) {
   const strict = opts.strict;
   const caps = await initTierSession(browser, baseUrl, 1440, 900);
 
-  // --- R9: Sleek 3-Tier Title Hub ---
-  await runCase(results, { id: 'T1-R9-01', tier: 1, req: 'R9', name: 'Title Hub Tier 1 renders Campaign + Daily Show hero buttons', strict }, async () => {
-    if (!caps.hub.hasCampaign || !caps.hub.hasDaily || !caps.has3TierHub) {
-      throw new Error(`Missing Tier 1 Campaign/Daily CTA on 3-Tier Hub (${JSON.stringify(caps.hub)})`);
+  // --- R9: v10.1 AAA Console Hub (4 Primary Buttons + Corner OPTIONS + Editorial Modals) ---
+  await runCase(results, { id: 'T1-R9-01', tier: 1, req: 'R9', name: 'Root Title Hub renders <=6 bordered containers: corner OPTIONS + marquee + 4 clean badge-free primary buttons', strict }, async () => {
+    if (!caps.hub.hasCampaign || !caps.hub.hasDaily || !caps.hub.hasGameModes || !caps.hub.hasBackstageHub || !caps.hub.hasOptionsCorner) {
+      throw new Error(`Missing 4-Button Console Hub CTA (${JSON.stringify(caps.hub)})`);
     }
-    return 'Tier 1 Campaign + Daily rendered';
+    const integrity = await browser.assertTitleHubLayoutIntegrity();
+    return `4-Button Hub rendered cleanly (bordered=${integrity.borderedContainers}, openVert=${Math.round((integrity.stageOpenVertPct || 0) * 100)}%)`;
   });
-  await runCase(results, { id: 'T1-R9-02', tier: 1, req: 'R9', name: 'Title Hub Tier 2 renders 60s Blitz + Sweeps Streak 2-card row', strict }, async () => {
-    if (!caps.hub.hasBlitz || !caps.hub.hasSweeps) {
-      throw new Error(`Missing Hub Tier 2 (60s Blitz / Sweeps Streak): ${JSON.stringify(caps.hub)}`);
+  await runCase(results, { id: 'T1-R9-02', tier: 1, req: 'R9', name: 'GAME MODES modal opens with Quick Show, 60s Blitz, Sweeps Week, 2P Couch, Broadcast Booth, TV Guide & Tape Archive', strict }, async () => {
+    await browser.clickSelector('button[data-action="open-game-modes"]');
+    await sleep(200);
+    const modalCheck = await browser.evalJs(`(() => {
+      const actions = ['quick-show', 'play-blitz', 'open-sweeps', 'couch-party', 'blitz-booth', 'open-tv-guide', 'open-daily-archive'];
+      const found = actions.filter(a => Boolean(document.querySelector('.ws10-hub-submodal button[data-action="' + a + '"]')));
+      return { found, missing: actions.filter(a => !found.includes(a)) };
+    })()`);
+    await browser.pressKey('Escape');
+    await sleep(160);
+    if (modalCheck.missing.length > 0) {
+      throw new Error(`GAME MODES modal missing items: ${JSON.stringify(modalCheck)}`);
     }
-    return 'Tier 2 Blitz + Sweeps rendered';
+    return `GAME MODES modal rendered all ${modalCheck.found.length} items`;
   });
-  await runCase(results, { id: 'T1-R9-03', tier: 1, req: 'R9', name: 'Title Hub Tier 3 renders unified Prize Showroom tile with SC & Plinko badge', strict }, async () => {
-    if (!caps.hub.hasShowroom) throw new Error('Missing Tier 3 Prize Showroom tile');
-    const txt = await browser.evalJs('document.body.innerText');
-    if (!/SHOWROOM\s*CASH|\$\d+/i.test(txt)) throw new Error('Prize Showroom tile missing live Showroom Cash readout');
-    return 'Tier 3 Prize Showroom rendered with live SC';
+  await runCase(results, { id: 'T1-R9-03', tier: 1, req: 'R9', name: 'SHOWROOM & BACKSTAGE modal opens with live Showroom Cash, Clean/Backstage/Spokes & 3 destinations', strict }, async () => {
+    await browser.clickSelector('button[data-action="open-backstage-hub"]');
+    await sleep(200);
+    const check = await browser.evalJs(`(() => {
+      const modal = document.querySelector('.ws10-hub-submodal');
+      const txt = modal ? (modal.innerText || '') : '';
+      const actions = ['open-showroom', 'open-prop-trunk', 'open-trophy-vault'];
+      const found = actions.filter(a => Boolean(modal?.querySelector('button[data-action="' + a + '"]')));
+      return { hasCash: /SHOWROOM\\s*CASH|\\$\\d+/i.test(txt), hasClean: /CLEAN:/i.test(txt), hasSpokes: /SPOKES:/i.test(txt), found };
+    })()`);
+    await browser.pressKey('Escape');
+    await sleep(160);
+    if (!check.hasCash || !check.hasClean || !check.hasSpokes || check.found.length !== 3) {
+      throw new Error(`SHOWROOM & BACKSTAGE modal incomplete: ${JSON.stringify(check)}`);
+    }
+    return 'SHOWROOM & BACKSTAGE modal rendered live currency & all 3 destinations';
   });
-  await runCase(results, { id: 'T1-R9-04', tier: 1, req: 'R9', name: 'Top Utility Bar (?, Stats, Sound, Options) & Bottom Studio Floor Strip (Quick Show | 2P Couch)', strict }, async () => {
-    if (!caps.hub.hasQuickShow || !caps.hub.hasCouch) throw new Error('Quick Show or 2P Couch missing from Studio Floor Strip');
-    return 'Utility Bar + Floor Strip present';
+  await runCase(results, { id: 'T1-R9-04', tier: 1, req: 'R9', name: 'Hidden OPTIONS modal exposes Build v10.1, Full Screen toggle, real Search for Update, Rules & Stats', strict }, async () => {
+    await browser.clickSelector('.ws9-hub-top-bar button[data-action="open-options"]');
+    await sleep(220);
+    const pre = await browser.evalJs(`(() => {
+      const txt = document.body.innerText || '';
+      return {
+        hasBuild: /BUILD\\s*v10\\.1/i.test(txt),
+        hasFs: Boolean(document.querySelector('button[data-action="toggle-fullscreen"]')),
+        hasUpd: Boolean(document.querySelector('button[data-action="search-for-update"]')),
+        hasRules: Boolean(document.querySelector('button[data-action="how-to-play"]')),
+        hasStats: Boolean(document.querySelector('button[data-action="career-stats"]')),
+      };
+    })()`);
+    if (!pre.hasBuild || !pre.hasFs || !pre.hasUpd || !pre.hasRules || !pre.hasStats) {
+      throw new Error(`OPTIONS modal missing controls: ${JSON.stringify(pre)}`);
+    }
+    await browser.clickSelector('button[data-action="search-for-update"]');
+    await browser.waitFor(
+      '/Studio 6A is up to date|New Broadcast Release Detected|Offline mode|Could not reach Master Control/i.test(document.querySelector("[data-role=\\"update-status-inline\\"]")?.textContent || "")',
+      6_000,
+    );
+    const statusText = await browser.evalJs('document.querySelector("[data-role=\\"update-status-inline\\"]")?.textContent || ""');
+    await browser.pressKey('Escape');
+    await browser.waitFor('Boolean(document.querySelector(".ws9-hub-top-bar button[data-action=\\"open-options\\"]"))', 4_000);
+    await sleep(160);
+    return `OPTIONS verified (Build v10.1, FS, Rules, Stats, Update="${statusText.slice(0, 48)}")`;
   });
   await runCase(results, { id: 'T1-R9-05', tier: 1, req: 'R9', name: 'Title Hub zero horizontal overflow & zero ellipsis truncation at 1440x900', strict }, async () => {
     const layout = await browser.assertNoOverflowOrEllipsis({ allowScroll: false });
     return `1440x900 sw=${layout.sw} sh=${layout.sh}, 0 ellipsis`;
   });
-  await runCase(results, { id: 'T1-R9-06', tier: 1, req: 'R9', name: 'Forensic P0: Hub top bar dedicated OPTIONS -> Settings (Reset Save), BOOTH not nested in 60S BLITZ <button>, Campaign $222K', strict }, async () => {
+  await runCase(results, { id: 'T1-R9-06', tier: 1, req: 'R9', name: 'Forensic P0: Hub corner OPTIONS -> 2-step Reset Save, Campaign $222K, Clean In-Match HUD & <=6 Question Monitor boxes', strict }, async () => {
     const audit = await browser.evalJs(`(() => {
       const topBar = document.querySelector('.ws9-hub-top-bar');
-      const optsBtn = topBar ? Array.from(topBar.querySelectorAll('button')).find(b => /OPTIONS|SETTINGS/i.test(b.innerText || b.getAttribute('aria-label') || b.dataset?.action || '')) : null;
-      const blitzCard = document.querySelector('.ws9-card-blitz');
-      const nestedBoothInBlitz = blitzCard ? Array.from(blitzCard.querySelectorAll('button')).some(b => /BOOTH/i.test(b.innerText || '')) : false;
+      const optsBtn = topBar ? topBar.querySelector('button[data-action="open-options"]') : null;
       const campSub = (document.querySelector('.ws9-card-campaign')?.innerText || '');
       const has222k = /\\$222K/i.test(campSub);
-      return { hasOptsBtn: Boolean(optsBtn), nestedBoothInBlitz, has222k, campSub: campSub.replace(/\\s+/g, ' ').slice(0, 80) };
+      return { hasOptsBtn: Boolean(optsBtn), has222k, campSub: campSub.replace(/\\s+/g, ' ').slice(0, 80) };
     })()`);
-    if (!audit.hasOptsBtn || audit.nestedBoothInBlitz || !audit.has222k) {
+    if (!audit.hasOptsBtn || !audit.has222k) {
       throw new Error(`Hub P0 check FAILED: ${JSON.stringify(audit)}`);
     }
-    await browser.clickSelector('.ws9-hub-top-bar button[data-action="open-options"]').catch(async () => {
-      await browser.evalJs(`(() => {
-        const topBar = document.querySelector('.ws9-hub-top-bar');
-        const optsBtn = Array.from(topBar.querySelectorAll('button')).find(b => /OPTIONS|SETTINGS/i.test(b.innerText || b.getAttribute('aria-label') || b.dataset?.action || ''));
-        optsBtn?.click();
-      })()`);
-    });
+    await browser.clickSelector('.ws9-hub-top-bar button[data-action="open-options"]');
     await sleep(220);
     await browser.clickSelector('button[data-action="reset-save"]');
     await sleep(160);
@@ -907,7 +988,7 @@ async function runTier1({ browser, baseUrl, opts, staticReport, oracle }) {
     if (!hasConfirm) {
       throw new Error('Hub OPTIONS -> Reset Save did not mount 2-step confirm-reset-save button');
     }
-    return 'Forensic P0 Hub passed: OPTIONS -> 2-step Reset Save, BOOTH unnested, Campaign $222K';
+    return 'Forensic P0 Hub passed: corner OPTIONS -> 2-step Reset Save, Campaign $222K';
   });
 
   // --- R1: Prize Catalog Showroom, Curtain Gamble, Zonks, Den & Cosmetics ---
@@ -1040,7 +1121,7 @@ async function runTier1({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T1-R2-01', tier: 1, req: 'R2', name: '60-Second Blitz launches in 1 tap from Hub Tier 2 with 60s timer & 0 AI wait', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="play-blitz"]');
+    await openGameModesAndClick(browser, 'play-blitz');
     await sleep(350);
     const ok = await browser.evalJs('Boolean(document.querySelector(".ws9-blitz-hud") && document.querySelector("button[data-action=\\"blitz-pass\\"]"))');
     if (!ok) throw new Error('Blitz HUD or PASS bar did not mount');
@@ -1117,7 +1198,7 @@ async function runTier1({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T1-R3-01', tier: 1, req: 'R3', name: 'Quick Show Custom Broadcast Booth displays 6 Vibe Packs', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: false, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="quick-show"]');
+    await openGameModesAndClick(browser, 'quick-show');
     await sleep(250);
     const packCount = await browser.evalJs('document.querySelectorAll(".ws9-vibe-card[data-vibe-pack]").length');
     if (packCount < 6) throw new Error(`Expected 6 Vibe Packs in Quick Show Booth, got ${packCount}`);
@@ -1156,7 +1237,7 @@ async function runTier1({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T1-R3-05', tier: 1, req: 'R3', name: '2-Podium Couch Showdown exposes Easy/Mixed/Shark Per-Podium Skill Dials for equal dollars', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: false, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="couch-party"]');
+    await openGameModesAndClick(browser, 'couch-party');
     await sleep(250);
     const dials = await browser.evalJs('document.querySelectorAll("[data-skill-dial]").length');
     if (dials < 6) throw new Error(`Expected 6 P1/P2 skill dial buttons (Easy/Mixed/Shark x 2), got ${dials}`);
@@ -1264,13 +1345,20 @@ async function runTier1({ browser, baseUrl, opts, staticReport, oracle }) {
     if (vipManifestCheck.count < 7) throw new Error(`Expected 7 VIPs in atlas_manifest_v9.json, got ${vipManifestCheck.count}`);
     return `7 VIP Celebrities verified in atlas (${vipManifestCheck.vips.join(',')})`;
   });
-  await runCase(results, { id: 'T1-R4-04', tier: 1, req: 'R4', name: 'Top HUD ⚡ TURBO toggle accelerates AI turns to ~0.4s', strict }, async () => {
+  await runCase(results, { id: 'T1-R4-04', tier: 1, req: 'R4', name: 'MENU -> OPTIONS TURBO toggle accelerates AI turns to ~0.4s', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await enterCampaignBoard(browser);
-    await browser.clickSelector('button.ws9-turbo-pill[data-action="turbo"]');
-    const active = await browser.evalJs('document.querySelector("button.ws9-turbo-pill")?.dataset.active');
-    if (active !== 'true') throw new Error(`Turbo toggle did not activate (data-active=${active})`);
-    return '⚡ TURBO toggle activated cleanly';
+    await browser.clickSelector('button[data-action="hud-menu"]');
+    await sleep(160);
+    await browser.clickSelector('.ws7-mobile-hud-drawer button[data-action="open-options"]');
+    await sleep(200);
+    await browser.clickSelector('button[data-action="toggle-turbo"]');
+    await sleep(120);
+    const active = await browser.evalJs('document.querySelector("button[data-action=\\"toggle-turbo\\"]")?.getAttribute("aria-pressed")');
+    await browser.pressKey('Escape');
+    await sleep(140);
+    if (active !== 'true') throw new Error(`Turbo toggle did not activate (aria-pressed=${active})`);
+    return 'MENU -> OPTIONS TURBO toggle activated cleanly';
   });
   await runCase(results, { id: 'T1-R4-05', tier: 1, req: 'R4', name: 'Runaway TKO Mercy Bell hidden before Turn 7 & appears on Turn 7+ lead', strict }, async () => {
     const preTko = await browser.evalJs('Boolean(document.querySelector(".ws9-mercy-bell-pill:not(.ws7-hidden)"))');
@@ -1288,7 +1376,7 @@ async function runTier1({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T1-R5-01', tier: 1, req: 'R5', name: 'Sweeps Week 5-Night Gauntlet opens from Hub & initializes getSweepsState()', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="open-sweeps"]');
+    await openGameModesAndClick(browser, 'open-sweeps');
     await sleep(250);
     const st = await browser.evalJs('window.__WS_V7__.getSweepsState()');
     if (!st || typeof st.currentNight !== 'number') throw new Error(`Invalid sweeps state: ${JSON.stringify(st)}`);
@@ -1401,7 +1489,7 @@ async function runTier1({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T1-R6-04', tier: 1, req: 'R6', name: 'Quick Show loss offers 1-tap RETURN CHAMPION REMATCH', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="quick-show"]');
+    await openGameModesAndClick(browser, 'quick-show');
     await sleep(220);
     await browser.clickSelector('button[data-action="launch-quick-show"]');
     await browser.waitFor('window.__WS_V7__?.getTelemetry?.()?.phase === "BOARD_SELECT"', 15_000);
@@ -1540,7 +1628,7 @@ async function runTier1({ browser, baseUrl, opts, staticReport, oracle }) {
     if (s1.status !== 'PASS') throw new Error(`Unexpected S1 status: ${s1.status}`);
     return s1.details;
   });
-  await runCase(results, { id: 'T1-R10-02', tier: 1, req: 'R10', name: 'Static S2: dist/ < 20.00 MB budget verified', strict }, async () => {
+  await runCase(results, { id: 'T1-R10-02', tier: 1, req: 'R10', name: 'Static S2: initial boot payload < 4.00 MB budget verified', strict }, async () => {
     if (!staticReport) pendingV9('Skipped static gates (--skip-static)');
     const s2 = staticReport.gates.find((g) => g.gate === 'S2_BUNDLE_SIZE_BUDGET');
     if (!s2 || s2.status === 'FAIL') throw new Error(s2?.details || 'S2 failed');
@@ -1570,7 +1658,7 @@ async function runTier1({ browser, baseUrl, opts, staticReport, oracle }) {
     if (leaks.length > 0) throw new Error(`Computed dark-navy leaks found: ${JSON.stringify(leaks.slice(0, 5))}`);
     return '0 computed dark-navy leaks';
   });
-  await runCase(results, { id: 'T1-R10-06', tier: 1, req: 'R8/R10', name: 'Static S5 & S6 (P0): Zero mobileCrowdApron & trueAspect crowd formula verified', strict }, async () => {
+  await runCase(results, { id: 'T1-R10-06', tier: 1, req: 'R8/R10', name: 'Static S5 & S6 (P0): Zero mobileCrowdApron, Stage 1 scenic lazy-load & 0 2D crowd cutouts verified', strict }, async () => {
     if (!staticReport) pendingV9('Skipped static gates (--skip-static)');
     const s5 = staticReport.gates.find((g) => g.gate === 'S5_NO_MOBILE_CROWD_APRON_P0');
     const s6 = staticReport.gates.find((g) => g.gate === 'S6_CROWD_ASPECT_RATIO');
@@ -1738,7 +1826,7 @@ async function runTier2({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T2-R2-01', tier: 2, req: 'R2', name: 'Blitz clock clamped strictly at 75.0s cap on consecutive +3s hits', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="play-blitz"]');
+    await openGameModesAndClick(browser, 'play-blitz');
     await sleep(300);
     let maxClock = 0;
     for (let i = 0; i < 7; i++) {
@@ -1755,7 +1843,7 @@ async function runTier2({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T2-R2-02', tier: 2, req: 'R2', name: 'Blitz first 3 Passes cost 0.0s; Pass #4+ costs -2.0s and resets streak', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="play-blitz"]');
+    await openGameModesAndClick(browser, 'play-blitz');
     await sleep(300);
     for (let p = 1; p <= 4; p++) {
       await browser.waitFor('Boolean(document.querySelector("button[data-action=\\"blitz-pass\\"]:not([disabled])"))', 4_000);
@@ -1775,7 +1863,7 @@ async function runTier2({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T2-R2-03', tier: 2, req: 'R2', name: 'Blitz wrong answer deducts -4.0s and floors clock at >= 0.0s', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="play-blitz"]');
+    await openGameModesAndClick(browser, 'play-blitz');
     await browser.waitFor('Boolean(document.querySelector("#ws7-toy-mount [data-choice-idx]:not([disabled])"))', 8_000);
     await sleep(250);
     for (let skip = 0; skip < 3; skip++) {
@@ -1799,7 +1887,7 @@ async function runTier2({ browser, baseUrl, opts, staticReport, oracle }) {
     await browser.setViewport(390, 844, { mobile: true, dpr: 1 });
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="play-blitz"]');
+    await openGameModesAndClick(browser, 'play-blitz');
     await browser.waitFor(
       'Boolean(document.querySelector("button[data-action=\\"blitz-pass\\"].ws9-blitz-pass-bar") && document.querySelector("#ws7-toy-mount [data-choice-idx]"))',
       8_000,
@@ -1840,7 +1928,7 @@ async function runTier2({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T2-R3-01', tier: 2, req: 'R3', name: 'Booth refuses >3 Red Veto Stamps and maintains >=3 remaining categories', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="blitz-booth"]');
+    await openGameModesAndClick(browser, 'blitz-booth');
     await sleep(250);
     for (let i = 0; i < 4; i++) {
       await browser.evalFn((idx) => {
@@ -1871,7 +1959,7 @@ async function runTier2({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T2-R3-03', tier: 2, req: 'R3', name: '2P Couch Per-Podium Skill Dials (Easy vs Shark) keep equal tile dollar values', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="couch-party"]');
+    await openGameModesAndClick(browser, 'couch-party');
     await sleep(220);
     await browser.clickSelector('button.wsc8-skill-btn[data-podium-skill="0"][data-skill-dial="EASY"]');
     await browser.clickSelector('button.wsc8-skill-btn[data-podium-skill="1"][data-skill-dial="SHARK"]');
@@ -1893,7 +1981,7 @@ async function runTier2({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T2-R3-04', tier: 2, req: 'R3', name: 'Hot Mic 10.0s timer stays paused on Privacy Handoff card until receiver taps Ready', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="couch-party"]');
+    await openGameModesAndClick(browser, 'couch-party');
     await sleep(220);
     await browser.clickSelector('button[data-action="couch-step-up"]');
     await browser.waitFor('window.__WS_V7__?.getTelemetry?.()?.phase === "BOARD_SELECT"', 18_000);
@@ -1904,7 +1992,7 @@ async function runTier2({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T2-R3-05', tier: 2, req: 'R3', name: '2P Couch 17-Mode rotary stepper cycles all 17 board modes cleanly', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="couch-party"]');
+    await openGameModesAndClick(browser, 'couch-party');
     await sleep(200);
     const seen = new Set();
     for (let i = 0; i < 17; i++) {
@@ -2207,7 +2295,7 @@ async function runTier2({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T2-R6-05', tier: 2, req: 'R6', name: 'Quick Show Rematch retains selected Vibe Pack & Red Veto Stamps', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="quick-show"]');
+    await openGameModesAndClick(browser, 'quick-show');
     await sleep(220);
     await browser.clickSelector('.ws9-vibe-card[data-vibe-pack="AFTER_HOURS_LOUNGE"]');
     await sleep(120);
@@ -2471,13 +2559,15 @@ async function runTier2({ browser, baseUrl, opts, staticReport, oracle }) {
     const layout = await browser.assertNoOverflowOrEllipsis({ allowScroll: true });
     return `390x844 sw=${layout.sw} <= vw=${layout.vw}`;
   });
-  await runCase(results, { id: 'T2-R9-04', tier: 2, req: 'R9', name: 'Opening & closing How To Play / Rules modal preserves clean Hub state', strict }, async () => {
+  await runCase(results, { id: 'T2-R9-04', tier: 2, req: 'R9', name: 'Opening & closing How To Play / Rules modal via OPTIONS preserves clean Hub state', strict }, async () => {
+    await browser.clickSelector('.ws9-hub-top-bar button[data-action="open-options"]');
+    await sleep(180);
     await browser.clickSelector('button[data-action="how-to-play"]');
     await sleep(200);
     await browser.pressKey('Escape');
     await sleep(150);
     browser.assertCleanRuntime();
-    return 'Rules modal open/close clean';
+    return 'Rules modal open/close via OPTIONS clean';
   });
   await runCase(results, { id: 'T2-R9-05', tier: 2, req: 'R9', name: 'LocalStorage persistence across page reload preserves player state cleanly', strict }, async () => {
     await browser.evalJs('localStorage.setItem("ws_v9_qa_probe", "ok")');
@@ -2487,11 +2577,45 @@ async function runTier2({ browser, baseUrl, opts, staticReport, oracle }) {
     if (val !== 'ok') throw new Error('localStorage did not persist across reload');
     return 'Reload persistence verified';
   });
-  await runCase(results, { id: 'T2-R9-06', tier: 2, req: 'R9/R8', name: 'Top HUD zero-overlap & zero-clipping across 1440x900, 390x844, and 390x660', strict }, async () => {
+  await runCase(results, { id: 'T2-R9-06', tier: 2, req: 'R9/R8', name: 'Top HUD zero-overlap, clean MENU-only bar & <=6 Question Monitor bordered boxes across 1440x900, 390x844, 390x660', strict }, async () => {
     await browser.relaunchBrowser();
     await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await enterCampaignBoard(browser);
+    const hudAudit = await browser.evalJs(`(() => {
+      const btns = Array.from(document.querySelectorAll('.ws7-bug-actions > button')).map(b => b.dataset.action || '');
+      const hasMenu = btns.includes('hud-menu');
+      const hasClutter = ['rules', 'props', 'sound', 'fullscreen', 'hub'].some(a => btns.includes(a));
+      return { btns, hasMenu, hasClutter };
+    })()`);
+    if (!hudAudit.hasMenu || hudAudit.hasClutter) {
+      throw new Error(`In-match HUD clutter/missing MENU at 1440x900: ${JSON.stringify(hudAudit)}`);
+    }
+    await browser.clickSelector('button[data-action="hud-menu"]');
+    await sleep(160);
+    const drawerAudit = await browser.evalJs(`(() => {
+      const drawer = document.querySelector('.ws7-mobile-hud-drawer');
+      const visible = Boolean(drawer && !drawer.classList.contains('ws7-hidden'));
+      const actions = drawer
+        ? Array.from(drawer.querySelectorAll('button')).map(b => b.dataset.action || '')
+        : [];
+      return {
+        visible,
+        actions,
+        hasOpenOptions: actions.includes('open-options'),
+        hasRules: actions.includes('rules'),
+        hasHub: actions.includes('hub'),
+      };
+    })()`);
+    if (!drawerAudit.visible || !drawerAudit.hasOpenOptions || !drawerAudit.hasRules || !drawerAudit.hasHub) {
+      throw new Error(`Pause menu drawer missing expected items: ${JSON.stringify(drawerAudit)}`);
+    }
+    await browser.clickSelector('button[data-action="hud-menu"]');
+    await sleep(140);
+    const drawerClosed = await browser.evalJs(`Boolean(document.querySelector('.ws7-mobile-hud-drawer.ws7-hidden'))`);
+    if (!drawerClosed) {
+      throw new Error('Pause menu drawer did not close on second hud-menu click');
+    }
     const d1440 = await browser.assertTopHudZeroOverlap();
     await browser.setViewport(390, 844, { mobile: true, dpr: 1 });
     await sleep(220);
@@ -2502,7 +2626,33 @@ async function runTier2({ browser, baseUrl, opts, staticReport, oracle }) {
     const d660 = await browser.assertTopHudZeroOverlap();
     await browser.assertSignsAndCrowdPlacement({ mobileMode: true });
     await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
-    return `HUD 0-overlap verified: 1440(${d1440.itemCount}), 390x844(${d390.itemCount}), 390x660(${d660.itemCount})`;
+    await sleep(160);
+    await browser.clickBoardTileFromTelemetry();
+    await sleep(220);
+    await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+    await browser.waitFor('Boolean(document.querySelector(".ws7-question-chassis:not(.ws7-hidden)"))', 10_000);
+    const qAudit = await browser.evalJs(`(() => {
+      const chassis = document.querySelector('.ws7-question-chassis:not(.ws7-hidden)');
+      if (!chassis) return { found: false, borderedContainers: -1 };
+      const borderedContainers = Array.from(chassis.querySelectorAll('*')).filter(el => {
+        const st = getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false;
+        const r = el.getBoundingClientRect();
+        if (r.width <= 12 || r.height <= 12) return false;
+        const bw = Math.max(
+          parseFloat(st.borderTopWidth) || 0,
+          parseFloat(st.borderRightWidth) || 0,
+          parseFloat(st.borderBottomWidth) || 0,
+          parseFloat(st.borderLeftWidth) || 0,
+        );
+        return bw > 0;
+      }).length;
+      return { found: true, borderedContainers };
+    })()`);
+    if (!qAudit.found || qAudit.borderedContainers > 6) {
+      throw new Error(`Question Monitor bordered containers violation: ${JSON.stringify(qAudit)}`);
+    }
+    return `Clean HUD (MENU drawer open/close) & Question Monitor (bordered=${qAudit.borderedContainers}<=6) + 0-overlap verified: 1440(${d1440.itemCount}), 390x844(${d390.itemCount}), 390x660(${d660.itemCount})`;
   });
   await runCase(results, { id: 'T2-R9-07', tier: 2, req: 'R9', name: 'Title Hub 0px overlap, single mount, <=720px desktop stack & Marquee width/height across 5 viewports', strict }, async () => {
     const checks = [];
@@ -2560,10 +2710,10 @@ async function runTier2({ browser, baseUrl, opts, staticReport, oracle }) {
     browser.assertCleanRuntime();
     return '0 pageExceptions, 0 consoleErrors';
   });
-  await runCase(results, { id: 'T2-R10-05', tier: 2, req: 'R10', name: 'dist/ production bundle remains strictly under 20,000,000 bytes (20.00 MB decimal)', strict }, async () => {
+  await runCase(results, { id: 'T2-R10-05', tier: 2, req: 'R10', name: 'Initial boot payload remains strictly under 4,000,000 bytes (4.00 MB decimal)', strict }, async () => {
     const staticCheck = runAllStaticGates({ skipBuild: true, baseline: true });
     const s2 = staticCheck.gates.find((g) => g.gate === 'S2_BUNDLE_SIZE_BUDGET');
-    if (s2.distBytes >= DIST_BUDGET_BYTES) throw new Error(`dist/ exceeds 20.00 MB decimal (${DIST_BUDGET_BYTES} B): ${s2.distBytes}`);
+    if (s2.initialBootBytes >= INITIAL_BOOT_BUDGET_BYTES) throw new Error(`Initial boot payload exceeds 4.00 MB decimal (${INITIAL_BOOT_BUDGET_BYTES} B): ${s2.initialBootBytes}`);
     return s2.details;
   });
 
@@ -2609,7 +2759,7 @@ async function runTier3({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T3-02', tier: 3, req: 'R2+R3', name: '60-Second Blitz + Custom Booth Vibe Pack + 3 Red Veto Stamps + Daily Immunity', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="blitz-booth"]');
+    await openGameModesAndClick(browser, 'blitz-booth');
     await sleep(220);
     await browser.evalJs('document.querySelectorAll(".ws9-vibe-card[data-vibe-pack]")[1]?.click()');
     await sleep(100);
@@ -2631,7 +2781,7 @@ async function runTier3({ browser, baseUrl, opts, staticReport, oracle }) {
   await runCase(results, { id: 'T3-03', tier: 3, req: 'R3+R1', name: '2-Podium Couch (Easy vs Shark) + BLIND_PURSE + PASS THE HOT MIC! Handoff', strict }, async () => {
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="couch-party"]');
+    await openGameModesAndClick(browser, 'couch-party');
     await sleep(220);
     await browser.clickSelector('button.wsc8-skill-btn[data-podium-skill="0"][data-skill-dial="EASY"]');
     await browser.clickSelector('button.wsc8-skill-btn[data-podium-skill="1"][data-skill-dial="SHARK"]');
@@ -2915,7 +3065,7 @@ async function runTier4({ browser, baseUrl, opts, staticReport, oracle }) {
     await browser.setViewport(390, 844, { mobile: true, dpr: 1 });
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="blitz-booth"]');
+    await openGameModesAndClick(browser, 'blitz-booth');
     await sleep(220);
     await browser.evalJs('document.querySelectorAll(".ws9-vibe-card[data-vibe-pack]")[2]?.click()');
     await sleep(100);
@@ -2945,7 +3095,7 @@ async function runTier4({ browser, baseUrl, opts, staticReport, oracle }) {
     await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
     await browser.navigate(`${baseUrl}?nosw=1`, { clearStorage: true, nosw: true });
     await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-    await browser.clickSelector('button[data-action="couch-party"]');
+    await openGameModesAndClick(browser, 'couch-party');
     await sleep(320);
     await browser.clickSelector('button.wsc8-skill-btn[data-podium-skill="0"][data-skill-dial="EASY"]');
     await browser.clickSelector('button.wsc8-skill-btn[data-podium-skill="1"][data-skill-dial="SHARK"]');

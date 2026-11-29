@@ -125,6 +125,7 @@ export interface SmartCoachLedgerStateV8 {
 export interface StudioCoachModalCallbacksV8 {
   readonly onPauseClock?: () => void;
   readonly onResumeClock?: () => void;
+  readonly onDismiss?: () => void;
   readonly muteGlobalSetting?: boolean;
   readonly onMuteAutoTipsChange?: (muted: boolean) => void;
   readonly onTapSfx?: () => void;
@@ -2342,6 +2343,83 @@ export function ensureSmartStudioCoachStylesV8(doc?: Document): void {
 // ----------------------------------------------------------------------------
 
 let activeCoachDismissFnV8: (() => void) | null = null;
+let activePostDismissShieldCleanupV8: (() => void) | null = null;
+
+function installPostDismissInputShieldV8(ownerDoc: Document, durationMs: number = 320): void {
+  if (activePostDismissShieldCleanupV8) {
+    activePostDismissShieldCleanupV8();
+    activePostDismissShieldCleanupV8 = null;
+  }
+
+  const nowMs = (): number =>
+    typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const shieldUntilMs = nowMs() + durationMs;
+  let cleaned = false;
+  let timerId: number | null = null;
+
+  const cleanup = (): void => {
+    if (cleaned) return;
+    cleaned = true;
+    if (timerId !== null && typeof window !== 'undefined') {
+      window.clearTimeout(timerId);
+      timerId = null;
+    }
+    ownerDoc.removeEventListener('click', onShieldPointerOrTouch, true);
+    ownerDoc.removeEventListener('pointerdown', onShieldPointerOrTouch, true);
+    ownerDoc.removeEventListener('pointerup', onShieldPointerOrTouch, true);
+    ownerDoc.removeEventListener('touchend', onShieldPointerOrTouch, true);
+    ownerDoc.removeEventListener('keydown', onShieldKeyDown, true);
+    if (activePostDismissShieldCleanupV8 === cleanup) {
+      activePostDismissShieldCleanupV8 = null;
+    }
+  };
+
+  const isShieldActive = (): boolean => {
+    if (nowMs() >= shieldUntilMs) {
+      cleanup();
+      return false;
+    }
+    return true;
+  };
+
+  const onShieldPointerOrTouch = (ev: Event): void => {
+    if (!isShieldActive()) return;
+    const targetEl = ev.target as HTMLElement | null;
+    if (targetEl?.closest?.('.ws7-top-bug-wrap, .ws7-utility-stage')) {
+      return;
+    }
+    ev.preventDefault();
+    ev.stopPropagation();
+    ev.stopImmediatePropagation();
+  };
+
+  const onShieldKeyDown = (ev: KeyboardEvent): void => {
+    if (!isShieldActive()) return;
+    if (
+      ev.key === '1' ||
+      ev.key === '2' ||
+      ev.key === '3' ||
+      ev.key === '4' ||
+      ev.key === 'Enter' ||
+      ev.key === ' '
+    ) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.stopImmediatePropagation();
+    }
+  };
+
+  ownerDoc.addEventListener('click', onShieldPointerOrTouch, true);
+  ownerDoc.addEventListener('pointerdown', onShieldPointerOrTouch, true);
+  ownerDoc.addEventListener('pointerup', onShieldPointerOrTouch, true);
+  ownerDoc.addEventListener('touchend', onShieldPointerOrTouch, true);
+  ownerDoc.addEventListener('keydown', onShieldKeyDown, true);
+
+  activePostDismissShieldCleanupV8 = cleanup;
+  if (typeof window !== 'undefined') {
+    timerId = window.setTimeout(cleanup, durationMs + 16);
+  }
+}
 
 function openStudioCoachModalInternalV8(
   container: HTMLElement,
@@ -2360,6 +2438,10 @@ function openStudioCoachModalInternalV8(
   if (activeCoachDismissFnV8) {
     activeCoachDismissFnV8();
     activeCoachDismissFnV8 = null;
+  }
+  if (activePostDismissShieldCleanupV8) {
+    activePostDismissShieldCleanupV8();
+    activePostDismissShieldCleanupV8 = null;
   }
 
   callbacks?.onPauseClock?.();
@@ -2448,12 +2530,19 @@ function openStudioCoachModalInternalV8(
     );
 
     const onKeyDown = (ev: KeyboardEvent): void => {
+      if (ev.key === '1' || ev.key === '2' || ev.key === '3' || ev.key === '4') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+        return;
+      }
       if (ev.key === 'Escape' || ev.key === 'Enter' || ev.key === ' ') {
         if (ownerDoc.activeElement === muteCheckbox && ev.key === ' ') {
           return;
         }
         ev.preventDefault();
         ev.stopPropagation();
+        ev.stopImmediatePropagation();
         dismiss(true);
       }
     };
@@ -2465,10 +2554,14 @@ function openStudioCoachModalInternalV8(
         activeCoachDismissFnV8 = null;
       }
       ownerDoc.removeEventListener('keydown', onKeyDown, true);
+      if (playTapSfx) {
+        installPostDismissInputShieldV8(ownerDoc, 100);
+      }
       backdrop.remove();
       if (playTapSfx) {
         callbacks?.onTapSfx?.();
       }
+      callbacks?.onDismiss?.();
       callbacks?.onResumeClock?.();
       resolve();
     };
@@ -2484,12 +2577,18 @@ function openStudioCoachModalInternalV8(
     });
 
     confirmBtn?.addEventListener('click', (ev) => {
+      ev.preventDefault();
       ev.stopPropagation();
+      ev.stopImmediatePropagation();
       dismiss(true);
     });
 
     backdrop.addEventListener('click', (ev) => {
-      if (ev.target === backdrop) {
+      const targetEl = ev.target as HTMLElement | null;
+      if (!targetEl?.closest?.('[data-coach-mute-toggle], label')) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
         dismiss(true);
       }
     });

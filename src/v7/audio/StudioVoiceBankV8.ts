@@ -17,7 +17,9 @@
 // ============================================================================
 
 import type {
+  CategoryIdV7,
   GremlinSkitIdV8,
+  RivalIdV7,
   StudioVoiceCueIdV8,
   StudioVoiceCueSpecV8,
   StudioVoicePoolIdV8,
@@ -26,14 +28,17 @@ import type {
 } from '../contracts_v7';
 
 export const DEFAULT_VOICE_VOLUME_V8 = 88;
-export const DEFAULT_VOICE_DUCK_DB_V8 = -5.0;
+export const DEFAULT_VOICE_DUCK_DB_V8 = -5.5;
 const DEFAULT_CROSS_HUSH_SEC = 0.045;
 
-/** Stored Gemini 3.8 Voice Design IDs for Studio 6A provenance. */
+/** Stored Gemini 3.8 / Studio 6A Voice Design IDs for provenance. */
 export const STUDIO_VOICE_DESIGN_IDS_V8: Readonly<Record<VoiceSpeakerIdV8, string>> = {
   BOOTH_ANNOUNCER: 'voice_rrh84z5dymb0',
   GRANT_BELLAMY: 'voice_qk23il7n9sbi',
   STUDIO_GREMLIN: 'voice_q93uh19vg0rz',
+  ROZ_KORMAN: 'voice_roz_korman_66',
+  VERA_KARP: 'voice_vera_karp_66',
+  RIVAL_CHAMPION: 'voice_champion_ensemble_66',
 };
 
 /**
@@ -1002,6 +1007,743 @@ export const STUDIO_VOICE_CUE_CATALOG_V8: Readonly<
     subtitle: "Nyah-hah-hah! Gremlin tax collected in glorious Living Color!",
     durationSecEst: 4.38,
   },
+  // --- Wave 3 Multi-Character Studio Cast & Spoken Champion Expansion (92 Cues) ---
+  VO_W3_ROZ_COLD_BEAT1: {
+    cueId: 'VO_W3_ROZ_COLD_BEAT1',
+    speaker: 'ROZ_KORMAN',
+    priority: 3,
+    mp3Path: './assets/v10/vo/vo_w3_roz_cold_beat1.mp3',
+    subtitle: "New York, 1966. Fifty million Americans are watching\u2014and you're the unvetted challenger stepping onto Studio 6A.",
+    durationSecEst: 8.42,
+  },
+  VO_W3_VERA_COLD_BEAT2: {
+    cueId: 'VO_W3_VERA_COLD_BEAT2',
+    speaker: 'VERA_KARP',
+    priority: 3,
+    mp3Path: './assets/v10/vo/vo_w3_vera_cold_beat2.mp3',
+    subtitle: "Careful under the lights. Someone in Control Booth A is rigging the boards\u2014and watching your every move.",
+    durationSecEst: 6.64,
+  },
+  VO_W3_GRANT_COLD_BEAT3: {
+    cueId: 'VO_W3_GRANT_COLD_BEAT3',
+    speaker: 'GRANT_BELLAMY',
+    priority: 3,
+    mp3Path: './assets/v10/vo/vo_w3_grant_cold_beat3.mp3',
+    subtitle: "Ten turns. Thirty seconds on the studio clock. Outscore the Champion to stay on the air!",
+    durationSecEst: 6.63,
+  },
+  VO_W3_ROZ_TRUNK_1: {
+    cueId: 'VO_W3_ROZ_TRUNK_1',
+    speaker: 'ROZ_KORMAN',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_roz_trunk_1.mp3',
+    subtitle: "Keep your voice down\u2014pick out a lucky studio prop before the stage manager calls places.",
+    durationSecEst: 5.02,
+  },
+  VO_W3_ROZ_TRUNK_2: {
+    cueId: 'VO_W3_ROZ_TRUNK_2',
+    speaker: 'ROZ_KORMAN',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_roz_trunk_2.mp3',
+    subtitle: "Fresh gear in the green-room trunk, kid. Spend smart and watch your back out there.",
+    durationSecEst: 5.11,
+  },
+  VO_W3_VERA_AUDIT_1: {
+    cueId: 'VO_W3_VERA_AUDIT_1',
+    speaker: 'VERA_KARP',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_vera_audit_1.mp3',
+    subtitle: "Standards and Practices is logging every dollar on that tote board. Play it sharp.",
+    durationSecEst: 5.54,
+  },
+  VO_W3_ANN_HUB_1: {
+    cueId: 'VO_W3_ANN_HUB_1',
+    speaker: 'BOOTH_ANNOUNCER',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_ann_hub_1.mp3',
+    subtitle: "Live, in Living Color from Studio 6A\u2014welcome to World's Smartest!",
+    durationSecEst: 4.96,
+  },
+  VO_W3_ANN_HUB_2: {
+    cueId: 'VO_W3_ANN_HUB_2',
+    speaker: 'BOOTH_ANNOUNCER',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_ann_hub_2.mp3',
+    subtitle: "Good evening, America! The marquee is lit and the band is hot\u2014it's World's Smartest!",
+    durationSecEst: 6.12,
+  },
+  VO_W3_ANN_SHOWROOM_1: {
+    cueId: 'VO_W3_ANN_SHOWROOM_1',
+    speaker: 'BOOTH_ANNOUNCER',
+    priority: 3,
+    mp3Path: './assets/v10/vo/vo_w3_ann_showroom_1.mp3',
+    subtitle: "Step inside the glittering Studio 6A Velvet Prize Showroom!",
+    durationSecEst: 3.79,
+  },
+  VO_W3_ANN_SHOWROOM_2: {
+    cueId: 'VO_W3_ANN_SHOWROOM_2',
+    speaker: 'BOOTH_ANNOUNCER',
+    priority: 3,
+    mp3Path: './assets/v10/vo/vo_w3_ann_showroom_2.mp3',
+    subtitle: "Brand-new luxury prizes, Plinko chips, and custom podiums\u2014welcome to the Showroom!",
+    durationSecEst: 5.65,
+  },
+  VO_W3_ANN_SWEEPS_1: {
+    cueId: 'VO_W3_ANN_SWEEPS_1',
+    speaker: 'BOOTH_ANNOUNCER',
+    priority: 3,
+    mp3Path: './assets/v10/vo/vo_w3_ann_sweeps_1.mp3',
+    subtitle: "Hold onto your bankroll\u2014it's Prime-Time Sweeps Week, Five-Night Gauntlet!",
+    durationSecEst: 4.46,
+  },
+  VO_W3_ANN_SWEEPS_2: {
+    cueId: 'VO_W3_ANN_SWEEPS_2',
+    speaker: 'BOOTH_ANNOUNCER',
+    priority: 3,
+    mp3Path: './assets/v10/vo/vo_w3_ann_sweeps_2.mp3',
+    subtitle: "National ratings are on the line\u2014welcome to the Sweeps Week Championship Ladder!",
+    durationSecEst: 4.37,
+  },
+  VO_W3_ANN_QUICK_1: {
+    cueId: 'VO_W3_ANN_QUICK_1',
+    speaker: 'BOOTH_ANNOUNCER',
+    priority: 3,
+    mp3Path: './assets/v10/vo/vo_w3_ann_quick_1.mp3',
+    subtitle: "Clear the stage for a fast-paced Prime-Time Quick Show Exhibition!",
+    durationSecEst: 3.69,
+  },
+  VO_W3_ANN_QUICK_2: {
+    cueId: 'VO_W3_ANN_QUICK_2',
+    speaker: 'BOOTH_ANNOUNCER',
+    priority: 3,
+    mp3Path: './assets/v10/vo/vo_w3_ann_quick_2.mp3',
+    subtitle: "Ten brisk turns under the spotlights\u2014let's play Quick Show Live!",
+    durationSecEst: 4.03,
+  },
+  VO_W3_ANN_BLITZ_1: {
+    cueId: 'VO_W3_ANN_BLITZ_1',
+    speaker: 'BOOTH_ANNOUNCER',
+    priority: 3,
+    mp3Path: './assets/v10/vo/vo_w3_ann_blitz_1.mp3',
+    subtitle: "Sixty seconds on the master clock\u2014fire up the Studio Lightning Blitz!",
+    durationSecEst: 4.21,
+  },
+  VO_W3_ANN_BLITZ_2: {
+    cueId: 'VO_W3_ANN_BLITZ_2',
+    speaker: 'BOOTH_ANNOUNCER',
+    priority: 3,
+    mp3Path: './assets/v10/vo/vo_w3_ann_blitz_2.mp3',
+    subtitle: "Hands on your buzzers\u2014it's Sixty-Second Rapid-Fire Blitz!",
+    durationSecEst: 3.52,
+  },
+  VO_W3_HOST_CAT_SCI_1: {
+    cueId: 'VO_W3_HOST_CAT_SCI_1',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_sci_1.mp3',
+    subtitle: "Into the laboratory we go\u2014eyes on the monitor!",
+    durationSecEst: 2.49,
+  },
+  VO_W3_HOST_CAT_SCI_2: {
+    cueId: 'VO_W3_HOST_CAT_SCI_2',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_sci_2.mp3',
+    subtitle: "Science and engineering on the tote\u2014let's test that brainpower!",
+    durationSecEst: 3.14,
+  },
+  VO_W3_HOST_CAT_SCI_3: {
+    cueId: 'VO_W3_HOST_CAT_SCI_3',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_sci_3.mp3',
+    subtitle: "White lab coats ready\u2014here comes your science clue!",
+    durationSecEst: 2.52,
+  },
+  VO_W3_HOST_CAT_POP_1: {
+    cueId: 'VO_W3_HOST_CAT_POP_1',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_pop_1.mp3',
+    subtitle: "Showbiz, jukebox, and silver screen\u2014right up the crowd's alley!",
+    durationSecEst: 3.37,
+  },
+  VO_W3_HOST_CAT_POP_2: {
+    cueId: 'VO_W3_HOST_CAT_POP_2',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_pop_2.mp3',
+    subtitle: "Bright lights and culture\u2014let's see if you catch this one!",
+    durationSecEst: 2.62,
+  },
+  VO_W3_HOST_CAT_POP_3: {
+    cueId: 'VO_W3_HOST_CAT_POP_3',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_pop_3.mp3',
+    subtitle: "Spinning into arts and entertainment\u2014take a look!",
+    durationSecEst: 2.47,
+  },
+  VO_W3_HOST_CAT_LIT_1: {
+    cueId: 'VO_W3_HOST_CAT_LIT_1',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_lit_1.mp3',
+    subtitle: "Books, sharp words, and clever traps\u2014read every syllable!",
+    durationSecEst: 3.2,
+  },
+  VO_W3_HOST_CAT_LIT_2: {
+    cueId: 'VO_W3_HOST_CAT_LIT_2',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_lit_2.mp3',
+    subtitle: "From the library shelf to Studio 6A\u2014here's your clue!",
+    durationSecEst: 2.86,
+  },
+  VO_W3_HOST_CAT_LIT_3: {
+    cueId: 'VO_W3_HOST_CAT_LIT_3',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_lit_3.mp3',
+    subtitle: "Wordplay and literature\u2014watch out for the twist!",
+    durationSecEst: 2.42,
+  },
+  VO_W3_HOST_CAT_HIST_1: {
+    cueId: 'VO_W3_HOST_CAT_HIST_1',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_hist_1.mp3',
+    subtitle: "Opening the history vaults and front-page headlines!",
+    durationSecEst: 2.56,
+  },
+  VO_W3_HOST_CAT_HIST_2: {
+    cueId: 'VO_W3_HOST_CAT_HIST_2',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_hist_2.mp3',
+    subtitle: "Legends, empires, and yesteryear\u2014let's see what you remember!",
+    durationSecEst: 3.36,
+  },
+  VO_W3_HOST_CAT_HIST_3: {
+    cueId: 'VO_W3_HOST_CAT_HIST_3',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_hist_3.mp3',
+    subtitle: "Straight off the newsreel\u2014here comes your clue!",
+    durationSecEst: 2.25,
+  },
+  VO_W3_HOST_CAT_WORLD_1: {
+    cueId: 'VO_W3_HOST_CAT_WORLD_1',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_world_1.mp3',
+    subtitle: "Around the globe, stadiums, and kitchens\u2014here we go!",
+    durationSecEst: 3.01,
+  },
+  VO_W3_HOST_CAT_WORLD_2: {
+    cueId: 'VO_W3_HOST_CAT_WORLD_2',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_world_2.mp3',
+    subtitle: "Passport stamped\u2014let's see where this clue takes us!",
+    durationSecEst: 2.45,
+  },
+  VO_W3_HOST_CAT_WORLD_3: {
+    cueId: 'VO_W3_HOST_CAT_WORLD_3',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_world_3.mp3',
+    subtitle: "World atlas and everyday life\u2014good luck!",
+    durationSecEst: 2.13,
+  },
+  VO_W3_HOST_CAT_MONEY_1: {
+    cueId: 'VO_W3_HOST_CAT_MONEY_1',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_money_1.mp3',
+    subtitle: "Dollars, odds, and sharp numbers\u2014count carefully!",
+    durationSecEst: 2.7,
+  },
+  VO_W3_HOST_CAT_MONEY_2: {
+    cueId: 'VO_W3_HOST_CAT_MONEY_2',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_money_2.mp3',
+    subtitle: "Wall Street to Main Street pricing\u2014here's the clue!",
+    durationSecEst: 2.42,
+  },
+  VO_W3_HOST_CAT_MONEY_3: {
+    cueId: 'VO_W3_HOST_CAT_MONEY_3',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_cat_money_3.mp3',
+    subtitle: "Playing the odds on the tote board\u2014check those figures!",
+    durationSecEst: 2.61,
+  },
+  VO_W3_HOST_TOP_SHELF_1: {
+    cueId: 'VO_W3_HOST_TOP_SHELF_1',
+    speaker: 'GRANT_BELLAMY',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_host_top_shelf_1.mp3',
+    subtitle: "Ooh, reaching right for the big-money row! Nerve of steel!",
+    durationSecEst: 3.95,
+  },
+  VO_W3_HOST_TOP_SHELF_2: {
+    cueId: 'VO_W3_HOST_TOP_SHELF_2',
+    speaker: 'GRANT_BELLAMY',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_host_top_shelf_2.mp3',
+    subtitle: "Top-dollar territory! Heavy cash riding on this clue!",
+    durationSecEst: 4.03,
+  },
+  VO_W3_HOST_TOP_SHELF_3: {
+    cueId: 'VO_W3_HOST_TOP_SHELF_3',
+    speaker: 'GRANT_BELLAMY',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_host_top_shelf_3.mp3',
+    subtitle: "Going straight for the heavyweight purse\u2014audience loves a gambler!",
+    durationSecEst: 3.08,
+  },
+  VO_W3_HOST_TOP_SHELF_4: {
+    cueId: 'VO_W3_HOST_TOP_SHELF_4',
+    speaker: 'GRANT_BELLAMY',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_host_top_shelf_4.mp3',
+    subtitle: "High-altitude dollars on the board\u2014make this one count!",
+    durationSecEst: 2.66,
+  },
+  VO_W3_HOST_CLOCK_5S_1: {
+    cueId: 'VO_W3_HOST_CLOCK_5S_1',
+    speaker: 'GRANT_BELLAMY',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_host_clock_5s_1.mp3',
+    subtitle: "Five seconds on the studio clock\u2014lock it in!",
+    durationSecEst: 2.38,
+  },
+  VO_W3_HOST_CLOCK_5S_2: {
+    cueId: 'VO_W3_HOST_CLOCK_5S_2',
+    speaker: 'GRANT_BELLAMY',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_host_clock_5s_2.mp3',
+    subtitle: "Down to five seconds\u2014trust your hunch!",
+    durationSecEst: 1.99,
+  },
+  VO_W3_HOST_CLOCK_5S_3: {
+    cueId: 'VO_W3_HOST_CLOCK_5S_3',
+    speaker: 'GRANT_BELLAMY',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_host_clock_5s_3.mp3',
+    subtitle: "Five seconds left\u2014hit that buzzer!",
+    durationSecEst: 1.77,
+  },
+  VO_W3_HOST_LEAD_SWING_1: {
+    cueId: 'VO_W3_HOST_LEAD_SWING_1',
+    speaker: 'GRANT_BELLAMY',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_host_lead_swing_1.mp3',
+    subtitle: "And just like that, we have a brand-new leader on the tote board!",
+    durationSecEst: 3.03,
+  },
+  VO_W3_HOST_LEAD_SWING_2: {
+    cueId: 'VO_W3_HOST_LEAD_SWING_2',
+    speaker: 'GRANT_BELLAMY',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_host_lead_swing_2.mp3',
+    subtitle: "Lead change in Studio 6A! Feel the electricity in this room!",
+    durationSecEst: 4.46,
+  },
+  VO_W3_HOST_LEAD_SWING_3: {
+    cueId: 'VO_W3_HOST_LEAD_SWING_3',
+    speaker: 'GRANT_BELLAMY',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_host_lead_swing_3.mp3',
+    subtitle: "Look at those split-flaps spin\u2014you've surged into first place!",
+    durationSecEst: 3.02,
+  },
+  VO_W3_HOST_LEAD_SWING_4: {
+    cueId: 'VO_W3_HOST_LEAD_SWING_4',
+    speaker: 'GRANT_BELLAMY',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_host_lead_swing_4.mp3',
+    subtitle: "Whoa, trading punches at the top of the scoreboard!",
+    durationSecEst: 2.7,
+  },
+  VO_W3_HOST_NECK_1: {
+    cueId: 'VO_W3_HOST_NECK_1',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_neck_1.mp3',
+    subtitle: "Folks, you couldn't slip a postcard between these two scores!",
+    durationSecEst: 3.12,
+  },
+  VO_W3_HOST_NECK_2: {
+    cueId: 'VO_W3_HOST_NECK_2',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_neck_2.mp3',
+    subtitle: "Dead heat under the lights\u2014every single tile matters now!",
+    durationSecEst: 2.79,
+  },
+  VO_W3_HOST_NECK_3: {
+    cueId: 'VO_W3_HOST_NECK_3',
+    speaker: 'GRANT_BELLAMY',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_host_neck_3.mp3',
+    subtitle: "Neck and neck! This is prime-time television at its finest!",
+    durationSecEst: 4.06,
+  },
+  VO_W3_RIV_DOTTY_INTRO: {
+    cueId: 'VO_W3_RIV_DOTTY_INTRO',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_riv_dotty_intro.mp3',
+    subtitle: "Welcome to the bright lights, honey! Don't blink or I'll sweep the top row!",
+    durationSecEst: 3.66,
+  },
+  VO_W3_RIV_DOTTY_CLAIM_1: {
+    cueId: 'VO_W3_RIV_DOTTY_CLAIM_1',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_dotty_claim_1.mp3',
+    subtitle: "Oh, I know this category backwards\u2014chalk those dollars on my side!",
+    durationSecEst: 3.62,
+  },
+  VO_W3_RIV_DOTTY_CLAIM_2: {
+    cueId: 'VO_W3_RIV_DOTTY_CLAIM_2',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_dotty_claim_2.mp3',
+    subtitle: "Excuse me while I help myself to that lovely square!",
+    durationSecEst: 2.74,
+  },
+  VO_W3_RIV_DOTTY_TRAILED: {
+    cueId: 'VO_W3_RIV_DOTTY_TRAILED',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_dotty_trailed.mp3',
+    subtitle: "My goodness, you've got quick reflexes\u2014now you've really woken me up!",
+    durationSecEst: 3.56,
+  },
+  VO_W3_RIV_CARMEN_INTRO: {
+    cueId: 'VO_W3_RIV_CARMEN_INTRO',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_riv_carmen_intro.mp3',
+    subtitle: "I didn't win this champion's podium by playing polite. Let's see what you've got.",
+    durationSecEst: 4.43,
+  },
+  VO_W3_RIV_CARMEN_CLAIM_1: {
+    cueId: 'VO_W3_RIV_CARMEN_CLAIM_1',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_carmen_claim_1.mp3',
+    subtitle: "Leaving that tile open was generous. I'll cash it right in.",
+    durationSecEst: 3.66,
+  },
+  VO_W3_RIV_CARMEN_CLAIM_2: {
+    cueId: 'VO_W3_RIV_CARMEN_CLAIM_2',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_carmen_claim_2.mp3',
+    subtitle: "Clean read, clean bank. Keep trying to keep pace.",
+    durationSecEst: 3.6,
+  },
+  VO_W3_RIV_CARMEN_TRAILED: {
+    cueId: 'VO_W3_RIV_CARMEN_TRAILED',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_carmen_trailed.mp3',
+    subtitle: "Enjoy that slim lead while it lasts\u2014the heavy money is still on the board.",
+    durationSecEst: 3.91,
+  },
+  VO_W3_RIV_CHET_INTRO: {
+    cueId: 'VO_W3_RIV_CHET_INTRO',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_riv_chet_intro.mp3',
+    subtitle: "Hey there! Boys down at the bowling alley bet five bucks I hold this title tonight!",
+    durationSecEst: 5.1,
+  },
+  VO_W3_RIV_CHET_CLAIM_1: {
+    cueId: 'VO_W3_RIV_CHET_CLAIM_1',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_chet_claim_1.mp3',
+    subtitle: "Boom, right in the pocket! Ring up that cash, Grant!",
+    durationSecEst: 3.7,
+  },
+  VO_W3_RIV_CHET_CLAIM_2: {
+    cueId: 'VO_W3_RIV_CHET_CLAIM_2',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_chet_claim_2.mp3',
+    subtitle: "Lunch-pail trivia right there\u2014another strike on my tote!",
+    durationSecEst: 3.63,
+  },
+  VO_W3_RIV_CHET_TRAILED: {
+    cueId: 'VO_W3_RIV_CHET_TRAILED',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_chet_trailed.mp3',
+    subtitle: "Whoa, nice shot! Guess I gotta roll a turkey to catch back up!",
+    durationSecEst: 4.08,
+  },
+  VO_W3_RIV_PEGGY_INTRO: {
+    cueId: 'VO_W3_RIV_PEGGY_INTRO',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_riv_peggy_intro.mp3',
+    subtitle: "Hiya! Everybody back home gathered round the color set\u2014let's give 'em a show!",
+    durationSecEst: 4.79,
+  },
+  VO_W3_RIV_PEGGY_CLAIM_1: {
+    cueId: 'VO_W3_RIV_PEGGY_CLAIM_1',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_peggy_claim_1.mp3',
+    subtitle: "Ooh, I just read about that last week\u2014thank you kindly!",
+    durationSecEst: 3.2,
+  },
+  VO_W3_RIV_PEGGY_CLAIM_2: {
+    cueId: 'VO_W3_RIV_PEGGY_CLAIM_2',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_peggy_claim_2.mp3',
+    subtitle: "Another bright square for my column! Don't count me out!",
+    durationSecEst: 3.44,
+  },
+  VO_W3_RIV_PEGGY_TRAILED: {
+    cueId: 'VO_W3_RIV_PEGGY_TRAILED',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_peggy_trailed.mp3',
+    subtitle: "Golly, you're quick on that buzzer! Better step on the gas!",
+    durationSecEst: 3.8,
+  },
+  VO_W3_RIV_TOBY_INTRO: {
+    cueId: 'VO_W3_RIV_TOBY_INTRO',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_riv_toby_intro.mp3',
+    subtitle: "Every board has a mathematical rhythm. Let's see who reads it faster tonight.",
+    durationSecEst: 4.69,
+  },
+  VO_W3_RIV_TOBY_CLAIM_1: {
+    cueId: 'VO_W3_RIV_TOBY_CLAIM_1',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_toby_claim_1.mp3',
+    subtitle: "Calculated and banked. That lane belongs to me.",
+    durationSecEst: 3.42,
+  },
+  VO_W3_RIV_TOBY_CLAIM_2: {
+    cueId: 'VO_W3_RIV_TOBY_CLAIM_2',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_toby_claim_2.mp3',
+    subtitle: "Textbook deduction\u2014watch the scoreboard climb.",
+    durationSecEst: 2.48,
+  },
+  VO_W3_RIV_TOBY_TRAILED: {
+    cueId: 'VO_W3_RIV_TOBY_TRAILED',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_toby_trailed.mp3',
+    subtitle: "Impressive surge! Time to recalibrate and press the upper rows.",
+    durationSecEst: 4.1,
+  },
+  VO_W3_RIV_INEZ_INTRO: {
+    cueId: 'VO_W3_RIV_INEZ_INTRO',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_riv_inez_intro.mp3',
+    subtitle: "I fact-check headlines for a living, darling. Nothing slips past this podium.",
+    durationSecEst: 5.9,
+  },
+  VO_W3_RIV_INEZ_CLAIM_1: {
+    cueId: 'VO_W3_RIV_INEZ_CLAIM_1',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_inez_claim_1.mp3',
+    subtitle: "Put it in the morning edition\u2014that square is mine!",
+    durationSecEst: 3.21,
+  },
+  VO_W3_RIV_INEZ_CLAIM_2: {
+    cueId: 'VO_W3_RIV_INEZ_CLAIM_2',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_inez_claim_2.mp3',
+    subtitle: "Too easy! You left my favorite column wide open.",
+    durationSecEst: 4.1,
+  },
+  VO_W3_RIV_INEZ_TRAILED: {
+    cueId: 'VO_W3_RIV_INEZ_TRAILED',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_inez_trailed.mp3',
+    subtitle: "Well now, we've got a real story brewing\u2014my turn to answer back!",
+    durationSecEst: 4.36,
+  },
+  VO_W3_RIV_KERR_INTRO: {
+    cueId: 'VO_W3_RIV_KERR_INTRO',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_riv_kerr_intro.mp3',
+    subtitle: "Good evening. Shall we see how parlor intuition fares against proper scholarship?",
+    durationSecEst: 5.15,
+  },
+  VO_W3_RIV_KERR_CLAIM_1: {
+    cueId: 'VO_W3_RIV_KERR_CLAIM_1',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_kerr_claim_1.mp3',
+    subtitle: "Elementary, really. Do add that to my side of the ledger.",
+    durationSecEst: 3.94,
+  },
+  VO_W3_RIV_KERR_CLAIM_2: {
+    cueId: 'VO_W3_RIV_KERR_CLAIM_2',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_kerr_claim_2.mp3',
+    subtitle: "Splendid category. I'll gladly pocket those dollars.",
+    durationSecEst: 3.78,
+  },
+  VO_W3_RIV_KERR_TRAILED: {
+    cueId: 'VO_W3_RIV_KERR_TRAILED',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_kerr_trailed.mp3',
+    subtitle: "A spirited move! Clearly I shan't hold anything in reserve.",
+    durationSecEst: 4.12,
+  },
+  VO_W3_RIV_REX_INTRO: {
+    cueId: 'VO_W3_RIV_REX_INTRO',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_riv_rex_intro.mp3',
+    subtitle: "Down in Dallas we don't nibble at small change\u2014we drill straight for the gusher!",
+    durationSecEst: 4.45,
+  },
+  VO_W3_RIV_REX_CLAIM_1: {
+    cueId: 'VO_W3_RIV_REX_CLAIM_1',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_rex_claim_1.mp3',
+    subtitle: "Strike oil on the tote board! Stack them bills high!",
+    durationSecEst: 3.54,
+  },
+  VO_W3_RIV_REX_CLAIM_2: {
+    cueId: 'VO_W3_RIV_REX_CLAIM_2',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_rex_claim_2.mp3',
+    subtitle: "Big hats, big stakes\u2014that square's coming home with me!",
+    durationSecEst: 3.53,
+  },
+  VO_W3_RIV_REX_TRAILED: {
+    cueId: 'VO_W3_RIV_REX_TRAILED',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_rex_trailed.mp3',
+    subtitle: "Well rope my boots\u2014you pulled ahead! Time to double down!",
+    durationSecEst: 4.14,
+  },
+  VO_W3_RIV_MILES_INTRO: {
+    cueId: 'VO_W3_RIV_MILES_INTRO',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_riv_miles_intro.mp3',
+    subtitle: "Cool lights, swinging band, and ten turns of truth. Let's groove, challenger.",
+    durationSecEst: 5.33,
+  },
+  VO_W3_RIV_MILES_CLAIM_1: {
+    cueId: 'VO_W3_RIV_MILES_CLAIM_1',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_miles_claim_1.mp3',
+    subtitle: "Smooth as velvet\u2014sliding that cash right into the pocket.",
+    durationSecEst: 4.12,
+  },
+  VO_W3_RIV_MILES_CLAIM_2: {
+    cueId: 'VO_W3_RIV_MILES_CLAIM_2',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_miles_claim_2.mp3',
+    subtitle: "Right on the downbeat. I'll take that square.",
+    durationSecEst: 2.3,
+  },
+  VO_W3_RIV_MILES_TRAILED: {
+    cueId: 'VO_W3_RIV_MILES_TRAILED',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_miles_trailed.mp3',
+    subtitle: "Nice riff, challenger\u2014now watch my solo on the back nine.",
+    durationSecEst: 3.34,
+  },
+  VO_W3_RIV_MALE_INTRO: {
+    cueId: 'VO_W3_RIV_MALE_INTRO',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_riv_male_intro.mp3',
+    subtitle: "Nobody takes this champion's lectern cheap\u2014hope you brought your fastball tonight!",
+    durationSecEst: 4.2,
+  },
+  VO_W3_RIV_MALE_CLAIM_1: {
+    cueId: 'VO_W3_RIV_MALE_CLAIM_1',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_male_claim_1.mp3',
+    subtitle: "Right in my wheelhouse\u2014ring up those points!",
+    durationSecEst: 2.69,
+  },
+  VO_W3_RIV_MALE_CLAIM_2: {
+    cueId: 'VO_W3_RIV_MALE_CLAIM_2',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_male_claim_2.mp3',
+    subtitle: "I'll snap up that tile before you get ideas!",
+    durationSecEst: 2.49,
+  },
+  VO_W3_RIV_MALE_TRAILED: {
+    cueId: 'VO_W3_RIV_MALE_TRAILED',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_male_trailed.mp3',
+    subtitle: "Okay, you've got my attention\u2014no more playing safe!",
+    durationSecEst: 3.27,
+  },
+  VO_W3_RIV_FEM_INTRO: {
+    cueId: 'VO_W3_RIV_FEM_INTRO',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 2,
+    mp3Path: './assets/v10/vo/vo_w3_riv_fem_intro.mp3',
+    subtitle: "The spotlights feel wonderful from the champion's desk\u2014let's see if you can take it!",
+    durationSecEst: 4.24,
+  },
+  VO_W3_RIV_FEM_CLAIM_1: {
+    cueId: 'VO_W3_RIV_FEM_CLAIM_1',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_fem_claim_1.mp3',
+    subtitle: "Spotted that answer a mile away\u2014chalk it up!",
+    durationSecEst: 2.44,
+  },
+  VO_W3_RIV_FEM_CLAIM_2: {
+    cueId: 'VO_W3_RIV_FEM_CLAIM_2',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_fem_claim_2.mp3',
+    subtitle: "Smart pick on the board\u2014keeping the pressure right on you!",
+    durationSecEst: 2.89,
+  },
+  VO_W3_RIV_FEM_TRAILED: {
+    cueId: 'VO_W3_RIV_FEM_TRAILED',
+    speaker: 'RIVAL_CHAMPION',
+    priority: 1,
+    mp3Path: './assets/v10/vo/vo_w3_riv_fem_trailed.mp3',
+    subtitle: "Sharp play! Guess it's time I aim for the top shelf!",
+    durationSecEst: 3.88,
+  },
 };
 
 export const STUDIO_VOICE_POOLS_V8: Readonly<Record<StudioVoicePoolIdV8, readonly StudioVoiceCueIdV8[]>> = {
@@ -1020,8 +1762,8 @@ export const STUDIO_VOICE_POOLS_V8: Readonly<Record<StudioVoicePoolIdV8, readonl
     'VO_HOST_WRONG_9', 'VO_HOST_WRONG_10',
   ],
   POOL_QUICK_DRAW: ['VO_QUICK_DRAW_1', 'VO_QUICK_DRAW_2'],
-  POOL_STREAK_HOT: ['VO_STREAK_3_HOT', 'VO_STREAK_5_UNSTOPPABLE', 'VO_STREAK_HOT_ALT_1', 'VO_STREAK_HOT_ALT_2', 'VO_STREAK_HOT_ALT_3'],
-  POOL_COMEBACK: ['VO_COMEBACK_SURGE_1', 'VO_COMEBACK_SURGE_2'],
+  POOL_STREAK_HOT: ['VO_STREAK_3_HOT', 'VO_STREAK_5_UNSTOPPABLE', 'VO_STREAK_HOT_ALT_1', 'VO_STREAK_HOT_ALT_2', 'VO_STREAK_HOT_ALT_3', 'VO_W3_HOST_LEAD_SWING_3'],
+  POOL_COMEBACK: ['VO_COMEBACK_SURGE_1', 'VO_COMEBACK_SURGE_2', 'VO_W3_HOST_LEAD_SWING_1', 'VO_W3_HOST_LEAD_SWING_2'],
   POOL_LIFELINE_5050: ['VO_LIFELINE_5050_1', 'VO_LIFELINE_5050_2', 'VO_LIFELINE_5050_3'],
   POOL_LIFELINE_POLL: ['VO_LIFELINE_POLL_1', 'VO_LIFELINE_POLL_2', 'VO_LIFELINE_POLL_3'],
   POOL_LIFELINE_SWAP: ['VO_LIFELINE_SWAP_1', 'VO_LIFELINE_SWAP_2', 'VO_LIFELINE_SWAP_3'],
@@ -1041,6 +1783,22 @@ export const STUDIO_VOICE_POOLS_V8: Readonly<Record<StudioVoicePoolIdV8, readonl
   POOL_COUCH_PASS: ['VO_COUCH_PASS_TURN_1', 'VO_COUCH_PASS_TURN_2'],
   POOL_CREDITS_SIGNOFF: ['VO_CREDITS_SIGNOFF_1', 'VO_CREDITS_SIGNOFF_2', 'VO_CREDITS_SIGNOFF_3', 'VO_CREDITS_SIGNOFF_4'],
   POOL_GREMLIN_GLEE: ['VO_GREMLIN_TAUNT_1', 'VO_GREMLIN_TAUNT_2', 'VO_GREMLIN_TAUNT_3', 'VO_GREMLIN_TAUNT_4'],
+  POOL_HUB_WELCOME: ['VO_W3_ANN_HUB_1', 'VO_W3_ANN_HUB_2'],
+  POOL_SHOWROOM_OPEN: ['VO_W3_ANN_SHOWROOM_1', 'VO_W3_ANN_SHOWROOM_2'],
+  POOL_SWEEPS_OPEN: ['VO_W3_ANN_SWEEPS_1', 'VO_W3_ANN_SWEEPS_2'],
+  POOL_QUICK_OPEN: ['VO_W3_ANN_QUICK_1', 'VO_W3_ANN_QUICK_2'],
+  POOL_BLITZ_OPEN: ['VO_W3_ANN_BLITZ_1', 'VO_W3_ANN_BLITZ_2'],
+  POOL_ROZ_TRUNK: ['VO_W3_ROZ_TRUNK_1', 'VO_W3_ROZ_TRUNK_2', 'VO_W3_VERA_AUDIT_1'],
+  POOL_HOST_CAT_SCI: ['VO_W3_HOST_CAT_SCI_1', 'VO_W3_HOST_CAT_SCI_2', 'VO_W3_HOST_CAT_SCI_3'],
+  POOL_HOST_CAT_POP: ['VO_W3_HOST_CAT_POP_1', 'VO_W3_HOST_CAT_POP_2', 'VO_W3_HOST_CAT_POP_3'],
+  POOL_HOST_CAT_LIT: ['VO_W3_HOST_CAT_LIT_1', 'VO_W3_HOST_CAT_LIT_2', 'VO_W3_HOST_CAT_LIT_3'],
+  POOL_HOST_CAT_HIST: ['VO_W3_HOST_CAT_HIST_1', 'VO_W3_HOST_CAT_HIST_2', 'VO_W3_HOST_CAT_HIST_3'],
+  POOL_HOST_CAT_WORLD: ['VO_W3_HOST_CAT_WORLD_1', 'VO_W3_HOST_CAT_WORLD_2', 'VO_W3_HOST_CAT_WORLD_3'],
+  POOL_HOST_CAT_MONEY: ['VO_W3_HOST_CAT_MONEY_1', 'VO_W3_HOST_CAT_MONEY_2', 'VO_W3_HOST_CAT_MONEY_3'],
+  POOL_HOST_TOP_SHELF: ['VO_W3_HOST_TOP_SHELF_1', 'VO_W3_HOST_TOP_SHELF_2', 'VO_W3_HOST_TOP_SHELF_3', 'VO_W3_HOST_TOP_SHELF_4'],
+  POOL_HOST_CLOCK_5S: ['VO_W3_HOST_CLOCK_5S_1', 'VO_W3_HOST_CLOCK_5S_2', 'VO_W3_HOST_CLOCK_5S_3'],
+  POOL_HOST_LEAD_SWING: ['VO_W3_HOST_LEAD_SWING_1', 'VO_W3_HOST_LEAD_SWING_2', 'VO_W3_HOST_LEAD_SWING_3', 'VO_W3_HOST_LEAD_SWING_4'],
+  POOL_HOST_NECK: ['VO_W3_HOST_NECK_1', 'VO_W3_HOST_NECK_2', 'VO_W3_HOST_NECK_3'],
 };
 
 export const GREMLIN_SKIT_TO_VOICE_CUE_V8: Readonly<
@@ -1341,7 +2099,7 @@ export class StudioVoiceBankV8 {
     }
 
     let cursor = 0;
-    const concurrency = 4;
+    const concurrency = 1;
     const workers: Promise<void>[] = [];
     for (let w = 0; w < Math.min(concurrency, cues.length); w++) {
       workers.push(
@@ -1349,6 +2107,7 @@ export class StudioVoiceBankV8 {
           while (cursor < cues.length) {
             const cueId = cues[cursor++];
             await this.loadCueBuffer(targetCtx, cueId);
+            await new Promise<void>((r) => setTimeout(r, 24));
           }
         })(),
       );
@@ -1595,6 +2354,173 @@ export class StudioVoiceBankV8 {
   public playQuickDrawCall(opts?: PlayVoiceCueOptionsV8): Promise<boolean> {
     const cueId = QUICK_DRAW_CALLS_V8[this.quickDrawCursor % QUICK_DRAW_CALLS_V8.length];
     this.quickDrawCursor = (this.quickDrawCursor + 1) % QUICK_DRAW_CALLS_V8.length;
+    return this.playCue(cueId, opts);
+  }
+
+  private hubWelcomePlayed = false;
+  private rivalClaimCursor = 0;
+
+  /** Plays Roz Korman (Beat 0), Vera Karp (Beat 1), and Grant Bellamy (Beat 2) during the 3-beat Story Cold Open! */
+  public playColdOpenBeatVoice(beatIndex: number, opts?: PlayVoiceCueOptionsV8): Promise<boolean> {
+    const cues: readonly StudioVoiceCueIdV8[] = [
+      'VO_W3_ROZ_COLD_BEAT1',
+      'VO_W3_VERA_COLD_BEAT2',
+      'VO_W3_GRANT_COLD_BEAT3',
+    ];
+    const idx = Math.max(0, Math.min(cues.length - 1, Math.floor(beatIndex)));
+    return this.playCue(cues[idx], opts);
+  }
+
+  /** Plays a warm Don Pardo-style Studio 6A Hub greeting once per session when audio unlocks on Title Hub. */
+  public playHubWelcomeOnce(opts?: PlayVoiceCueOptionsV8): Promise<boolean> {
+    if (this.hubWelcomePlayed) return Promise.resolve(false);
+    this.hubWelcomePlayed = true;
+    return this.playPoolVoice('POOL_HUB_WELCOME', opts);
+  }
+
+  /** Plays Booth Announcer / Roz Korman entrance commentary when opening Showroom, Sweeps, Quick Show, Blitz, or Prop Trunk. */
+  public playModeEntranceVoice(
+    mode: 'SHOWROOM' | 'SWEEPS' | 'QUICK' | 'BLITZ' | 'TRUNK',
+    opts?: PlayVoiceCueOptionsV8,
+  ): Promise<boolean> {
+    const map: Record<'SHOWROOM' | 'SWEEPS' | 'QUICK' | 'BLITZ' | 'TRUNK', StudioVoicePoolIdV8> = {
+      SHOWROOM: 'POOL_SHOWROOM_OPEN',
+      SWEEPS: 'POOL_SWEEPS_OPEN',
+      QUICK: 'POOL_QUICK_OPEN',
+      BLITZ: 'POOL_BLITZ_OPEN',
+      TRUNK: 'POOL_ROZ_TRUNK',
+    };
+    return this.playPoolVoice(map[mode], { ...opts, minCooldownMs: 2200 });
+  }
+
+  /** Plays Host Grant Bellamy's lively category or top-shelf stakes callout when opening a standard board tile. */
+  public playHostTilePickCallout(
+    category: CategoryIdV7,
+    baseChips: number,
+    opts?: PlayVoiceCueOptionsV8,
+  ): Promise<boolean> {
+    if (baseChips >= 400 && Math.random() < 0.58) {
+      return this.playPoolVoice('POOL_HOST_TOP_SHELF', { ...opts, minCooldownMs: 3000 });
+    }
+    let pool: StudioVoicePoolIdV8 = 'POOL_HOST_CAT_WORLD';
+    switch (category) {
+      case 'MEDICINE':
+      case 'CHEMISTRY':
+      case 'PHYSICS':
+      case 'GADGETS':
+      case 'ENGINES':
+        pool = 'POOL_HOST_CAT_SCI';
+        break;
+      case 'FINE ARTS':
+      case 'SCREEN':
+      case 'JUKEBOX':
+        pool = 'POOL_HOST_CAT_POP';
+        break;
+      case 'LITERATURE':
+      case 'LEXICON':
+      case 'FALLACIES':
+        pool = 'POOL_HOST_CAT_LIT';
+        break;
+      case 'DYNASTIES':
+      case 'HEADLINES':
+      case 'FOLKLORE':
+        pool = 'POOL_HOST_CAT_HIST';
+        break;
+      case 'FINANCE':
+      case 'PRICING':
+      case 'ODDS':
+        pool = 'POOL_HOST_CAT_MONEY';
+        break;
+      default:
+        pool = 'POOL_HOST_CAT_WORLD';
+        break;
+    }
+    return this.playPoolVoice(pool, { ...opts, minCooldownMs: 3200 });
+  }
+
+  /** Plays Grant Bellamy's urgent 5-seconds-remaining studio clock callout. */
+  public playClockFiveSecWarning(opts?: PlayVoiceCueOptionsV8): Promise<boolean> {
+    return this.playPoolVoice('POOL_HOST_CLOCK_5S', { ...opts, minCooldownMs: 8500 });
+  }
+
+  /** Plays Grant Bellamy's scoreboard lead-change or neck-and-neck match callout. */
+  public playHostLeadOrTightCall(
+    isLeadChange: boolean,
+    opts?: PlayVoiceCueOptionsV8,
+  ): Promise<boolean> {
+    return this.playPoolVoice(
+      isLeadChange ? 'POOL_HOST_LEAD_SWING' : 'POOL_HOST_NECK',
+      { ...opts, minCooldownMs: 4500 },
+    );
+  }
+
+  /**
+   * Plays spoken character banter from the opposing Champion (`RivalIdV7`) using
+   * 11 distinct character/gender-matched studio voice kits across all 24 Champions!
+   */
+  public playRivalChampionVoice(
+    rivalId: RivalIdV7,
+    kind: 'INTRO' | 'CLAIM' | 'TRAILED',
+    opts?: PlayVoiceCueOptionsV8 & { readonly minCooldownMs?: number },
+  ): Promise<boolean> {
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (opts?.minCooldownMs && nowMs - this.lastPoolPlayedAtMs < opts.minCooldownMs) {
+      return Promise.resolve(false);
+    }
+
+    type KitPrefix =
+      | 'DOTTY'
+      | 'CARMEN'
+      | 'CHET'
+      | 'PEGGY'
+      | 'TOBY'
+      | 'INEZ'
+      | 'KERR'
+      | 'REX'
+      | 'MILES'
+      | 'MALE'
+      | 'FEM';
+
+    const kitMap: Record<RivalIdV7, KitPrefix> = {
+      DOTTY_VANCE: 'DOTTY',
+      CARMEN_DELGADO: 'CARMEN',
+      CHET_KOWALSKI: 'CHET',
+      PEGGY_SUE_CONNORS: 'PEGGY',
+      TOBY_OKAFOR: 'TOBY',
+      INEZ_CALLAHAN: 'INEZ',
+      ALASTAIR_KERR: 'KERR',
+      REX_CALLOWAY: 'REX',
+      MILES_ELLINGTON: 'MILES',
+      BUZZ_HALVORSEN: 'MALE',
+      WALTER_PRINGLE: 'MALE',
+      HANK_MCCOY: 'MALE',
+      VINCE_CASTELLANO: 'MALE',
+      ARTHUR_PENDLETON: 'MALE',
+      STERLING_VANCE: 'MALE',
+      VICTOR_LAZAR: 'MALE',
+      GIGI_ST_CLAIR: 'FEM',
+      BETTY_LOU_HARPER: 'FEM',
+      SYLVIE_BEAUMONT: 'FEM',
+      MARGO_STERLING: 'FEM',
+      LANA_STARLING: 'FEM',
+      NORMA_JEAN_BAKER: 'FEM',
+      SEO_YUN_KANG: 'FEM',
+      CLARA_VON_BERG: 'FEM',
+    };
+
+    const prefix = kitMap[rivalId] ?? 'FEM';
+    let suffix: 'INTRO' | 'CLAIM_1' | 'CLAIM_2' | 'TRAILED';
+    if (kind === 'INTRO') {
+      suffix = 'INTRO';
+    } else if (kind === 'TRAILED') {
+      suffix = 'TRAILED';
+    } else {
+      suffix = this.rivalClaimCursor % 2 === 0 ? 'CLAIM_1' : 'CLAIM_2';
+      this.rivalClaimCursor += 1;
+    }
+
+    const cueId = `VO_W3_RIV_${prefix}_${suffix}` as StudioVoiceCueIdV8;
+    this.lastPoolPlayedAtMs = nowMs;
     return this.playCue(cueId, opts);
   }
 

@@ -41,6 +41,7 @@ import {
   type DomainIdV7,
   type EpisodeBlueprintV7,
   type GremlinSkitIdV8,
+  type InstantBargainItemV8,
   CAREER_MEDAL_SPECS_V7,
   type CareerMedalIdV7,
   type NextEpisodeCliffhangerTeaserV7,
@@ -178,9 +179,11 @@ import {
   computeWinnerCircleShowroomCashV9,
   creditShowroomCashV9,
   generateVipBluffScenario,
+  grantShowroomPrizeV9,
   loadAtlasManifestV9,
   loadShowroomLedgerV9,
   loadSweepsStateV9,
+  pickInstantBargainPrizeV9,
   resolveSweepsNightResultV9,
   startNewSweepsWeekV9,
 } from '../v9/ShowroomAndCatalogsV9';
@@ -303,6 +306,9 @@ export class ShowtimeAppV7 {
   private activeFinalWagerResolveHandler: ((res: ToyResolutionV7) => void) | null = null;
   private skipCurtainRaiserOnce = false;
   private boardSelectArmedAtMs = 0;
+  private lastCanvasTileTapMs = -9999;
+  private lastQuestionPointerDownMs = -9999;
+  private rivalFrozenTurnsRemaining = 0;
 
   // 3 Illuminated Studio Cheats Per Match + Bargain Perks + Non-Nagging Coach State
   private fiftyFiftyAvailableInMatch = true;
@@ -639,6 +645,9 @@ export class ShowtimeAppV7 {
       onOpenCareerStats: () => {
         void this.unlockAudioAndSyncHub();
         this.audio.playUiTap();
+        if (this.phase === 'HUB') {
+          this.refreshTitleHubView();
+        }
         this.openCareerStatsDashboard();
       },
       onOpenDailyTapeVault: () => {
@@ -668,6 +677,10 @@ export class ShowtimeAppV7 {
       },
       onArmHotMic: () => {
         this.handleArmHotMic();
+      },
+      onReplayShowIntro: () => {
+        void this.unlockAudioAndSyncHub();
+        void this.replayShowIntroOverlay();
       },
     });
 
@@ -721,6 +734,9 @@ export class ShowtimeAppV7 {
       onOpenCareerStats: () => {
         void this.unlockAudioAndSyncHub();
         this.audio.playUiTap();
+        if (this.phase === 'HUB') {
+          this.refreshTitleHubView();
+        }
         this.openCareerStatsDashboard();
       },
       onOpenDailyTapeVault: () => {
@@ -774,6 +790,8 @@ export class ShowtimeAppV7 {
         });
       },
       onOpenPropShop: () => {
+        void this.unlockAudioAndSyncHub();
+        void this.audio.voices.playModeEntranceVoice('TRUNK');
         this.titleHub.hideAll();
         this.ui.openPropTrunkModal(false, () => {
           if (this.phase === 'HUB') this.refreshTitleHubView();
@@ -846,6 +864,19 @@ export class ShowtimeAppV7 {
       onGremlinZonkSfx: () => {
         this.playGremlinZonkSfx();
       },
+      onStudioWingZoneChange: (zone, spinWheelBoost, overlayMode) => {
+        if (zone) {
+          this.announcer.dismissImmediate();
+          this.pipMonitor.hide();
+        }
+        if (spinWheelBoost) {
+          this.engine.spinLeftWingWheel(11.0);
+        }
+        this.engine.setStudioCameraZone(
+          zone ?? (this.phase === 'HUB' ? 'HUB_WIDE' : 'CENTER_TOTE'),
+        );
+        this.engine.setActiveWingOverlayMode(zone ? (overlayMode ?? 'NONE') : 'NONE');
+      },
     });
 
     this.announcer = new StudioAnnouncerControllerV7(this.uiRoot, {
@@ -856,6 +887,7 @@ export class ShowtimeAppV7 {
     this.vfx = new StudioBroadcastVfxV7({
       container: document.getElementById('app') ?? document.body,
       reducedMotion: initialSave.settings.reducedMotion,
+      zIndex: 47,
     });
 
     this.pipMonitor = new ReactionPipMonitorV8(this.uiRoot, {
@@ -872,7 +904,6 @@ export class ShowtimeAppV7 {
 
     // Seed legacy stats once if needed & pre-warm 1966 painted intro plates
     loadCareerStatsLedgerV8(initialSave, getDailyBroadcastSaveV7());
-    preloadBroadcastIntroPlatesV8([this.activeBlueprint.rivalId]);
 
     // 5. Attach Direct 3D Raycast Pointer, Touch & Keyboard Ergonomics
     this.bindInputListeners();
@@ -1064,6 +1095,9 @@ export class ShowtimeAppV7 {
     await this.audio.unlock();
     const isRunning = this.audio.isAudioUnlocked();
     this.titleHub.setAudioUnlocked(isRunning);
+    if (isRunning && this.phase === 'HUB' && !this.inQaQueryPreviewMode) {
+      void this.audio.voices.playHubWelcomeOnce();
+    }
   }
 
   private setSongChartVariantSafe(variantIdx: number): void {
@@ -1193,7 +1227,7 @@ export class ShowtimeAppV7 {
         this.setStudioSignAndCrowd('ON_THE_AIR', 'IDLE', 0, false);
         const bp = this.campaign.getCurrentEpisodeBlueprint();
         this.activeBlueprint = bp;
-        this.mountStageAndBoardForBlueprint(bp);
+        this.mountStageAndBoardForBlueprint(bp, undefined, undefined, 'HUB_WIDE');
         this.engine.boardMount.visible = false;
         this.engine.renderFrameNow(1 / 60);
         this.ui.showTopBroadcastBug(false, false);
@@ -1247,9 +1281,10 @@ export class ShowtimeAppV7 {
         (params.get('rival') as RivalIdV7 | null) ??
         (rawStageParam ? stageDefaultRivals[stg] : undefined) ??
         this.activeBlueprint.rivalId;
-      const topoOverride =
-        (params.get('topology') as BoardUnlockTopologyV7 | null) ?? 'CLASSIC_OPEN';
       const modeOverride = params.get('mode') as BoardPlayModeV9 | null;
+      const topoOverride =
+        (params.get('topology') as BoardUnlockTopologyV7 | null) ??
+        (modeOverride === 'LIVE_WIRE_FUSE' ? 'PYRAMID_CLIMB' : 'CLASSIC_OPEN');
       const resolvedSeason = this.resolveSeasonForQaOverride(stg, params.get('season'));
 
       if (qaView === 'FINAL_WAGER') {
@@ -1284,6 +1319,7 @@ export class ShowtimeAppV7 {
         isCampaignEp1: false,
       });
       this.syncTopBroadcastBug();
+      this.engine.setStudioCameraZone('CENTER_TOTE', true);
       this.engine.fitBoardToViewport(window.innerWidth, window.innerHeight);
       this.engine.renderFrameNow(1 / 60);
 
@@ -1308,13 +1344,14 @@ export class ShowtimeAppV7 {
           rivalName: rp.name,
           rivalTitle: rp.title,
           rivalCastId: this.activeBlueprint.rivalId,
+          challengerName: 'YOU',
           durationMs: 10000,
         });
         return true;
       }
       if (qaView === 'END_CREDITS') {
         this.inQaQueryPreviewMode = true;
-        void this.playBroadcastEndCreditsNow();
+        void this.playBroadcastEndCreditsNow(params.get('ending') ?? undefined);
         return true;
       }
       if (qaView === 'COUCH_PARTY') {
@@ -1408,6 +1445,10 @@ export class ShowtimeAppV7 {
           seed: 1966,
           onPegTick: (s) => this.playBigWheelPegTickSfx(s),
         });
+        return true;
+      }
+      if (qaView === 'MYSTERY_CURTAIN') {
+        void this.twistTheater.playMysteryCurtainDoorPick();
         return true;
       }
       if (qaView === 'PYL_BOARD') {
@@ -1729,7 +1770,35 @@ export class ShowtimeAppV7 {
       ...(chosenMode ? { boardModeV9: chosenMode } : {}),
     };
     const quickBp = this.buildQuickPlayBlueprint(baseCombo, freshSeed);
+    if (!isRematch && !this.inQaQueryPreviewMode) {
+      void this.audio.voices.playModeEntranceVoice('QUICK');
+    }
     await this.startMatch(quickBp, true, false, combo);
+  }
+
+  private async replayShowIntroOverlay(): Promise<void> {
+    const bp = this.activeBlueprint ?? this.campaign.getCurrentEpisodeBlueprint();
+    const save = this.campaign.getState();
+    const stageSpec = STAGE_WORLD_SPECS_V7[bp.stageId];
+    const rivalProfile = CAST_PROFILES_V7[bp.rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO;
+    const ruleBanner = this.getActiveRuleBanner();
+    preloadBroadcastIntroPlatesV8([bp.rivalId]);
+    await playBroadcastShowIntroV8(this.uiRoot, {
+      modeLabel: `PRIME-TIME CAMPAIGN · ${bp.code}`,
+      episodeSubtitle: `${stageSpec.name.toUpperCase()} · IN LIVING COLOR`,
+      boardFormatLabel: ruleBanner.modeTitle,
+      rivalName: rivalProfile.name,
+      rivalTitle: rivalProfile.title,
+      rivalCastId: bp.rivalId,
+      reducedMotion: save.settings.reducedMotion,
+      onPlayIntroFanfare: () => this.audio.playBroadcastShowIntroFanfare(),
+      onPlayIntroVoice: () => {
+        void this.audio.voices.playPoolVoice('POOL_TV_INTRO');
+      },
+      onStopIntroAudio: () => {
+        this.audio.voices.stopCurrentVoice(0.05);
+      },
+    });
   }
 
   private async launchCampaignWithColdOpenIfNeeded(bp: EpisodeBlueprintV7): Promise<void> {
@@ -1753,19 +1822,30 @@ export class ShowtimeAppV7 {
     const save = this.campaign.getState();
     this.campaign.ensureDefaultWaiverIfMissing();
 
-    // Streamlined Episode 1 Flow: Story & Rules Cold-Open -> ~3s Curtain-Raiser -> Straight to Board!
-    // ZERO Waiver clipboard bloat and ZERO redundant Call-Sheet wall on Episode 1!
-    const shouldPlayColdOpen =
-      !this.titleHub.hasCompletedColdOpen() ||
-      (save.episodesPlayed === 0 && bp.episodeNumber === 1);
+    // Streamlined Episode 1 Flow: Story & Rules Cold-Open -> Straight to Board!
+    // Respects `ws_v7_cold_open_seen_1` so returning players skip straight into gameplay.
+    const shouldPlayColdOpen = !this.titleHub.hasCompletedColdOpen();
 
     if (shouldPlayColdOpen) {
-      void this.audio.voices.playPoolVoice('POOL_COLD_OPEN');
-      await this.titleHub.playStoryAndRulesColdOpen({ episodeBlueprint: bp });
+      await this.titleHub.playStoryAndRulesColdOpen({
+        episodeBlueprint: bp,
+        onBeatChanged: (beat) => {
+          void this.audio.voices.playColdOpenBeatVoice(beat);
+        },
+      });
       this.audio.voices.stopCurrentVoice(0.05);
       if (this.disposed || launchGen !== this.matchGenerationId) return;
     } else {
       this.titleHub.hideAll();
+    }
+
+    if (
+      bp.episodeNumber === 2 &&
+      !this.campaign.getState().waiverConfirmedByPlayer &&
+      !this.inQaQueryPreviewMode
+    ) {
+      await this.ui.showReleaseWaiver();
+      if (this.disposed || launchGen !== this.matchGenerationId) return;
     }
 
     if (bp.isCoupPivot) {
@@ -1838,10 +1918,17 @@ export class ShowtimeAppV7 {
     this.ui.hideModalStage();
     this.ui.hideTitleHub();
     this.ui.hideRivalTurnChyron();
+    this.uiRoot
+      .querySelectorAll('.ws9-modal-backdrop, .wsv8-ccb-overlay, .wsv8-credits-overlay')
+      .forEach((el) => el.remove());
     this.engine.setCardApertureOpen(false);
     this.engine.triggerRowCGlint(false);
     this.focusCameraOnTile(null, 0);
     this.audio.setClueSanctuaryActive(false);
+    this.audio.setHighStakesClueActive(false);
+    this.audio.setShowroomLoungeActive(false);
+    this.audio.setShowpieceMusicActive(false);
+    this.audio.setWinnersFinaleActive(false);
     this.audio.setTrapdoorBlitzActive(false);
     this.audio.setBellamySpiteChop(false);
     this.audio.setCensorMicHold(false, 0);
@@ -1858,9 +1945,26 @@ export class ShowtimeAppV7 {
 
     const bp = this.campaign.getCurrentEpisodeBlueprint();
     this.activeBlueprint = bp;
-    this.mountStageAndBoardForBlueprint(bp);
-    // Keep foreground 3D board hidden on Title Hub so the 1966 Soundstage & Peacock arch shine cleanly behind the animated Title!
-    this.engine.boardMount.visible = false;
+    // Pin Start Hub establishing shot to Studio 6A (`stage01_studio6a_scenic.webp`) so the 3D Studio 6A
+    // marquee & wings always match their home cyclorama and never prefetch later stage02..10 plates on Hub boot!
+    const hubBackdropBp: EpisodeBlueprintV7 = {
+      ...bp,
+      stageId: 'STAGE_01_IBC_DAYTIME_FUNK',
+      season: 1,
+      boardId: 'BOARD_01_FUNK_CROSSFADER',
+    };
+    this.mountStageAndBoardForBlueprint(hubBackdropBp, undefined, undefined, 'HUB_WIDE');
+    // Keep live 3D Studio 6A + Upright Tote Monolith + 3D Hero Marquee visible in wide establishing shot!
+    this.engine.boardMount.visible = true;
+    this.engine.setStudioCameraZone('HUB_WIDE', true);
+    const hubChampProfile = CAST_PROFILES_V7[bp.rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO;
+    this.engine.setPodiumMatchState(
+      0,
+      0,
+      hubChampProfile.name,
+      hubChampProfile.portraitAsset.split('/').pop(),
+      true,
+    );
     this.engine.renderFrameNow(1 / 60);
     this.ui.showTopBroadcastBug(false, false);
     this.refreshTitleHubView(playBootTuneIn);
@@ -1927,6 +2031,7 @@ export class ShowtimeAppV7 {
       readonly unlockTopology: BoardUnlockTopologyV7;
       readonly isCampaignEp1?: boolean;
     },
+    targetZone: 'HUB_WIDE' | 'CENTER_TOTE' | 'LEFT_APPARATUS' | 'RIGHT_SHOWCASE' = 'CENTER_TOTE',
   ): void {
     const save = this.campaign.getState();
     const vw = this.canvasRoot.clientWidth || window.innerWidth;
@@ -1935,11 +2040,9 @@ export class ShowtimeAppV7 {
     const resolvedSeason: SeasonIdV7 =
       bp.season === 2 || bp.season === 3 || bp.season === 4 ? bp.season : 1;
     this.activeSeasonId = resolvedSeason;
-    const stageContract = this.engine as unknown as Partial<StageEngineContract>;
-    const stageSpec =
-      stageContract.setStageWorld?.(bp.stageId, resolvedSeason) ??
-      this.engine.setStageWorld(bp.stageId, resolvedSeason);
     this.engine.boardMount.visible = true;
+    const stageSpec = this.engine.setStageWorld(bp.stageId, resolvedSeason, targetZone);
+    this.engine.setStudioCameraZone(targetZone, targetZone === 'HUB_WIDE');
     this.engine.setCoupRegime(save.activeCoupRegime);
 
     const rivalProfile = CAST_PROFILES_V7[bp.rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO;
@@ -2000,6 +2103,9 @@ export class ShowtimeAppV7 {
       boardPlayMode: resolvedModeV9,
     };
     this.board.loadBoard(loadSpec);
+    this.board.setHeaderFasciaText(
+      this.isDailyBroadcast ? 'DAILY BROADCAST · CATEGORIES' : 'ROUND 1 - CATEGORIES',
+    );
 
     // Guarantee 1–2 VIP Bluff tiles on standard non-Couch / non-Blitz / non-Ep1 boards (only fallback if M3 seeded 0!)
     if (
@@ -2162,6 +2268,22 @@ export class ShowtimeAppV7 {
   ): Promise<void> {
     this.titleHub.hideAll();
     this.ui.hideTitleHub();
+    this.announcer.dismissImmediate();
+    this.pipMonitor.hide();
+    if (this.phase !== 'HUB') {
+      this.ui.showTopBroadcastBug(false, false);
+      this.ui.setBoardModeBanner(null);
+    }
+    this.engine.boardMount.visible = true;
+    this.engine.setStudioCameraZone(
+      initialTab === 'PLINKO' ? 'LEFT_APPARATUS' : 'RIGHT_SHOWCASE',
+      true,
+    );
+    this.engine.setActiveWingOverlayMode(initialTab === 'PLINKO' ? 'PLINKO' : 'SHOWROOM');
+    this.audio.setShowroomLoungeActive(true);
+    if (!this.inQaQueryPreviewMode) {
+      void this.audio.voices.playModeEntranceVoice('SHOWROOM');
+    }
     const save = this.campaign.getState();
     const curEp = save.currentEpisode;
     const unlockedSet = new Set(save.unlockedTrophyIds);
@@ -2182,8 +2304,14 @@ export class ShowtimeAppV7 {
         this.setStudioSignAndCrowd('APPLAUSE', 'OVATION', 2000);
         this.syncTopBroadcastBug();
         if (this.phase === 'HUB') {
-          this.mountStageAndBoardForBlueprint(this.activeBlueprint);
-          this.engine.boardMount.visible = false;
+          this.mountStageAndBoardForBlueprint(
+            this.activeBlueprint,
+            undefined,
+            undefined,
+            'RIGHT_SHOWCASE',
+          );
+          this.engine.boardMount.visible = true;
+          this.engine.setStudioCameraZone('RIGHT_SHOWCASE', true);
           this.engine.renderFrameNow(1 / 60);
         }
       },
@@ -2208,6 +2336,18 @@ export class ShowtimeAppV7 {
         this.audio.playPlinkoBucketResult(isJackpot);
       },
     });
+    if (!this.disposed) {
+      this.audio.setShowroomLoungeActive(false);
+      this.engine.setActiveWingOverlayMode('NONE');
+      this.engine.setStudioCameraZone(this.phase === 'HUB' ? 'HUB_WIDE' : 'CENTER_TOTE', true);
+      if (this.phase === 'BOARD_SELECT') {
+        this.ui.showTopBroadcastBug(true, this.isStandaloneBlitz);
+        this.syncTopBroadcastBug();
+        if (!this.isStandaloneBlitz) {
+          this.ui.setBoardModeBanner(this.getActiveRuleBanner());
+        }
+      }
+    }
     if (
       !this.disposed &&
       this.phase === 'HUB' &&
@@ -2221,6 +2361,15 @@ export class ShowtimeAppV7 {
   public async openPlinkoStandaloneFlow(): Promise<void> {
     this.titleHub.hideAll();
     this.ui.hideTitleHub();
+    this.announcer.dismissImmediate();
+    this.pipMonitor.hide();
+    if (this.phase !== 'HUB') {
+      this.ui.showTopBroadcastBug(false, false);
+      this.ui.setBoardModeBanner(null);
+    }
+    this.engine.boardMount.visible = true;
+    this.engine.setStudioCameraZone('LEFT_APPARATUS', true);
+    this.engine.setActiveWingOverlayMode('PLINKO');
     await openStarburstPlinkoModalV9({
       root: this.uiRoot,
       mode: 'SHOWROOM_TOKEN_OR_CASH',
@@ -2240,6 +2389,18 @@ export class ShowtimeAppV7 {
         }
       },
     });
+    if (!this.disposed) {
+      this.audio.setShowroomLoungeActive(false);
+      this.engine.setActiveWingOverlayMode('NONE');
+      this.engine.setStudioCameraZone(this.phase === 'HUB' ? 'HUB_WIDE' : 'CENTER_TOTE', true);
+      if (this.phase === 'BOARD_SELECT') {
+        this.ui.showTopBroadcastBug(true, this.isStandaloneBlitz);
+        this.syncTopBroadcastBug();
+        if (!this.isStandaloneBlitz) {
+          this.ui.setBoardModeBanner(this.getActiveRuleBanner());
+        }
+      }
+    }
     if (
       !this.disposed &&
       this.phase === 'HUB' &&
@@ -2253,9 +2414,14 @@ export class ShowtimeAppV7 {
   public async openSweepsWeekFlow(): Promise<void> {
     this.titleHub.hideAll();
     this.ui.hideTitleHub();
+    this.audio.setShowroomLoungeActive(true);
+    if (!this.inQaQueryPreviewMode) {
+      void this.audio.voices.playModeEntranceVoice('SWEEPS');
+    }
     await openSweepsWeekModalV9({
       root: this.uiRoot,
       onLaunchNightMatch: ({ night, isRevengeMatch }) => {
+        this.audio.setShowroomLoungeActive(false);
         void this.launchSweepsNightMatch(night, isRevengeMatch);
       },
       onPlayTapSfx: () => {
@@ -2269,6 +2435,7 @@ export class ShowtimeAppV7 {
         this.audio.playPlinkoBucketResult(isJackpot);
       },
       onClose: () => {
+        this.audio.setShowroomLoungeActive(false);
         if (!this.disposed && this.phase === 'HUB') {
           this.refreshTitleHubView(false);
         }
@@ -2399,6 +2566,7 @@ export class ShowtimeAppV7 {
     this.disposeActiveContraption();
     this.ui.closeQuestionChassis();
     this.ui.hideRivalTurnChyron();
+    this.ui.resetTopScoreRollers();
 
     if (this.activeSweepsMatchContext) {
       const ctx = this.activeSweepsMatchContext;
@@ -2409,7 +2577,7 @@ export class ShowtimeAppV7 {
         isRevengeMatch: ctx.isRevengeMatch,
       });
       this.ui.showLiveToast(
-        `🔔 CONCEDED · +$${res.showroomCashAwarded} CONSOLATION SC BANKED`,
+        `🔔 CONCEDED · +$${res.showroomCashAwarded} SHOWROOM DOLLARS BANKED`,
         'brass',
         2600,
       );
@@ -2430,7 +2598,7 @@ export class ShowtimeAppV7 {
       this.quickRematchNonce += 1;
       this.isQuickRematchPending = true;
       this.ui.showLiveToast(
-        `🔔 CONCEDED · +$${consolationSc} CONSOLATION SC · INSTANT REMATCH!`,
+        `🔔 CONCEDED · +$${consolationSc} SHOWROOM · INSTANT REMATCH!`,
         'brass',
         2400,
       );
@@ -2459,7 +2627,7 @@ export class ShowtimeAppV7 {
     this.activeAntiWallMercy = rematch.mercy;
     this.activeMatchRetryNonce = rematch.matchRetryNonce;
     this.ui.showLiveToast(
-      `🔔 CONCEDED · +$${consolationSc} SC · RETURN CHAMPION REMATCH!`,
+      `🔔 CONCEDED · +$${consolationSc} SHOWROOM · RETURN CHAMPION REMATCH!`,
       'brass',
       2400,
     );
@@ -2557,6 +2725,7 @@ export class ShowtimeAppV7 {
     const blitzSeed = this.generateFreshMatchSeed(6060 + save.episodesPlayed * 13);
     this.corpus.resetMatchCadence(blitzSeed);
 
+    this.engine.setStudioCameraZone('CENTER_TOTE', true);
     const stageContract = this.engine as unknown as Partial<StageEngineContract>;
     stageContract.setStageWorld?.(this.activeBlueprint.stageId, this.activeBlueprint.season);
     this.engine.boardMount.visible = false;
@@ -2997,8 +3166,7 @@ export class ShowtimeAppV7 {
       blueprint.twistId === 'TWIST_16_DOUBLE_STAKE_CORNER';
     const shouldSyncBoard =
       combo.boardId !== blueprint.boardId && !blueprint.isFinale && !blueprint.isVaultDrop;
-    const shouldSyncHomeStage =
-      shouldSyncBoard && !quickPlay && !dailyBroadcast && !this.activeCouchDirector;
+    const shouldSyncHomeStage = shouldSyncBoard && quickPlay;
     const effectiveBp: EpisodeBlueprintV7 = shouldSyncBoard
       ? {
           ...blueprint,
@@ -3029,6 +3197,7 @@ export class ShowtimeAppV7 {
     this.lastAnswerMissedInMatch = false;
     this.cpuStreak = 0;
     this.cpuTiltTurnsRemaining = 0;
+    this.rivalFrozenTurnsRemaining = 0;
     this.correctCountInMatch = 0;
     this.cluesAnsweredInMatch = 0;
     this.blitzCorrectCount = 0;
@@ -3139,6 +3308,7 @@ export class ShowtimeAppV7 {
 
     // Engage genre-honest 16-bar Showband stage music & episode chart variant
     this.setStudioSignAndCrowd('ON_THE_AIR', 'IDLE', 0, true);
+    this.audio.resetEpisodeMusicRotation();
     this.audio.setCoupRegime(save.activeCoupRegime);
     this.audio.setBellamySpiteChop(false);
     this.audio.setTrapdoorBlitzActive(false);
@@ -3155,6 +3325,7 @@ export class ShowtimeAppV7 {
 
     if (gen !== this.matchGenerationId) return;
 
+    this.ui.resetTopScoreRollers();
     this.ui.showTopBroadcastBug(true, false);
     this.syncTopBroadcastBug();
 
@@ -3162,12 +3333,24 @@ export class ShowtimeAppV7 {
     const notebook = this.getOrInitRivalNotebook(effectiveBp.rivalId);
     const stageSpec = STAGE_WORLD_SPECS_V7[effectiveBp.stageId];
 
-    // Optional 10-Second 1966 Network TV Show Intro (Peacock -> Studio 6A Crane -> Saul Bass Star Billing!)
+    // Optional 10-Second 1966 Network TV Show Intro (Skip on Episode 1 so Cold Open rolls directly onto lit stage!)
     const autoIntroEnabled =
       save.settings.autoPlayShowIntro !== false && isAutoPlayShowIntroEnabledV8();
     const isCouchMode = Boolean(this.activeCouchDirector);
+    const isEp1DirectToStage =
+      !dailyBroadcast && !this.isQuickPlay && !isCouchMode && effectiveBp.episodeNumber === 1;
 
-    if (!this.skipCurtainRaiserOnce && !this.inQaQueryPreviewMode && autoIntroEnabled) {
+    if (!this.inQaQueryPreviewMode) {
+      await this.audio.ensureMatchAudioReady();
+      if (this.disposed || gen !== this.matchGenerationId) return;
+    }
+
+    if (
+      !isEp1DirectToStage &&
+      !this.skipCurtainRaiserOnce &&
+      !this.inQaQueryPreviewMode &&
+      autoIntroEnabled
+    ) {
       const introModeLabel = isCouchMode
         ? '2-PLAYER COUCH SHOWDOWN'
         : dailyBroadcast
@@ -3187,8 +3370,11 @@ export class ShowtimeAppV7 {
         rivalCastId: isCouchMode
           ? (this.activeCouchDirector?.spec.podium2.avatarId ?? effectiveBp.rivalId)
           : effectiveBp.rivalId,
-        challengerName: isCouchMode ? this.activeCouchDirector?.spec.podium1.name : undefined,
+        challengerName: isCouchMode
+          ? (this.activeCouchDirector?.spec.podium1.name ?? 'PODIUM 1')
+          : 'YOU',
         challengerCastId: isCouchMode ? this.activeCouchDirector?.spec.podium1.avatarId : undefined,
+        durationMs: this.turboModeEnabled ? 2800 : this.isQuickPlay ? 5200 : undefined,
         reducedMotion: save.settings.reducedMotion,
         onPlayIntroFanfare: () => this.audio.playBroadcastShowIntroFanfare(),
         onPlayIntroVoice: () => {
@@ -3208,7 +3394,7 @@ export class ShowtimeAppV7 {
       if (afterToggle !== save.settings.autoPlayShowIntro) {
         this.campaign.updateSettings({ autoPlayShowIntro: afterToggle });
       }
-    } else if (!this.skipCurtainRaiserOnce && !isCouchMode) {
+    } else if (!isEp1DirectToStage && !this.skipCurtainRaiserOnce && !isCouchMode) {
       // Fast ~3s Skippable 'In Living Color' Curtain-Raiser when 10s TV Intro is toggled off!
       this.triggerApplauseSign(2.4);
       if (dailyBroadcast) {
@@ -3257,7 +3443,11 @@ export class ShowtimeAppV7 {
 
     // Announce the active 1966 Board Gameplay Mode & Trigger Eye-Guess Memory Flash after Coach!
     this.ui.setActiveBoardTwist(effectiveBp.twistId);
-    this.ui.setBoardModeBanner(ruleBanner);
+    this.ui.setBoardModeBanner(
+      isEp1DirectToStage
+        ? { ...ruleBanner, legendLine: '★ = Bonus Spin · +0.5x = Tile Multiplier' }
+        : ruleBanner,
+    );
     this.instantBargainOfferedInMatch = false;
     this.announcer.resetForNewEpisode({
       blueprint: effectiveBp,
@@ -3269,6 +3459,16 @@ export class ShowtimeAppV7 {
     this.announcer.setPhase('BOARD_SELECT');
     if (dailyBroadcast && this.skipCurtainRaiserOnce) {
       void this.audio.voices.playCue('VO_DAILY_BROADCAST_OPEN');
+    } else if (!isCouchMode && !this.inQaQueryPreviewMode) {
+      const introGen = gen;
+      const introRivalId = effectiveBp.rivalId;
+      window.setTimeout(() => {
+        if (!this.disposed && introGen === this.matchGenerationId && this.phase === 'BOARD_SELECT') {
+          void this.audio.voices.playRivalChampionVoice(introRivalId, 'INTRO', {
+            minCooldownMs: 900,
+          });
+        }
+      }, 320);
     }
     if (ruleBanner.mode === 'EYE_GUESS_MEMORY') {
       this.announcer.onBoardModeHighlight('EYE_GUESS_MEMORY', {
@@ -3301,8 +3501,8 @@ export class ShowtimeAppV7 {
 
     this.beginBoardSelectTurn();
 
-    // Non-nagging 1st-occurrence-ONLY Board Format Cue Card (await BEFORE Eye-Guess flash!)
-    if (!this.inQaQueryPreviewMode) {
+    // Non-nagging 1st-occurrence-ONLY Board Format Cue Card (skip Classic Tote right after Ep 1 Cold Open!)
+    if (!this.inQaQueryPreviewMode && !(isEp1DirectToStage && this.activePlayMode === 'CLASSIC_TOTE')) {
       const boardGuideKey = resolveBoardModeGuideKeyV8(this.activePlayMode);
       await maybeOpenFirstTimeCoachV8(this.uiRoot, boardGuideKey, {
         muteGlobalSetting: Boolean(save.settings.muteAutoQuestionTips),
@@ -3321,6 +3521,12 @@ export class ShowtimeAppV7 {
 
   private beginBoardSelectTurn(): void {
     this.phase = 'BOARD_SELECT';
+    this.boardSelectArmedAtMs = performance.now() + 90;
+    this.pointerDownPos = null;
+    this.lastDragClientPos = null;
+    this.activePointers.clear();
+    this.pinchInitialDist = null;
+    this.gestureDidPanOrPinch = false;
     this.activeTileIndex = null;
     this.activeClue = null;
     this.ui.hideRivalTurnChyron();
@@ -3328,27 +3534,44 @@ export class ShowtimeAppV7 {
 
     // Sync turnNumber into BoardTwistsEngine so CLUTCH_SHARK & ROVING_SPOTLIGHT stay exact
     const twists = this.getLiveTwistsEngine();
-    twists?.updateRuntimeMatchFlags({
-      turnNumber: this.turnNumber,
-      isAct3Showdown: this.isAct3Showdown,
-    });
+    twists?.updateRuntimeMatchFlags(
+      {
+        turnNumber: this.turnNumber,
+        isAct3Showdown: this.isAct3Showdown,
+      },
+      this.board.getTiles() as never,
+    );
+    this.board.refreshAllTilePlaques();
     this.syncBoardSpotlightBeams();
 
     // Safety guard: guarantee clickable unlocked 3D tiles are always available on every turn!
-    const playableCount = this.board
-      .getTiles()
-      .filter(
-        (t) =>
-          (t.state === 'OPEN' || t.state === 'BLITZ_SURVIVOR') &&
-          !t.isVaultLocked &&
-          !t.isTopologyLocked,
-      ).length;
-    if (playableCount === 0) {
+    const countUnlockedPlayable = (): number =>
+      this.board
+        .getTiles()
+        .filter(
+          (t) =>
+            (t.state === 'OPEN' || t.state === 'BLITZ_SURVIVOR') &&
+            !t.isVaultLocked &&
+            !t.isTopologyLocked &&
+            !t.isLiveWireLocked,
+        ).length;
+
+    if (countUnlockedPlayable() === 0) {
       this.board.reRackFreshWave(2);
       if (this.isAct3Showdown) {
         twists?.applyAct3DoubleDollarsBoost(this.board.getTiles() as never);
-        this.board.refreshAllTilePlaques();
       }
+      if (countUnlockedPlayable() === 0) {
+        const openCandidates = this.board
+          .getTiles()
+          .filter((t) => t.state === 'OPEN' || t.state === 'BLITZ_SURVIVOR');
+        for (const t of openCandidates.slice(0, 3)) {
+          t.isVaultLocked = false;
+          t.isTopologyLocked = false;
+          t.isLiveWireLocked = false;
+        }
+      }
+      this.board.refreshAllTilePlaques();
       if (this.activePlayMode === 'EYE_GUESS_MEMORY') {
         this.board.triggerEyeGuessMemoryFlash(2.2);
       }
@@ -3969,7 +4192,7 @@ export class ShowtimeAppV7 {
     toyId: ToyIdV7,
     cardStyle?: NonNullable<ClueRecordV7['cardStyle']>,
   ): Promise<void> {
-    if (this.inQaQueryPreviewMode) return;
+    if (this.inQaQueryPreviewMode || toyId === 'TOY_01_KNIFE_SWITCH') return;
     const save = this.campaign.getState();
     const guideKey = resolveQuestionGuideKeyV8(toyId, cardStyle);
     await maybeOpenFirstTimeCoachV8(this.uiRoot, guideKey, {
@@ -3980,7 +4203,12 @@ export class ShowtimeAppV7 {
       },
       onResumeClock: () => {
         this.coachModalOpen = false;
-        this.clueOpenedAtMs = performance.now();
+        const resumeMs = performance.now();
+        this.clueOpenedAtMs = resumeMs;
+        this.lastCanvasTileTapMs = resumeMs;
+        this.lastQuestionPointerDownMs = -9999;
+        this.ui.rearmQuestionInputWindow(320);
+        this.activeContraption?.rearmInputWindow?.(320);
       },
       onTapSfx: () => this.audio.playUiTap(),
       onMuteAutoTipsChange: (muted) => {
@@ -4000,6 +4228,12 @@ export class ShowtimeAppV7 {
       },
       onResumeClock: () => {
         this.coachModalOpen = false;
+        const resumeMs = performance.now();
+        this.clueOpenedAtMs = resumeMs;
+        this.lastCanvasTileTapMs = resumeMs;
+        this.lastQuestionPointerDownMs = -9999;
+        this.ui.rearmQuestionInputWindow(320);
+        this.activeContraption?.rearmInputWindow?.(320);
       },
       onTapSfx: () => this.audio.playUiTap(),
       onMuteAutoTipsChange: (muted) => {
@@ -4011,7 +4245,27 @@ export class ShowtimeAppV7 {
   private openCareerStatsDashboard(): void {
     const save = this.campaign.getState();
     const dailySave = getDailyBroadcastSaveV7();
-    const ledger = loadCareerStatsLedgerV8(save, dailySave);
+    const rawLedger = loadCareerStatsLedgerV8(save, dailySave);
+    const totalPurse =
+      Math.max(0, Math.floor(save.cleanPurseCash ?? 0)) +
+      Math.max(0, Math.floor(save.contrabandTrunkCash ?? 0));
+    const ledger =
+      rawLedger.totalMatchesPlayed === 0 && (save.episodesPlayed > 0 || save.episodesWon > 0)
+        ? {
+            ...rawLedger,
+            totalMatchesPlayed: Math.max(save.episodesPlayed, save.episodesWon),
+            totalMatchesWon: save.episodesWon,
+            lifetimeCashEarned: Math.max(rawLedger.lifetimeCashEarned, totalPurse),
+            bestAnswerStreakEver: Math.max(
+              rawLedger.bestAnswerStreakEver,
+              save.returningChampStreak ?? 0,
+            ),
+            bestMatchWinStreakEver: Math.max(
+              rawLedger.bestMatchWinStreakEver,
+              save.returningChampStreak ?? 0,
+            ),
+          }
+        : rawLedger;
     openCareerStatsDashboardModalV8(this.uiRoot, {
       ledger,
       dailyStreak: dailySave.currentStreak,
@@ -4100,30 +4354,66 @@ export class ShowtimeAppV7 {
     }
   }
 
-  private async playBroadcastEndCreditsNow(): Promise<void> {
+  private async playBroadcastEndCreditsNow(endingIdOverride?: string): Promise<void> {
     const save = this.campaign.getState();
+    const dailySave = getDailyBroadcastSaveV7();
+    const ledger = loadCareerStatsLedgerV8(save, dailySave);
+    const lastMatch =
+      ledger.recentMatches.length > 0
+        ? ledger.recentMatches[ledger.recentMatches.length - 1]
+        : null;
     const rivalProf =
       CAST_PROFILES_V7[this.activeBlueprint.rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO;
-    const answered = Math.max(1, this.cluesAnsweredInMatch);
-    const accPct = Math.round((this.correctCountInMatch / answered) * 100);
+
+    const inLiveOrRecentMatch = this.cluesAnsweredInMatch > 0 || this.playerMatchScore > 0;
+    const resolvedPlayerCash = inLiveOrRecentMatch
+      ? this.playerMatchScore
+      : (lastMatch?.playerCash ??
+        Math.max(0, (save.cleanPurseCash ?? 0) + (save.contrabandTrunkCash ?? 0)));
+    const resolvedRivalCash = inLiveOrRecentMatch
+      ? this.rivalMatchScore
+      : (lastMatch?.rivalCash ?? 0);
+    const resolvedAccPct = inLiveOrRecentMatch
+      ? Math.round((this.correctCountInMatch / Math.max(1, this.cluesAnsweredInMatch)) * 100)
+      : lastMatch && lastMatch.cluesAnswered > 0
+        ? Math.round((lastMatch.cluesCorrect / lastMatch.cluesAnswered) * 100)
+        : ledger.totalCluesAnswered > 0
+          ? Math.round((ledger.totalCluesCorrect / ledger.totalCluesAnswered) * 100)
+          : save.episodesPlayed > 0
+            ? Math.round((save.episodesWon / save.episodesPlayed) * 100)
+            : 100;
+    const resolvedStreak = inLiveOrRecentMatch
+      ? Math.max(1, this.maxStreakInMatch, this.currentStreak)
+      : Math.max(
+          1,
+          lastMatch?.bestMatchStreak ?? ledger.bestAnswerStreakEver,
+          save.returningChampStreak ?? 0,
+        );
+    const resolvedDidWin = inLiveOrRecentMatch
+      ? this.playerMatchScore >= this.rivalMatchScore
+      : (lastMatch?.won ?? (save.episodesWon > 0 || resolvedPlayerCash >= resolvedRivalCash));
+
     await play1966EndCreditsV8(this.uiRoot, {
-      didWin: this.playerMatchScore >= this.rivalMatchScore,
-      modeLabel: this.isDailyBroadcast
-        ? `DAILY 1966 BROADCAST #${this.activeDailyBlueprint?.dailyNumber ?? 1}`
-        : this.isQuickPlay
-          ? 'STUDIO 6A QUICK SHOW'
-          : `PRIME-TIME CAMPAIGN · ${this.activeBlueprint.code}`,
+      didWin: resolvedDidWin,
+      modeLabel: inLiveOrRecentMatch
+        ? this.isDailyBroadcast
+          ? `DAILY 1966 BROADCAST #${this.activeDailyBlueprint?.dailyNumber ?? 1}`
+          : this.isQuickPlay
+            ? 'STUDIO 6A QUICK SHOW'
+            : `PRIME-TIME CAMPAIGN · ${this.activeBlueprint.code}`
+        : `CAREER BROADCAST · ${save.episodesWon} WINS`,
       playerName: this.activeCouchDirector
         ? this.activeCouchDirector.spec.podium1.name
         : 'CONTESTANT',
-      playerCash: this.playerMatchScore,
-      rivalName: this.activeCouchDirector
-        ? this.activeCouchDirector.spec.podium2.name
-        : rivalProf.name,
-      rivalCash: this.rivalMatchScore,
+      playerCash: resolvedPlayerCash,
+      rivalName: inLiveOrRecentMatch
+        ? (this.activeCouchDirector ? this.activeCouchDirector.spec.podium2.name : rivalProf.name)
+        : (lastMatch?.rivalName ?? rivalProf.name),
+      rivalCash: resolvedRivalCash,
       rivalCastId: this.activeBlueprint.rivalId,
-      bestStreakInMatch: Math.max(1, this.maxStreakInMatch, this.currentStreak),
-      accuracyPct: accPct,
+      bestStreakInMatch: resolvedStreak,
+      accuracyPct: resolvedAccPct,
+      endingId: endingIdOverride,
       reducedMotion: save.settings.reducedMotion,
       onPlayCreditsTheme: () => this.audio.playEndCreditsTheme(),
       onPlaySignoffVoice: () => {
@@ -4410,7 +4700,11 @@ export class ShowtimeAppV7 {
 
     if (cpuRes.hitGremlin) {
       // -40% CPU Studio Gremlin blowup!
-      const rivalScoreBefore = this.rivalMatchScore;
+      const rivalScoreBefore = cpuRes.gremlinScoreBefore ?? this.rivalMatchScore;
+      const zapDelta =
+        cpuRes.gremlinZapLoss !== undefined
+          ? cpuRes.gremlinZapLoss
+          : Math.abs(cpuRes.netCashDelta);
       this.rivalMatchScore = Math.max(0, this.rivalMatchScore + cpuRes.netCashDelta);
       this.cpuTiltTurnsRemaining = 2;
       this.cpuStreak = 0;
@@ -4421,16 +4715,17 @@ export class ShowtimeAppV7 {
         victim: 'RIVAL',
       });
       this.syncTopBroadcastBug('BREAKDOWN');
+      this.ui.hideRivalTurnChyron();
       await this.playGremlinCartoonShowpiece({
         isPlayerVictim: false,
         victimName: rivalProfile.name,
         scoreBefore: rivalScoreBefore,
-        cashLost: Math.abs(cpuRes.netCashDelta),
+        cashLost: zapDelta,
       });
       if (this.disposed || gen !== this.matchGenerationId) return;
       void this.audio.voices.playPoolVoice('POOL_GREMLIN_GLEE', { minCooldownMs: 3000 });
       this.ui.showLiveToast(
-        `⚡ STUDIO GREMLIN ZAPPED ${rivalProfile.name.toUpperCase()} (${cpuRes.netCashDelta < 0 ? `-$${Math.abs(cpuRes.netCashDelta)}` : '-40%'})!`,
+        `⚡ STUDIO GREMLIN ZAPPED ${rivalProfile.name.toUpperCase()} (${zapDelta > 0 ? `-$${zapDelta.toLocaleString()}` : '-40%'})!`,
         'emerald',
         2400,
       );
@@ -4478,8 +4773,11 @@ export class ShowtimeAppV7 {
         await this.playGremlinCartoonShowpiece({
           isPlayerVictim: true,
           victimName: 'YOU',
-          scoreBefore: passBackBefore,
-          cashLost: Math.abs(passBackRes.netCashDelta),
+          scoreBefore: passBackRes.gremlinScoreBefore ?? passBackBefore,
+          cashLost:
+            passBackRes.gremlinZapLoss !== undefined
+              ? passBackRes.gremlinZapLoss
+              : Math.abs(passBackRes.netCashDelta),
         });
         if (this.disposed || gen !== this.matchGenerationId) return;
       } else if (passBackRes.netCashDelta > 0) {
@@ -4743,12 +5041,19 @@ export class ShowtimeAppV7 {
         (tile.tvTwist as ClassicTvTileTwistV9 | undefined) === 'VIP_BLUFF');
 
     if (isVipBluffTile) {
-      const vipDraw = this.corpus.drawClueForTurn({
+      const isValidFourChoiceVipClue = (c: ClueRecordV7): boolean =>
+        c.choices.length === 4 &&
+        c.supportedToys.includes('TOY_01_KNIFE_SWITCH') &&
+        !/^(Pair left wire|Connect each|Match each|Balance the beam|Sort into|Studio Control Patchbay|Studio Mailroom Sort)/i.test(
+          c.stem.trim(),
+        );
+      let vipDraw = this.corpus.drawClueForTurn({
         category: tile.category,
         minDifficulty: diffPlan.minDifficulty,
         maxDifficulty: diffPlan.maxDifficulty,
         preferredDifficulties: diffPlan.preferredDifficulties,
         difficultyWeights: diffPlan.difficultyWeights,
+        preferredToyId: 'TOY_01_KNIFE_SWITCH',
         forceClassicFourChoice: true,
         excludeTwoPaddle: true,
         ignoreSeenLedger: this.isDailyBroadcast,
@@ -4761,6 +5066,26 @@ export class ShowtimeAppV7 {
           ? this.seenEntitiesInMatch
           : [...save.recentEntityKeys, ...this.seenEntitiesInMatch],
       });
+      for (let retryIdx = 1; retryIdx <= 4 && !isValidFourChoiceVipClue(vipDraw.clue); retryIdx += 1) {
+        const retryCat =
+          retryIdx <= 2
+            ? tile.category
+            : ALL_CATEGORIES_V7[
+                (Math.max(0, ALL_CATEGORIES_V7.indexOf(tile.category)) + retryIdx) %
+                  ALL_CATEGORIES_V7.length
+              ];
+        vipDraw = this.corpus.drawClueForTurn({
+          category: retryCat,
+          minDifficulty: 1,
+          maxDifficulty: 5,
+          preferredToyId: 'TOY_01_KNIFE_SWITCH',
+          forceClassicFourChoice: true,
+          excludeTwoPaddle: true,
+          ignoreSeenLedger: true,
+          matchRetryNonce: this.activeMatchRetryNonce + retryIdx * 31,
+          recentEntities: [...this.seenEntitiesInMatch, vipDraw.clue.canonicalEntityKey],
+        });
+      }
       this.seenEntitiesInMatch.push(vipDraw.clue.canonicalEntityKey);
 
       const scenario = generateVipBluffScenario({
@@ -4870,7 +5195,9 @@ export class ShowtimeAppV7 {
       return;
     }
 
-    const isShowcaseTile = tile.tvTwist === 'SHOWCASE_BONUS';
+    const isTurn1FourChoice =
+      this.turnNumber === 1 && !preferredToyOverride && !this.inQaQueryPreviewMode;
+    const isShowcaseTile = !isTurn1FourChoice && tile.tvTwist === 'SHOWCASE_BONUS';
     const isMiniTheaterTwist =
       tile.tvTwist === 'BIG_WHEEL_SPIN' || tile.tvTwist === 'MYSTERY_CURTAIN';
     const dailyTurnSeed =
@@ -4884,13 +5211,20 @@ export class ShowtimeAppV7 {
       maxDifficulty: diffPlan.maxDifficulty,
       preferredDifficulties: diffPlan.preferredDifficulties,
       difficultyWeights: diffPlan.difficultyWeights,
-      preferredToyId: isHotMicTurn ? 'TOY_01_KNIFE_SWITCH' : preferredToyOverride,
+      preferredToyId:
+        isHotMicTurn || isTurn1FourChoice ? 'TOY_01_KNIFE_SWITCH' : preferredToyOverride,
       preferredCardStyle: this.qaCardStyleOverride ?? undefined,
       forceClassicFourChoice:
-        isHotMicTurn || (!preferredToyOverride && !isShowcaseTile && isMiniTheaterTwist),
+        isHotMicTurn ||
+        isTurn1FourChoice ||
+        preferredToyOverride === 'TOY_01_KNIFE_SWITCH' ||
+        (!preferredToyOverride && !isShowcaseTile && isMiniTheaterTwist),
       excludeTwoPaddle:
-        isHotMicTurn || (!preferredToyOverride && !isShowcaseTile && isMiniTheaterTwist),
-      forceShowcaseBonus: !isHotMicTurn && !preferredToyOverride && isShowcaseTile,
+        isHotMicTurn ||
+        isTurn1FourChoice ||
+        preferredToyOverride === 'TOY_01_KNIFE_SWITCH' ||
+        (!preferredToyOverride && !isShowcaseTile && isMiniTheaterTwist),
+      forceShowcaseBonus: !isHotMicTurn && !isTurn1FourChoice && !preferredToyOverride && isShowcaseTile,
       deterministicSeed: dailyTurnSeed,
       ignoreSeenLedger: this.isDailyBroadcast,
       isBlitz: this.isBlitzPhase,
@@ -4972,6 +5306,7 @@ export class ShowtimeAppV7 {
 
     // Engage Split-Uniform -55% Stage Dimming & -7.5dB Clue Sanctuary (Merv Griffin "Think!" bed)
     this.engine.setCardApertureOpen(true);
+    this.audio.setHighStakesClueActive(isClutchMoment || tile.baseChips >= 400);
     this.audio.setClueSanctuaryActive(true);
     this.ui.showTopBroadcastBug(true, this.boothTellActive);
 
@@ -4995,6 +5330,18 @@ export class ShowtimeAppV7 {
       displayClue = {
         ...draw.clue,
         stem: 'Studio Control Patchbay — Connect each Left Line to its matching Right Jack!',
+      };
+    } else if (draw.selectedToy === 'TOY_04_BALANCE_SCALE') {
+      displayClue = {
+        ...draw.clue,
+        stem: draw.clue.balance
+          ? `Studio Twin-Pan Balance — Pick TWO brass weights totaling ${draw.clue.balance.targetSum}${draw.clue.balance.unit ? ` ${draw.clue.balance.unit}` : ''} to balance the scale!`
+          : 'Studio Twin-Pan Balance — Pick TWO matching brass weights to balance the scale!',
+      };
+    } else if (draw.selectedToy === 'TOY_12_CONSPIRACY_LASSO') {
+      displayClue = {
+        ...draw.clue,
+        stem: 'Studio Corkboard — Draw a lasso connecting the matching pair!',
       };
     }
 
@@ -5087,6 +5434,8 @@ export class ShowtimeAppV7 {
 
     const toyMeta = TOY_CONTRAPTION_META_V7[draw.selectedToy];
     const rivalNameForHost = rivalProfileForPreview.name;
+    // Never show Turn-10 "One answer settles tonight's show" lines on Turn 2!
+    // Pass isClutch strictly for true Turn-10 close match-point situations.
     const hostIntro = this.resolveHostQuestionIntro({
       category: displayClue.category,
       cashValue: effectiveDisplayChips,
@@ -5097,7 +5446,7 @@ export class ShowtimeAppV7 {
           : isShowcaseSelected
             ? toyMeta?.name
             : undefined,
-      isClutch: isClutchMoment,
+      isClutch: isMatchPointTurn,
       rivalName: rivalNameForHost,
       seed: draw.clue.qid + this.turnNumber * 17,
     });
@@ -5106,6 +5455,8 @@ export class ShowtimeAppV7 {
     this.vfx.clearTransientPopups();
     if (isShowcaseSelected && !isHotMicTurn) {
       void this.audio.voices.playPoolVoice('POOL_SHOWCASE_INTRO', { minCooldownMs: 3000 });
+    } else if (!isHotMicTurn && activeTwistBadge === 'NONE') {
+      void this.audio.voices.playHostTilePickCallout(displayClue.category, effectiveDisplayChips);
     }
     const couchCanFiftyNow = this.activeCouchDirector
       ? this.activeCouchDirector.canUseFiftyFifty()
@@ -5143,6 +5494,7 @@ export class ShowtimeAppV7 {
         ? '🔥 HOT MIC AMBUSH! 10 SECONDS ON THE CLOCK!'
         : hostIntro.hostLine,
       hostMood: isHotMicTurn ? 'INTENSE' : hostIntro.mood,
+      toyId: draw.selectedToy,
     });
 
     if (preTurnAssist.showExactRivalEv) {
@@ -5260,7 +5612,8 @@ export class ShowtimeAppV7 {
           );
 
     // Strict 1st-occurrence-ONLY Studio Coach Cue Card (pauses clock while reading; never nags twice!)
-    void this.maybeShowFirstTimeQuestionCoach(draw.selectedToy, effectiveCardStyle);
+    await this.maybeShowFirstTimeQuestionCoach(draw.selectedToy, effectiveCardStyle);
+    if (this.disposed || gen !== this.matchGenerationId) return;
   }
 
   private playContraptionSfx(ev: TactileSfxEventV7): void {
@@ -5957,11 +6310,15 @@ export class ShowtimeAppV7 {
           rivalName: rivalProfile.name,
           victim: 'PLAYER',
         });
+        this.ui.hideRivalTurnChyron();
         await this.playGremlinCartoonShowpiece({
           isPlayerVictim: true,
           victimName: couchDirector ? couchDirector.getActivePlayer().name : 'YOU',
-          scoreBefore: activePurseBefore,
-          cashLost: Math.abs(gremlinRes.netCashDelta),
+          scoreBefore: gremlinRes.gremlinScoreBefore ?? activePurseBefore,
+          cashLost:
+            gremlinRes.gremlinZapLoss !== undefined
+              ? gremlinRes.gremlinZapLoss
+              : Math.abs(gremlinRes.netCashDelta),
         });
         if (this.disposed || gen !== this.matchGenerationId) return;
       } else if (gremlinRes.netCashDelta > 0 || gremlinRes.passedSpinsToRival > 0) {
@@ -6009,11 +6366,15 @@ export class ShowtimeAppV7 {
           if (oppPassRes.hitGremlin) {
             couchDirector.recordGremlinHit(oppIdx, 0);
             this.syncTopBroadcastBug();
+            this.ui.hideRivalTurnChyron();
             await this.playGremlinCartoonShowpiece({
               isPlayerVictim: false,
               victimName: oppName,
-              scoreBefore: oppBefore,
-              cashLost: Math.abs(oppPassRes.netCashDelta),
+              scoreBefore: oppPassRes.gremlinScoreBefore ?? oppBefore,
+              cashLost:
+                oppPassRes.gremlinZapLoss !== undefined
+                  ? oppPassRes.gremlinZapLoss
+                  : Math.abs(oppPassRes.netCashDelta),
             });
             if (this.disposed || gen !== this.matchGenerationId) return;
           }
@@ -6048,21 +6409,40 @@ export class ShowtimeAppV7 {
         couchPodiumIdx === 1 ? this.rivalMatchScore : this.playerMatchScore;
       const oppCouchCash =
         couchPodiumIdx === 1 ? this.playerMatchScore : this.rivalMatchScore;
+      const couchOfferBundle = this.buildSafeLeadBargainOfferBundle({
+        playerCash: activeCouchCash,
+        rivalCash: oppCouchCash,
+        isCampaign: false,
+        isCouch2P: true,
+        turnNumber: this.turnNumber,
+      });
       if (
         !this.instantBargainOfferedInMatch &&
         this.turnNumber === Math.max(2, Math.floor(this.totalTurnsInCurrentMatch / 2)) &&
-        activeCouchCash >= 300
+        couchOfferBundle !== null
       ) {
         this.instantBargainOfferedInMatch = true;
+        this.ui.clearTransientPreBargainToast();
+        this.announcer.dismissImmediate();
+        this.pipMonitor.hide();
         void this.audio.voices.playPoolVoice('POOL_BARGAIN_OPEN');
+        this.engine.setStudioCameraZone('RIGHT_SHOWCASE');
+        this.engine.setActiveWingOverlayMode('BARGAIN');
         const bargainChoice = await runCurtainCallBargainShowpieceV8(this.uiRoot, {
           playerCash: activeCouchCash,
           rivalCash: oppCouchCash,
+          rivalScore: oppCouchCash,
+          safeLeadDollars: activeCouchCash - oppCouchCash,
+          stageOrChapter: couchOfferBundle.stageOrChapter,
           rivalName: couchDirector.getOpponentPlayer().name,
           turnNumber: this.turnNumber,
           isCampaign: false,
           isCouch2P: true,
           activePlayerName: couchDirector.getActivePlayer().name,
+          overrideItems: couchOfferBundle.overrideItems,
+          luxuryPrize: couchOfferBundle.luxuryPrize,
+          livePerkLabel: couchOfferBundle.heroOffer.title,
+          livePerkDetail: couchOfferBundle.heroOffer.subtitle,
           reducedMotion: save.settings.reducedMotion,
           onBellSfx: () => this.audio.showpieceFoley.playCurtainCallBargainBell(),
           onBuySfx: () => {
@@ -6074,6 +6454,8 @@ export class ShowtimeAppV7 {
             void this.audio.voices.playPoolVoice('POOL_BARGAIN_NOSALE');
           },
         });
+        this.engine.setActiveWingOverlayMode('NONE');
+        this.engine.setStudioCameraZone('CENTER_TOTE');
         if (this.disposed || gen !== this.matchGenerationId) return;
         if (bargainChoice.accepted && bargainChoice.chosenItem) {
           const cost = bargainChoice.chosenItem.costLiveCash;
@@ -6084,6 +6466,7 @@ export class ShowtimeAppV7 {
             this.playerMatchScore = updatedCouchCash;
           }
           couchDirector.setCash(couchPodiumIdx, updatedCouchCash);
+          grantShowroomPrizeV9(couchOfferBundle.luxuryPrize.id);
           if (bargainChoice.chosenItem.kind === 'NEXT_TILE_2X') {
             couchDirector.armNextTile2x(couchPodiumIdx);
           } else if (bargainChoice.chosenItem.kind === 'FINAL_WAGER_SHIELD') {
@@ -6152,6 +6535,7 @@ export class ShowtimeAppV7 {
       }
       // Act I -> Act II Transition: Re-Rack Fresh Wave + Boost Stakes to 1.5x ONCE + Show 1966 Network Act-Break Bumper!
       this.isAct3Showdown = true;
+      this.board.setHeaderFasciaText('ACT II · DOUBLE DOLLARS');
       this.board.reRackFreshWave(2);
       twists?.applyAct3DoubleDollarsBoost(this.board.getTiles() as never);
       this.board.refreshAllTilePlaques();
@@ -6195,41 +6579,59 @@ export class ShowtimeAppV7 {
       if (this.disposed || gen !== this.matchGenerationId) return;
     }
 
-    // 1966–1969 Sale of the Century Mid-Show CURTAIN CALL INSTANT BARGAIN Showpiece (Turn 4 or 6 when holding >= $300!)
-    if (
+    // 1966–1969 Sale of the Century Mid-Show CURTAIN CALL INSTANT BARGAIN Showpiece (Turn 4 or 6, strictly gated on verified Safe Lead!)
+    const curSaveForBargain = this.campaign.getState();
+    const ownedRelicsForBargain = new Set(curSaveForBargain.equippedRelics.map((r) => r.relicId));
+    const multCountForBargain = curSaveForBargain.equippedRelics.filter(
+      (eq) => RELIC_CATALOG_V7.find((rc) => rc.relicId === eq.relicId)?.slotKind === 'MULT_DRIVER',
+    ).length;
+    const eligibleBargains = RELIC_CATALOG_V7.filter(
+      (r) =>
+        r.ledgerKind === 'CLEAN' &&
+        !ownedRelicsForBargain.has(r.relicId) &&
+        (r.slotKind !== 'MULT_DRIVER' || multCountForBargain < 2),
+    );
+    const bargainRelic =
+      !this.isQuickPlay && curSaveForBargain.equippedRelics.length < 5 && eligibleBargains.length > 0
+        ? eligibleBargains[
+            ((this.activeMatchSeedOffset + this.turnNumber * 37) >>> 0) %
+              eligibleBargains.length
+          ]
+        : undefined;
+    const soloOfferBundle =
       !this.isDailyBroadcast &&
       !this.instantBargainOfferedInMatch &&
-      (this.turnNumber === 4 || this.turnNumber === 6) &&
-      this.playerMatchScore >= 300
-    ) {
-      const curSave = this.campaign.getState();
-      const ownedSet = new Set(curSave.equippedRelics.map((r) => r.relicId));
-      const multCount = curSave.equippedRelics.filter(
-        (eq) => RELIC_CATALOG_V7.find((rc) => rc.relicId === eq.relicId)?.slotKind === 'MULT_DRIVER',
-      ).length;
-      const eligibleBargains = RELIC_CATALOG_V7.filter(
-        (r) =>
-          r.ledgerKind === 'CLEAN' &&
-          !ownedSet.has(r.relicId) &&
-          (r.slotKind !== 'MULT_DRIVER' || multCount < 2),
-      );
-      const bargainRelic =
-        !this.isQuickPlay && curSave.equippedRelics.length < 5 && eligibleBargains.length > 0
-          ? eligibleBargains[
-              ((this.activeMatchSeedOffset + this.turnNumber * 37) >>> 0) %
-                eligibleBargains.length
-            ]
-          : undefined;
+      (this.turnNumber === 4 || this.turnNumber === 6)
+        ? this.buildSafeLeadBargainOfferBundle({
+            playerCash: this.playerMatchScore,
+            rivalCash: this.rivalMatchScore,
+            isCampaign: !this.isQuickPlay,
+            isCouch2P: false,
+            turnNumber: this.turnNumber,
+            candidateRelic: bargainRelic
+              ? {
+                  relicId: bargainRelic.relicId,
+                  name: bargainRelic.name,
+                  summary: bargainRelic.description,
+                }
+              : undefined,
+          })
+        : null;
 
+    if (soloOfferBundle !== null) {
       this.instantBargainOfferedInMatch = true;
-      this.announcer.onClassicTvTwist('INSTANT_BARGAIN', {
-        playerCash: this.playerMatchScore,
-        rivalCash: this.rivalMatchScore,
-      });
+      this.ui.clearTransientPreBargainToast();
+      this.announcer.dismissImmediate();
+      this.pipMonitor.hide();
       void this.audio.voices.playPoolVoice('POOL_BARGAIN_OPEN');
+      this.engine.setStudioCameraZone('RIGHT_SHOWCASE');
+      this.engine.setActiveWingOverlayMode('BARGAIN');
       const bargainChoice = await runCurtainCallBargainShowpieceV8(this.uiRoot, {
         playerCash: this.playerMatchScore,
         rivalCash: this.rivalMatchScore,
+        rivalScore: this.rivalMatchScore,
+        safeLeadDollars: this.playerMatchScore - this.rivalMatchScore,
+        stageOrChapter: soloOfferBundle.stageOrChapter,
         rivalName: rivalProfile.name,
         turnNumber: this.turnNumber,
         isCampaign: !this.isQuickPlay,
@@ -6240,7 +6642,11 @@ export class ShowtimeAppV7 {
               summary: bargainRelic.description,
             }
           : undefined,
-        reducedMotion: curSave.settings.reducedMotion,
+        overrideItems: soloOfferBundle.overrideItems,
+        luxuryPrize: soloOfferBundle.luxuryPrize,
+        livePerkLabel: soloOfferBundle.heroOffer.title,
+        livePerkDetail: soloOfferBundle.heroOffer.subtitle,
+        reducedMotion: curSaveForBargain.settings.reducedMotion,
         onBellSfx: () => this.audio.showpieceFoley.playCurtainCallBargainBell(),
         onBuySfx: () => {
           this.audio.showpieceFoley.playBargainSoldKaChing();
@@ -6251,18 +6657,23 @@ export class ShowtimeAppV7 {
           void this.audio.voices.playPoolVoice('POOL_BARGAIN_NOSALE');
         },
       });
+      this.engine.setActiveWingOverlayMode('NONE');
+      this.engine.setStudioCameraZone('CENTER_TOTE');
       if (this.disposed || gen !== this.matchGenerationId) return;
 
       if (bargainChoice.accepted && bargainChoice.chosenItem) {
         const item = bargainChoice.chosenItem;
         if (this.playerMatchScore >= item.costLiveCash) {
           this.playerMatchScore = Math.max(0, this.playerMatchScore - item.costLiveCash);
+          grantShowroomPrizeV9(soloOfferBundle.luxuryPrize.id);
           if (item.kind === 'GOLD_PROP' && item.relicId && !this.isQuickPlay) {
             this.campaign.purchaseOrEquipRelic(item.relicId, 'GILDED', undefined, true);
           } else if (item.kind === 'GOLD_PROP') {
             this.cleanBonusCashInMatch += 500;
           } else if (item.kind === 'NEXT_TILE_2X') {
             this.pendingNextTurnWheelMult = Math.min(4.0, this.pendingNextTurnWheelMult * 2.0);
+          } else if (item.kind === 'FREEZE_RIVAL') {
+            this.rivalFrozenTurnsRemaining += 1;
           } else if (item.kind === 'FINAL_WAGER_SHIELD') {
             this.finalWagerShieldArmedInMatch = true;
           }
@@ -6270,9 +6681,9 @@ export class ShowtimeAppV7 {
           this.vfx.burstLivingColorConfetti('MEDIUM');
           this.syncTopBroadcastBug();
           this.ui.showLiveToast(
-            `CURTAIN CALL BARGAIN CLAIMED: ${item.title.toUpperCase()}!`,
+            `INSTANT BARGAIN CLAIMED: ${soloOfferBundle.luxuryPrize.title.toUpperCase()} + ${item.title.toUpperCase()}!`,
             'emerald',
-            2400,
+            3800,
           );
         }
       }
@@ -6741,9 +7152,130 @@ export class ShowtimeAppV7 {
     }
   }
 
+  private getCurrentStageNumber(): number {
+    const m = /^STAGE_(\d+)/.exec(this.activeBlueprint.stageId);
+    if (m) {
+      return Math.max(1, Math.min(10, Number(m[1])));
+    }
+    return Math.max(1, Math.min(10, Math.ceil(this.activeBlueprint.episodeNumber / 9)));
+  }
+
+  private buildSafeLeadBargainOfferBundle(opts: {
+    playerCash: number;
+    rivalCash: number;
+    isCampaign: boolean;
+    isCouch2P: boolean;
+    turnNumber: number;
+    candidateRelic?: { relicId: string; name: string; summary: string };
+  }): {
+    readonly stageOrChapter: number;
+    readonly luxuryPrize: { id: string; title: string; valueDollars: number };
+    readonly heroOffer: InstantBargainItemV8;
+    readonly overrideItems: readonly [
+      InstantBargainItemV8,
+      InstantBargainItemV8,
+      InstantBargainItemV8,
+    ];
+  } | null {
+    const stageOrChapter = this.getCurrentStageNumber();
+    const lead = opts.playerCash - opts.rivalCash;
+
+    const next2x: InstantBargainItemV8 = {
+      kind: 'NEXT_TILE_2X',
+      title: '2× NEXT CORRECT HIT',
+      subtitle: 'Doubles the payout of your very next board claim!',
+      costLiveCash: 250,
+      badgeTag: 'NEXT SQUARE 2× BOOST',
+    };
+    const shield: InstantBargainItemV8 = {
+      kind: 'FINAL_WAGER_SHIELD',
+      title: '50% FINAL WAGER SHIELD',
+      subtitle: 'Refunds 50% of your Turn-10 Final Wager if missed!',
+      costLiveCash: 200,
+      badgeTag: '50% WAGER INSURANCE',
+    };
+    const freezeRival: InstantBargainItemV8 = {
+      kind: 'FREEZE_RIVAL',
+      title: 'FREEZE RIVAL NEXT TURN',
+      subtitle: 'Skips your rival’s entire next turn so you keep full board control!',
+      costLiveCash: 225,
+      badgeTag: 'RIVAL FREEZE',
+    };
+    const goldProp: InstantBargainItemV8 | null =
+      opts.isCampaign && !opts.isCouch2P && opts.candidateRelic
+        ? {
+            kind: 'GOLD_PROP',
+            title: opts.candidateRelic.name.toUpperCase(),
+            subtitle: `Gold-Foil Prop: ${opts.candidateRelic.summary}`,
+            costLiveCash: 350,
+            badgeTag: 'GOLD STUDIO PROP',
+            relicId: opts.candidateRelic.relicId,
+          }
+        : null;
+
+    const basePool: InstantBargainItemV8[] = opts.isCouch2P
+      ? [next2x, shield, {
+          kind: 'GOLD_PROP',
+          title: 'CERTIFIED BONUS ENVELOPE',
+          subtitle: 'Adds a guaranteed +$500 Bonus at Final Ceremony!',
+          costLiveCash: 300,
+          badgeTag: '+$500 CEREMONY BONUS',
+        }]
+      : goldProp
+        ? [next2x, freezeRival, shield, goldProp]
+        : [next2x, freezeRival, shield];
+
+    const rot = ((opts.turnNumber + this.activeBlueprint.episodeNumber) >>> 0) % basePool.length;
+    const rotated = [...basePool.slice(rot), ...basePool.slice(0, rot)];
+    const isSafeLeadOffer = (item: InstantBargainItemV8): boolean =>
+      opts.playerCash >= item.costLiveCash + 200 && lead >= item.costLiveCash + 100;
+
+    const heroOffer = rotated.find(isSafeLeadOffer);
+    if (!heroOffer) {
+      return null;
+    }
+
+    const backups = rotated.filter((it) => it !== heroOffer);
+    const overrideItems: readonly [
+      InstantBargainItemV8,
+      InstantBargainItemV8,
+      InstantBargainItemV8,
+    ] = [
+      heroOffer,
+      backups[0] ?? shield,
+      backups[1] ?? next2x,
+    ];
+    const pickedPrize = pickInstantBargainPrizeV9(stageOrChapter);
+
+    return {
+      stageOrChapter,
+      luxuryPrize: {
+        id: pickedPrize.targetId,
+        title: pickedPrize.name,
+        valueDollars: pickedPrize.priceSC,
+      },
+      heroOffer,
+      overrideItems,
+    };
+  }
+
   private async executeVisibleRivalTurn(gen: number): Promise<void> {
     this.phase = 'RIVAL_TURN';
     this.rivalTurnSkipRequested = this.turboModeEnabled;
+
+    if (this.rivalFrozenTurnsRemaining > 0) {
+      this.rivalFrozenTurnsRemaining -= 1;
+      const frozenProfile =
+        CAST_PROFILES_V7[this.activeBlueprint.rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO;
+      this.ui.showLiveToast(
+        `FREEZE! ${frozenProfile.name.toUpperCase()} FROZEN OUT THIS TURN — INSTANT BARGAIN PERK!`,
+        'emerald',
+        3800,
+      );
+      this.syncTopBroadcastBug('RATTLED');
+      await sleepMs(this.turboModeEnabled ? 120 : 650);
+      return;
+    }
 
     const openTiles = this.board
       .getTiles()
@@ -6919,6 +7451,17 @@ export class ShowtimeAppV7 {
         onSkip,
       });
       this.syncTopBroadcastBug();
+      if (
+        !this.rivalTurnSkipRequested &&
+        !this.turboModeEnabled &&
+        (targetTile.tvTwist ?? 'NONE') === 'NONE'
+      ) {
+        const banterKind =
+          this.playerMatchScore > this.rivalMatchScore + 150 ? 'TRAILED' : 'CLAIM';
+        void this.audio.voices.playRivalChampionVoice(rivalId, banterKind, {
+          minCooldownMs: 3400,
+        });
+      }
 
       // Watchable ~1.5s CPU Big Wheel, Mystery Curtain, or Press-Your-Luck Gremlin Mini-Beats!
       if (!this.rivalTurnSkipRequested && targetTile.tvTwist === 'BIG_WHEEL_SPIN') {
@@ -6944,13 +7487,9 @@ export class ShowtimeAppV7 {
         if (cpuWheelOutcome.suggestedVoiceCue) {
           void this.audio.voices.playCue(cpuWheelOutcome.suggestedVoiceCue);
         }
-        this.ui.showLiveToast(
-          cpuWheelOutcome.banner,
-          cpuWheelOutcome.triggerGremlinSkit ? 'emerald' : 'crimson',
-          2200,
-        );
         this.syncTopBroadcastBug(cpuWheelOutcome.triggerGremlinSkit ? 'BREAKDOWN' : undefined);
         if (cpuWheelOutcome.triggerGremlinSkit) {
+          this.ui.hideRivalTurnChyron();
           await this.playGremlinCartoonShowpiece({
             isPlayerVictim: false,
             victimName: rivalProfile.name,
@@ -6961,6 +7500,9 @@ export class ShowtimeAppV7 {
             this.ui.hideRivalTurnChyron();
             return;
           }
+          this.ui.showLiveToast(cpuWheelOutcome.banner, 'emerald', 2200);
+        } else {
+          this.ui.showLiveToast(cpuWheelOutcome.banner, 'crimson', 2200);
         }
       } else if (!this.rivalTurnSkipRequested && targetTile.tvTwist === 'MYSTERY_CURTAIN') {
         const chosenDoor = ((((seedBase + this.turnNumber * 19 + targetTile.index) >>> 0) % 3) +
@@ -7017,6 +7559,7 @@ export class ShowtimeAppV7 {
     }
     this.rivalFastForwardHeld = false;
     this.ui.hideRivalTurnChyron();
+    this.audio.notifyBoardTurnCompleted(this.turnNumber);
   }
 
   private async maybeOfferWinnersCircle(
@@ -7102,7 +7645,7 @@ export class ShowtimeAppV7 {
       awardFreeCurtainTicketsV9(1);
       this.setStudioSignAndCrowd('APPLAUSE', 'OVATION', 2800);
       this.ui.showLiveToast(
-        `🏆 6/6 WINNER'S CIRCLE SWEEP! +$${bonusSc.toLocaleString()} SC & +1 FREE CURTAIN TICKET!`,
+        `🏆 6/6 WINNER'S CIRCLE SWEEP! +$${bonusSc.toLocaleString()} SHOWROOM DOLLARS & +1 FREE CURTAIN TICKET!`,
         'emerald',
         3200,
       );
@@ -7251,8 +7794,8 @@ export class ShowtimeAppV7 {
       this.returnToTitleHub();
       this.ui.showLiveToast(
         didWin
-          ? `📺 NIGHT ${sweepsCtx.night} WON! +$${sweepsRes.showroomCashAwarded.toLocaleString()} SC${sweepsRes.plinkoTokensAwarded > 0 ? ` · +${sweepsRes.plinkoTokensAwarded} PLINKO` : ''}`
-          : `📺 NIGHT ${sweepsCtx.night} CONSOLATION: +$${sweepsRes.showroomCashAwarded.toLocaleString()} SC — PLAY REVENGE MATCH!`,
+          ? `📺 NIGHT ${sweepsCtx.night} WON! +$${sweepsRes.showroomCashAwarded.toLocaleString()} SHOWROOM DOLLARS${sweepsRes.plinkoTokensAwarded > 0 ? ` · +${sweepsRes.plinkoTokensAwarded} PLINKO` : ''}`
+          : `📺 NIGHT ${sweepsCtx.night} CONSOLATION: +$${sweepsRes.showroomCashAwarded.toLocaleString()} SHOWROOM DOLLARS — PLAY REVENGE MATCH!`,
         didWin ? 'emerald' : 'brass',
         3200,
       );
@@ -7677,6 +8220,16 @@ export class ShowtimeAppV7 {
           ? 'RATTLED'
           : 'POISED');
 
+    const activeRivalProfile =
+      CAST_PROFILES_V7[this.activeBlueprint.rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO;
+    this.engine.setPodiumMatchState(
+      this.playerMatchScore,
+      this.rivalMatchScore,
+      activeRivalProfile.name,
+      activeRivalProfile.portraitAsset.split('/').pop(),
+      this.phase === 'HUB',
+    );
+
     this.ui.updateTopBroadcastBug({
       playerCash: this.playerMatchScore,
       rivalCash: this.rivalMatchScore,
@@ -7811,6 +8364,7 @@ export class ShowtimeAppV7 {
         this.audio.playCountdownTick(ceilSec);
         if (ceilSec === 5) {
           this.setStudioSignAndCrowd('JACKPOT', 'GASP', 1500);
+          void this.audio.voices.playClockFiveSecWarning();
         }
       }
 
@@ -7939,6 +8493,9 @@ export class ShowtimeAppV7 {
 
     const onPointerDown = (e: PointerEvent): void => {
       if (this.disposed) return;
+      if (this.phase === 'BOARD_SELECT' && performance.now() < this.boardSelectArmedAtMs) {
+        return;
+      }
       void this.unlockAudioAndSyncHub();
       this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -7983,6 +8540,13 @@ export class ShowtimeAppV7 {
         this.draggingCrossfader = false;
       }
 
+      if (this.phase === 'BOARD_SELECT' && performance.now() < this.boardSelectArmedAtMs) {
+        this.pointerDownPos = null;
+        this.lastDragClientPos = null;
+        this.gestureDidPanOrPinch = false;
+        return;
+      }
+
       const down = this.pointerDownPos;
       const wasPanOrPinch = this.gestureDidPanOrPinch;
       if (this.activePointers.size === 0) {
@@ -8010,8 +8574,8 @@ export class ShowtimeAppV7 {
 
       if (pick.type === 'TILE') {
         // Defer `selectBoardTile` out of `pointerup` AND arm a capture-phase trailing-click
-        // shield so the browser's synthesized `click` after `pointerup` NEVER auto-picks A/B/C/D!
-        lastCanvasTileTapMs = performance.now();
+        // shield (550ms) so the browser's synthesized `click` after `pointerup` NEVER auto-picks A/B/C/D!
+        this.lastCanvasTileTapMs = performance.now();
         window.setTimeout(() => {
           if (!this.disposed) {
             void this.selectBoardTile(pick.tileIndex);
@@ -8024,15 +8588,27 @@ export class ShowtimeAppV7 {
       }
     };
 
-    let lastCanvasTileTapMs = -9999;
+    const onQuestionPointerDownCapture = (e: PointerEvent): void => {
+      if (this.disposed) return;
+      const targetEl = e.target as HTMLElement | null;
+      if (targetEl?.closest('#ws7-toy-mount, .ws7-question-stage')) {
+        this.lastQuestionPointerDownMs = performance.now();
+      }
+    };
+
     const swallowTrailingBoardTapClick = (e: MouseEvent): void => {
       if (this.disposed) return;
-      if (e.detail > 0 && performance.now() - lastCanvasTileTapMs < 340) {
+      const elapsedSinceTap = performance.now() - this.lastCanvasTileTapMs;
+      if (e.detail > 0 && elapsedSinceTap < 550) {
         const targetEl = e.target as HTMLElement | null;
         if (targetEl && targetEl !== canvas && targetEl.closest('#ws7-toy-mount, .ws7-question-stage')) {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
+          const hasFreshQuestionPress =
+            elapsedSinceTap >= 320 && this.lastQuestionPointerDownMs > this.lastCanvasTileTapMs;
+          if (!hasFreshQuestionPress) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+          }
         }
       }
     };
@@ -8062,9 +8638,12 @@ export class ShowtimeAppV7 {
         return;
       }
 
-      // Direct 1..4 keyboard quick-throw when a choice-keyed contraption is open
+      // Direct 1..4 keyboard quick-throw when a choice-keyed contraption is open (guarded against Coach/Modals!)
       if (
         this.phase === 'QUESTION_OPEN' &&
+        !this.coachModalOpen &&
+        !this.isAnswerLockingIn &&
+        !this.ui.isUtilityModalOpen() &&
         (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4')
       ) {
         const idx = Number(e.key) - 1;
@@ -8099,6 +8678,7 @@ export class ShowtimeAppV7 {
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('pointerdown', onQuestionPointerDownCapture, true);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerCancel);
     window.addEventListener('click', swallowTrailingBoardTapClick, true);
@@ -8109,6 +8689,7 @@ export class ShowtimeAppV7 {
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('wheel', onWheel);
+      window.removeEventListener('pointerdown', onQuestionPointerDownCapture, true);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerCancel);
       window.removeEventListener('click', swallowTrailingBoardTapClick, true);
@@ -8153,7 +8734,11 @@ export class ShowtimeAppV7 {
           tileScreenPoints.push({
             index: t.index,
             category: t.category,
-            state: t.state,
+            state:
+              t.state === 'OPEN' &&
+              (t.isLiveWireLocked || t.isTopologyLocked || t.isVaultLocked)
+                ? 'LOCKED'
+                : t.state,
             tierY: Number(t.tierY.toFixed(3)),
             worldY: Number(worldVec.y.toFixed(3)),
             clientX: Math.round(rect.left + (proj.x * 0.5 + 0.5) * rect.width),
@@ -8193,6 +8778,10 @@ export class ShowtimeAppV7 {
             isSealedVault: this.audio.isSealedVaultScene(),
             bakedKernelBytes: this.audio.getBakedKernelBytes(),
             activeVoices: this.audio.getActiveVoiceCount(),
+            chartCount: this.audio.getSongChartCount(),
+            loopBars: this.audio.getLoopBars(),
+            chartId: this.audio.getSongChartVariant(),
+            chartTitle: this.audio.getSongChartTitle(),
             vu: this.audio.getBallisticVuState(1 / 60),
           },
         };
@@ -8217,7 +8806,8 @@ export class ShowtimeAppV7 {
           boardId,
           season: resolvedSeason,
         };
-        const spec = this.engine.setStageWorld(stageId, resolvedSeason);
+        const spec = this.engine.setStageWorld(stageId, resolvedSeason, 'CENTER_TOTE');
+        this.engine.setStudioCameraZone('CENTER_TOTE', true);
         this.board.loadBoard({
           boardId,
           twistId: twistId ?? BOARD_SPECS_V7[boardId].defaultTwistId,
@@ -8227,12 +8817,25 @@ export class ShowtimeAppV7 {
           trimAccentHex: spec.trimAccentHex,
           season: resolvedSeason,
         });
+        this.board.setHeaderFasciaText('ROUND 1 - CATEGORIES');
+        this.syncTopBroadcastBug();
         this.engine.fitBoardToViewport(
           this.canvasRoot.clientWidth || window.innerWidth,
           this.canvasRoot.clientHeight || window.innerHeight,
         );
         this.audio.setStageWorld(stageId);
         this.engine.renderFrameNow(1 / 60);
+      },
+      setStudioCameraZone: (
+        zone: 'HUB_WIDE' | 'CENTER_TOTE' | 'LEFT_APPARATUS' | 'RIGHT_SHOWCASE',
+        immediate = false,
+      ) => {
+        this.engine.setStudioCameraZone(zone, immediate);
+        this.engine.renderFrameNow(1 / 60);
+      },
+      getStudioCameraZone: () => this.engine.getStudioCameraZone(),
+      setSongChartVariant: (chartIdx?: number) => {
+        this.audio.setSongChartVariant(chartIdx);
       },
       openContraptionPreview: (tileIndex: number, toyId: ToyIdV7) => {
         if (this.phase !== 'BOARD_SELECT') {
@@ -8247,6 +8850,9 @@ export class ShowtimeAppV7 {
         opts?: { skipDemo?: boolean },
       ) => {
         await this.audio.unlock();
+        if (!opts?.skipDemo) {
+          await this.audio.waitForSamplesReady();
+        }
         const ctx = this.audio.getAudioContext();
         const bus = this.audio.masterBus;
         if (!ctx || !bus) return { sampleRate: 24000, samples: [] as number[] };

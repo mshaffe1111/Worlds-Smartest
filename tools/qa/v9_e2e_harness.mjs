@@ -1468,39 +1468,44 @@ export async function launchV9Browser({
       const vh = window.innerHeight;
       const hubStages = document.querySelectorAll('.ws66-title-stage.ws9-hub-3tier, .ws9-hub-stage');
       const hubHeaders = document.querySelectorAll('.ws9-hub-top-bar, .ws9-hub-header, .ws66-title-stage .ws66-title-top');
-      const showroomCard = document.querySelector('.ws9-card-showroom');
-      const cardTag = showroomCard ? showroomCard.querySelector('.ws9-card-tag') : null;
-      const scPill = showroomCard ? showroomCard.querySelector('.ws9-sc-pill') : null;
-      let tagPillOverlap = null;
-      if (cardTag && scPill) {
-        const ra = cardTag.getBoundingClientRect();
-        const rb = scPill.getBoundingClientRect();
-        if (ra.width > 0 && rb.width > 0) {
-          const ox = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
-          const oy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
-          if (ox > 0 && oy > 0) {
-            tagPillOverlap = { ox: Math.round(ox), oy: Math.round(oy), tagRight: Math.round(ra.right), pillLeft: Math.round(rb.left) };
-          }
-        }
-      }
-      const floorBtns = Array.from(document.querySelectorAll('.ws9-floor-btn')).map(b => {
+      const topBarEl = document.querySelector('.ws9-hub-top-bar');
+      const optionsBtn = topBarEl ? topBarEl.querySelector('button[data-action="open-options"]') : null;
+      const topBarButtons = topBarEl ? Array.from(topBarEl.querySelectorAll('button')).length : 0;
+      const optsRect = optionsBtn ? optionsBtn.getBoundingClientRect() : null;
+      const primaryBtns = Array.from(document.querySelectorAll('.ws9-hub-3tier-grid .ws9-hub-tier-card')).map(b => {
         const r = b.getBoundingClientRect();
         return {
-          text: (b.innerText || '').trim(),
+          action: b.getAttribute('data-action') || '',
+          text: (b.innerText || '').trim().replace(/\\s+/g, ' '),
           top: Math.round(r.top),
           bottom: Math.round(r.bottom),
-          vh,
-          inViewport: r.width > 0 && r.height > 0 && r.top >= -1 && r.bottom <= vh + 1,
+          width: Math.round(r.width),
+          height: Math.round(r.height),
+          inViewport: r.width >= 44 && r.height >= 44 && r.top >= -1 && r.bottom <= vh + 1 && r.left >= -1 && r.right <= vw + 1,
         };
       });
-      const topBarEl = document.querySelector('.ws9-hub-top-bar');
-      const floorStripEl = document.querySelector('.ws9-hub-floor-strip');
-      const stageEl = hubStages[0] || null;
+      const nestedPills = document.querySelectorAll('.ws9-hub-3tier .ws9-card-tag, .ws9-hub-3tier .ws9-sc-pill, .ws9-hub-3tier .ws9-plinko-pill, .ws9-hub-3tier .ws9-rematch-badge, .ws9-hub-3tier .ws9-wallet-pocket').length;
+      const borderedContainers = Array.from(document.querySelectorAll('.ws9-hub-3tier *')).filter(el => {
+        if (el.classList.contains('ws9-bulb')) return false;
+        const st = getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false;
+        const r = el.getBoundingClientRect();
+        if (r.width <= 12 || r.height <= 12) return false;
+        const bw = Math.max(
+          parseFloat(st.borderTopWidth) || 0,
+          parseFloat(st.borderRightWidth) || 0,
+          parseFloat(st.borderBottomWidth) || 0,
+          parseFloat(st.borderLeftWidth) || 0,
+        );
+        return bw > 0;
+      }).length;
+      const clusterEl = document.querySelector('.ws9-hub-console-cluster');
+      const clusterRect = clusterEl ? clusterEl.getBoundingClientRect() : null;
       const topBarRect = topBarEl ? topBarEl.getBoundingClientRect() : null;
-      const floorStripRect = floorStripEl ? floorStripEl.getBoundingClientRect() : null;
+      const stageEl = hubStages[0] || null;
       const stageRect = stageEl ? stageEl.getBoundingClientRect() : null;
-      const stackHeight = topBarRect && floorStripRect
-        ? Math.round(floorStripRect.bottom - topBarRect.top)
+      const stackHeight = clusterRect
+        ? Math.round(clusterRect.height)
         : (stageRect ? Math.round(stageRect.height) : null);
       const desktopVertOverflow = vw >= 1000 ? document.documentElement.scrollHeight > vh + 1 : false;
       const desktopStackTooTall = vw >= 1000 && stackHeight !== null ? stackHeight > 720 : false;
@@ -1543,11 +1548,13 @@ export async function launchV9Browser({
       const marqueeTooShort = marqueeMetrics && minMarqueeHeight > 0
         ? marqueeMetrics.height < minMarqueeHeight
         : false;
+      const stageOpenVertPct = clusterRect ? Number((1 - clusterRect.height / Math.max(1, vh)).toFixed(3)) : null;
       return {
         vw,
         vh,
         scrollHeight: document.documentElement.scrollHeight,
         stackHeight,
+        stageOpenVertPct,
         desktopVertOverflow,
         desktopStackTooTall,
         marqueeMetrics,
@@ -1556,19 +1563,23 @@ export async function launchV9Browser({
         marqueeTooShort,
         hubStageCount: hubStages.length,
         hubHeaderCount: hubHeaders.length,
-        hasShowroomCard: Boolean(showroomCard),
-        hasTagAndPill: Boolean(cardTag && scPill),
-        tagPillOverlap,
-        floorBtns,
+        topBarButtons,
+        hasCornerOptions: Boolean(optionsBtn && optsRect && optsRect.width >= 44 && optsRect.height >= 44),
+        primaryBtns,
+        nestedPills,
+        borderedContainers,
       };
     })()`);
-    const badFloor = res.floorBtns.filter((b) => !b.inViewport);
+    const badPrimary = res.primaryBtns.filter((b) => !b.inViewport);
     if (
       res.hubStageCount !== 1 ||
       res.hubHeaderCount > 1 ||
-      res.tagPillOverlap !== null ||
-      res.floorBtns.length < 2 ||
-      badFloor.length > 0 ||
+      res.topBarButtons !== 1 ||
+      !res.hasCornerOptions ||
+      res.primaryBtns.length !== 4 ||
+      badPrimary.length > 0 ||
+      res.nestedPills > 0 ||
+      res.borderedContainers > 6 ||
       res.desktopVertOverflow ||
       res.desktopStackTooTall ||
       !res.marqueeMetrics ||
@@ -1840,9 +1851,6 @@ export async function launchV9Browser({
     })()`);
     if (diag.missingHook) {
       throw new Error('P0 Stage Layout Diagnostics FAILED: window.__WS_V7__.getStageLayoutDiagnostics() hook is missing');
-    }
-    if (diag.crowdCount === 0) {
-      throw new Error('P0 Stage Layout Diagnostics FAILED: crowdCount === 0 (no crowd meshes found in scene)');
     }
     if (diag.crowdViolations.length > 0 || diag.signViolations.length > 0) {
       throw new Error(`P0 Stage Layout Diagnostics FAILED: ${JSON.stringify(diag)}`);

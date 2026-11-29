@@ -33,6 +33,10 @@ import {
 } from './SamplePackLoaderV7';
 import { StudioVoiceBankV8 } from './StudioVoiceBankV8';
 import { CartoonFoleyAndShowpieceSfxV8 } from './CartoonFoleyAndShowpieceSfxV8';
+import {
+  LiveBigBandStreamerV10,
+  type LiveBandOverlayModeV10,
+} from './LiveBigBandStreamerV10';
 
 export type ShowbandSceneIdV7 = StageWorldIdV7 | 'GREEN_ROOM' | 'TRAPDOOR_BLITZ';
 
@@ -40,7 +44,7 @@ export type CheatTellChannelV7 = 'ROW_C_GLINT' | 'SOLENOID_SPARK' | 'FRESNEL_LAM
 
 export type ShowbandBusIdV7 = 'master' | 'music' | 'sfx' | 'crowd' | 'ambience';
 
-export type SongChartVariantIdV7 = 0 | 1 | 2 | 3 | 4;
+export type SongChartVariantIdV7 = 0 | 1 | 2 | 3 | 4 | 5;
 
 export type BandReactionKindV7 =
   | 'LEAD_CHANGE'
@@ -54,11 +58,12 @@ export type LifelineCueKindV7 = 'FIFTY_FIFTY' | 'AUDIENCE_POLL' | 'FREE_SWAP';
 export type TrophyTierAudioIdV7 = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM';
 
 export const SONG_CHART_TITLES_V7: Readonly<Record<SongChartVariantIdV7, string>> = {
-  0: 'Chart 0: Tijuana Brass Bounce (Herb Alpert / Dating Game 16-Bar)',
-  1: 'Chart 1: 30 Rock Big-Band Swing Strut (Doc Severinsen / Take Ten 16-Bar)',
-  2: 'Chart 2: Sunset Strip Bossa Nova (Quincy Jones / 1966 Hollywood Bossa 16-Bar)',
-  3: 'Chart 3: Burbank Soul-Organ Go-Go (Booker T. / Laugh-In Leslie B3 16-Bar)',
-  4: 'Chart 4: Midnight Penthouse Showstopper (Prime-Time Double-Dollars 16-Bar)',
+  0: 'Chart 0: Tijuana Brass Bounce (Herb Alpert / Dating Game 32-Bar)',
+  1: 'Chart 1: 30 Rock Big-Band Swing Strut (Doc Severinsen / Take Ten 32-Bar)',
+  2: 'Chart 2: Sunset Strip Bossa Nova (Quincy Jones / 1966 Hollywood Bossa 32-Bar)',
+  3: 'Chart 3: Burbank Soul-Organ Go-Go (Booker T. / Laugh-In Leslie B3 32-Bar)',
+  4: 'Chart 4: Midnight Penthouse Showstopper (Prime-Time Double-Dollars 32-Bar)',
+  5: 'Chart 5: Monte Carlo Riviera Brass & Vibes Gala (Henry Mancini / Quincy Jones 32-Bar)',
 };
 
 export interface BallisticVuStateV7 {
@@ -226,7 +231,8 @@ export const SHOWBAND_SCENE_SPECS_V7: Readonly<
 
 const MAX_CONCURRENT_VOICES = 96;
 const AMBIENCE_GRAIN_SR = 16000;
-const SHOWBAND_LOOP_BARS = 16;
+const SHOWBAND_LOOP_BARS = 32;
+const SHOWBAND_CHART_COUNT = 6;
 
 /** 0 VU = -14.0 dBFS RMS (0.19952623 linear RMS). */
 const VU_ZERO_DBFS = -14.0;
@@ -398,6 +404,9 @@ export class ShowbandAudioEngineV7 {
   public masterAnalyser: AnalyserNode | null = null;
 
   private readonly samplePack = new SamplePackLoaderV7();
+  private readonly liveBand = new LiveBigBandStreamerV10();
+  private liveBandOverlayMode: LiveBandOverlayModeV10 = 'DEFAULT';
+  private highStakesClueActive = false;
 
   private ctx: AudioContext | null = null;
   private rhythmFrontInput: GainNode | null = null;
@@ -492,10 +501,11 @@ export class ShowbandAudioEngineV7 {
     this.haptics.setEnabled(this.settings.hapticsEnabled);
     this.voices = new StudioVoiceBankV8({
       initialVolume: this.settings.voiceVolume ?? 88,
-      duckDb: -5.0,
+      duckDb: -5.5,
       onDuckMusic: (durSec, db) => {
         const duckFactor = Math.max(0.28, Math.min(0.85, Math.pow(10, db / 20)));
         this.duckMusicForStinger(duckFactor, durSec, 0.72);
+        this.liveBand.engageVocalPocket(durSec);
       },
     });
     this.showpieceFoley = new CartoonFoleyAndShowpieceSfxV8(
@@ -684,6 +694,7 @@ export class ShowbandAudioEngineV7 {
     this.musicWetGain.connect(preDuckMix);
 
     preDuckMix.connect(this.musicStingerDuckGain);
+    this.liveBand.attachAudioGraph(ctx, this.musicStingerDuckGain);
     this.musicStingerDuckGain.connect(this.musicBus);
 
     // Subtle chamber send for SFX stingers into same studio room
@@ -725,8 +736,8 @@ export class ShowbandAudioEngineV7 {
     // Build tiny utility hardware buffers (UHF barge static + hover backup click)
     this.buildHardwareUtilityBuffers(ctx);
 
-    // Immediately begin streaming & decoding all 79 real studio MP3 samples in background
-    void this.samplePack.loadCoreAndBackgroundAll(ctx);
+    // Defer 2.4MB studio MP3 sample-pack streaming until first user gesture (`unlock()` / `waitForSamplesReady()`)
+    // so cold Title Hub boot stays well under the 4.0 MB wire budget!
     this.voices.attachAudioGraph(ctx, preMasterSum);
 
     return ctx;
@@ -1039,6 +1050,12 @@ export class ShowbandAudioEngineV7 {
       this.isMusicRunning
     ) {
       this.rebuildStageAmbienceBed(false);
+      if (!this.liveBand.isPlayingRealBand()) {
+        await Promise.race([
+          this.liveBand.markUnlockedAndPlay(this.getLiveBandState()),
+          sleepMs(1400),
+        ]);
+      }
       return;
     }
 
@@ -1062,16 +1079,27 @@ export class ShowbandAudioEngineV7 {
         }
 
         if (!this.samplesReadyCompleted) {
-          await this.waitForSamplesReady();
-          this.samplesReadyCompleted = true;
+          if (this.currentScene === 'GREEN_ROOM') {
+            await this.samplePack.loadTitleCoreOnly(ctx);
+          } else {
+            await this.waitForSamplesReady();
+            this.samplesReadyCompleted = true;
+            void this.voices.warmPreloadCoreCues(ctx);
+          }
         }
-        void this.voices.warmPreloadCoreCues(ctx);
 
         if (!this.isMusicRunning && !this.disposed) {
           this.startMusic();
         } else if (this.isMusicRunning && !this.disposed) {
           // Only upgrades ambience bed if crowd sample wasn't decoded yet; never churns an active bed!
           this.rebuildStageAmbienceBed(false);
+        }
+
+        if ((ctx.state as string) === 'running' && !this.disposed) {
+          await Promise.race([
+            this.liveBand.markUnlockedAndPlay(this.getLiveBandState()),
+            sleepMs(1400),
+          ]);
         }
       } finally {
         this.unlockInFlight = null;
@@ -1086,6 +1114,21 @@ export class ShowbandAudioEngineV7 {
     if (!ctx) return;
     await this.samplePack.loadCoreAndBackgroundAll(ctx);
     await Promise.race([this.samplePack.waitForAll(ctx), sleepMs(timeoutMs)]);
+  }
+
+  public async ensureMatchAudioReady(): Promise<void> {
+    const ctx = this.wakeContextSync();
+    if (!ctx) return;
+    this.samplesReadyCompleted = true;
+    if ((ctx.state as string) !== 'running') {
+      void this.samplePack.loadCoreAndBackgroundAll(ctx);
+      return;
+    }
+    await Promise.race([this.samplePack.loadCoreAndBackgroundAll(ctx), sleepMs(280)]);
+    void this.voices.warmPreloadCoreCues(ctx);
+    if (this.isMusicRunning && !this.disposed) {
+      this.rebuildStageAmbienceBed(false);
+    }
   }
 
   public getSamplePackStats(): SamplePackStatsV7 {
@@ -1407,20 +1450,33 @@ export class ShowbandAudioEngineV7 {
   public setSongChartVariant(variantIdx?: number): void {
     const nextIdx =
       typeof variantIdx === 'number' && Number.isFinite(variantIdx)
-        ? (((Math.floor(variantIdx) % 5) + 5) % 5)
-        : ((this.songChartVariant + 1) % 5);
+        ? (((Math.floor(variantIdx) % SHOWBAND_CHART_COUNT) + SHOWBAND_CHART_COUNT) % SHOWBAND_CHART_COUNT)
+        : ((this.songChartVariant + 1) % SHOWBAND_CHART_COUNT);
     this.songChartVariant = nextIdx as SongChartVariantIdV7;
     this.explicitChartOverride = true;
     this.lastExplicitChartSetMs = this.nowWallMs();
+    void this.syncLiveBand();
 
     if (this.ctx && this.leslieBus && !this.clueSanctuaryActive) {
-      const fast = this.songChartVariant === 3 || this.songChartVariant === 4 || (this.currentBarIndex >= 8 && this.currentBarIndex <= 11);
+      const b16 = this.currentBarIndex % 16;
+      const fast =
+        this.songChartVariant === 3 ||
+        this.songChartVariant === 4 ||
+        (b16 >= 8 && b16 <= 11);
       this.leslieBus.setFast(fast, this.ctx.currentTime);
     }
   }
 
   public getSongChartVariant(): SongChartVariantIdV7 {
     return this.songChartVariant;
+  }
+
+  public getSongChartCount(): number {
+    return SHOWBAND_CHART_COUNT;
+  }
+
+  public getLoopBars(): number {
+    return SHOWBAND_LOOP_BARS;
   }
 
   public getSongChartTitle(): string {
@@ -2065,6 +2121,78 @@ export class ShowbandAudioEngineV7 {
     if (this.leslieBus && this.clueSanctuaryActive) {
       this.leslieBus.setFast(false, now);
     }
+    void this.syncLiveBand();
+  }
+
+  private getLiveBandState() {
+    return {
+      sceneId: this.currentScene,
+      chartVariant: this.songChartVariant,
+      clueSanctuaryActive: this.clueSanctuaryActive,
+      highStakesClue: this.highStakesClueActive,
+      overlayMode: this.liveBandOverlayMode,
+      isMusicRunning: this.isMusicRunning,
+    };
+  }
+
+  private syncLiveBand(): Promise<boolean> {
+    return this.liveBand.syncState(this.getLiveBandState());
+  }
+
+  public setHighStakesClueActive(active: boolean): void {
+    const next = Boolean(active);
+    if (this.highStakesClueActive === next) return;
+    this.highStakesClueActive = next;
+    void this.syncLiveBand();
+  }
+
+  public setShowpieceMusicActive(active: boolean): void {
+    const next: LiveBandOverlayModeV10 = active
+      ? 'SHOWPIECE'
+      : this.liveBandOverlayMode === 'SHOWPIECE'
+        ? 'DEFAULT'
+        : this.liveBandOverlayMode;
+    if (this.liveBandOverlayMode === next) return;
+    this.liveBandOverlayMode = next;
+    void this.syncLiveBand();
+  }
+
+  public setShowroomLoungeActive(active: boolean): void {
+    const next: LiveBandOverlayModeV10 = active
+      ? 'SHOWROOM'
+      : this.liveBandOverlayMode === 'SHOWROOM'
+        ? 'DEFAULT'
+        : this.liveBandOverlayMode;
+    if (this.liveBandOverlayMode === next) return;
+    this.liveBandOverlayMode = next;
+    void this.syncLiveBand();
+  }
+
+  public setWinnersFinaleActive(active: boolean): void {
+    const next: LiveBandOverlayModeV10 = active
+      ? 'WINNERS'
+      : this.liveBandOverlayMode === 'WINNERS'
+        ? 'DEFAULT'
+        : this.liveBandOverlayMode;
+    if (this.liveBandOverlayMode === next) return;
+    this.liveBandOverlayMode = next;
+    void this.syncLiveBand();
+  }
+
+  public notifyBoardTurnCompleted(turnNumber: number): void {
+    this.liveBand.notifyTurnCompleted(turnNumber);
+    void this.syncLiveBand();
+  }
+
+  public resetEpisodeMusicRotation(): void {
+    this.liveBand.resetEpisodeRotation();
+    this.liveBandOverlayMode = 'DEFAULT';
+    this.highStakesClueActive = false;
+    void this.syncLiveBand();
+  }
+
+  public getActiveLiveBandTrackId(): string | null {
+    return this.liveBand.getActiveTrackId();
   }
 
   public isClueSanctuaryActive(): boolean {
@@ -2102,10 +2230,9 @@ export class ShowbandAudioEngineV7 {
       case 'GREEN_ROOM':
         return 0; // Chart 0: Tijuana Brass Bounce
       case 'STAGE_01_IBC_DAYTIME_FUNK':
-        // Episode 1 starts on Chart 1 (30 Rock Big-Band Swing Strut) so entering from Title immediately plays a fresh tune, then rotates!
-        return ((1 + episodeRotation) % 5) as SongChartVariantIdV7;
+        return ((1 + episodeRotation) % SHOWBAND_CHART_COUNT) as SongChartVariantIdV7;
       case 'STAGE_02_IBC_PRIMETIME_JUBILEE':
-        return ((4 + episodeRotation) % 5) as SongChartVariantIdV7;
+        return ((4 + episodeRotation) % SHOWBAND_CHART_COUNT) as SongChartVariantIdV7;
       case 'STAGE_03_1926_VAUDEVILLE_PIT':
         return 3; // Chart 3: Burbank Soul-Organ Go-Go
       case 'STAGE_04_1958_ISOLATION_VAULT':
@@ -2113,9 +2240,9 @@ export class ShowbandAudioEngineV7 {
       case 'STAGE_05_1984_LARSON_CRT_LAB':
         return 3; // Chart 3: Apollo Control Leslie Organ Groove
       case 'STAGE_06_ATLANTIC_CITY_PIER':
-        return ((0 + episodeRotation) % 5) as SongChartVariantIdV7;
+        return ((0 + episodeRotation) % SHOWBAND_CHART_COUNT) as SongChartVariantIdV7;
       case 'STAGE_07_1969_MONTE_CARLO_CASINO':
-        return 4; // Chart 4: Midnight Noir Spy Lounge
+        return 5; // Chart 5: Monte Carlo Riviera Brass & Vibes Gala
       case 'STAGE_08_WORLDS_FAIR_GEODESIC':
         return 2; // Chart 2: Sunset Strip Bossa-Exotica
       case 'STAGE_09_CHANNEL_83_UHF_BARGE':
@@ -2123,7 +2250,7 @@ export class ShowbandAudioEngineV7 {
       case 'STAGE_10_SOVEREIGN_SANCTUM':
         return 4; // Chart 4: Midnight Penthouse Showstopper
       default:
-        return (episodeRotation % 5) as SongChartVariantIdV7;
+        return (episodeRotation % SHOWBAND_CHART_COUNT) as SongChartVariantIdV7;
     }
   }
 
@@ -2156,7 +2283,10 @@ export class ShowbandAudioEngineV7 {
       }
     }
 
-    if (this.currentScene === sceneId && this.isMusicRunning) return;
+    if (this.currentScene === sceneId && this.isMusicRunning) {
+      void this.syncLiveBand();
+      return;
+    }
 
     this.currentScene = sceneId;
     this.currentBarIndex = 0;
@@ -2168,12 +2298,19 @@ export class ShowbandAudioEngineV7 {
       this.rebuildStageAmbienceBed();
       if (!this.isMusicRunning) {
         this.startMusic();
+      } else {
+        void this.syncLiveBand();
       }
     }
   }
 
   public setStageWorld(stageId: StageWorldIdV7): void {
     this.setScene(stageId);
+    if (this.ctx && (this.ctx.state as string) === 'running' && !this.samplesReadyCompleted) {
+      this.samplesReadyCompleted = true;
+      void this.samplePack.loadCoreAndBackgroundAll(this.ctx);
+      void this.voices.warmPreloadCoreCues(this.ctx);
+    }
   }
 
   public enterGreenRoom(): void {
@@ -2183,6 +2320,11 @@ export class ShowbandAudioEngineV7 {
   public setTrapdoorBlitzActive(active: boolean): void {
     if (active) {
       this.setScene('TRAPDOOR_BLITZ');
+      if (this.ctx && (this.ctx.state as string) === 'running' && !this.samplesReadyCompleted) {
+        this.samplesReadyCompleted = true;
+        void this.samplePack.loadCoreAndBackgroundAll(this.ctx);
+        void this.voices.warmPreloadCoreCues(this.ctx);
+      }
     } else if (this.currentScene === 'TRAPDOOR_BLITZ') {
       this.setScene(this.baseStageBeforeBlitz);
     }
@@ -2397,10 +2539,12 @@ export class ShowbandAudioEngineV7 {
         this.pumpShowbandLookahead();
       }, 26);
     }
+    void this.syncLiveBand();
   }
 
   public stopMusic(): void {
     this.isMusicRunning = false;
+    this.liveBand.stopActiveTrack(0.16);
     if (this.schedulerTimer) {
       clearInterval(this.schedulerTimer);
       this.schedulerTimer = null;
@@ -2453,15 +2597,17 @@ export class ShowbandAudioEngineV7 {
           : spec.bpm + chartBoost;
       const sixteenthSec = 60 / effectiveBpm / 4;
 
-      this.scheduleSceneSubstep(
-        this.currentScene,
-        spec,
-        this.currentBarIndex,
-        this.currentSubstepInBar,
-        substepsPerBar,
-        this.nextSubstepTime,
-        sixteenthSec,
-      );
+      if (!this.liveBand.isPlayingRealBand()) {
+        this.scheduleSceneSubstep(
+          this.currentScene,
+          spec,
+          this.currentBarIndex,
+          this.currentSubstepInBar,
+          substepsPerBar,
+          this.nextSubstepTime,
+          sixteenthSec,
+        );
+      }
 
       this.nextSubstepTime += sixteenthSec;
       this.currentSubstepInBar++;
@@ -2492,7 +2638,9 @@ export class ShowbandAudioEngineV7 {
     const swing = step % 4 === 2 ? sixteenthSec * 0.24 : 0;
     const t = when + swing;
     const thinkVariant = this.songChartVariant % 3;
-    const isBridge = barIdx >= 8 && barIdx <= 11;
+    const bar16 = barIdx % 16;
+    const isSecondChorus = barIdx >= 16;
+    const isBridge = bar16 >= 8 && bar16 <= 11;
 
     // 16-Bar A-A-B-A *Think!* Harmonic Cycle (with warm Bars 8-11 IVmaj7 -> ivm6 -> iii7 -> V13sus4 Bridge!)
     const progRoots = isMajor
@@ -2536,13 +2684,19 @@ export class ShowbandAudioEngineV7 {
           [4, 10, 13], // 15: V7b9
         ];
 
-    const deg = progRoots[barIdx];
-    const tones = progVoicings[barIdx];
+    const deg = progRoots[bar16];
+    const tones = progVoicings[bar16];
     const bassRoot = root - 12 + (deg > 6 ? deg - 12 : deg);
     const eBassRoot = bassRoot >= 38 ? bassRoot - 12 : bassRoot;
     const chordBase = root + (deg > 7 ? deg - 12 : deg);
     const gtrBase = chordBase - 12; // Warm E2..G3 guitarist register (Left -0.46)
     const keysBase = chordBase - 12; // Warm C2..G3 Rhodes/Steinway register (Right +0.44)
+    if (isSecondChorus && step === 6 && bar16 % 2 === 0) {
+      this.playInstrument('vibraphone', chordBase + tones[2], t, sixteenthSec * 4.2, 0.082, {
+        pan: 0.28,
+        lowpassHz: 2600,
+      });
+    }
 
     // 1. Warm Fingerstyle Electric Bass Guitar + Upright Bass Pocket (Center-Front, <=540 Hz)
     if (thinkVariant === 1 || isBridge) {
@@ -2722,13 +2876,14 @@ export class ShowbandAudioEngineV7 {
     sixteenthSec: number,
     style: 'SWING' | 'BOSSA' | 'GOGO' | 'NOIR',
   ): void {
-    if (barIdx !== 3 && barIdx !== 7 && barIdx !== 11 && barIdx !== 15) return;
+    const b16 = barIdx % 16;
+    if (b16 !== 3 && b16 !== 7 && b16 !== 11 && b16 !== 15) return;
     const end4 = stepsPerBar - 4; // 12 in 4/4, 16 in 5/4
     const end2 = stepsPerBar - 2; // 14 in 4/4, 18 in 5/4
     const end6 = stepsPerBar - 6; // 10 in 4/4, 14 in 5/4
     const scale = style === 'NOIR' ? 0.72 : 1.0;
 
-    if (barIdx === 3) {
+    if (b16 === 3) {
       // Bar 3 (A1 -> A2): Crisp snare/rim + bongo wink
       if (step === end4) {
         this.playDrum(style === 'BOSSA' ? 'bongo_hi' : 'snare_rim', when, 0.12 * scale, { pan: 0.16 });
@@ -2736,7 +2891,7 @@ export class ShowbandAudioEngineV7 {
         this.playDrum(style === 'NOIR' ? 'snare_brush' : 'snare_stick', swungWhen, 0.14 * scale, { pan: -0.10 });
         this.playDrum('bongo_lo', swungWhen + 0.006, 0.11 * scale, { pan: 0.24 });
       }
-    } else if (barIdx === 7) {
+    } else if (b16 === 7) {
       // Bar 7 (A2 -> Bars 8-11 Soaring Bridge Launch!): Snare -> High Tom -> Low Tom + Kick!
       if (step === end6) {
         this.playDrum('snare_stick', swungWhen, 0.14 * scale, { pan: -0.14 });
@@ -2747,7 +2902,7 @@ export class ShowbandAudioEngineV7 {
         this.playDrum('tom_mid', swungWhen, 0.17 * scale, { playbackRate: 0.90, pan: 0.18 });
         this.playDrum('kick', swungWhen, 0.15 * scale, { pan: 0 });
       }
-    } else if (barIdx === 11) {
+    } else if (b16 === 11) {
       // Bar 11 (Bridge -> A3 Homeward Break!): Syncopated Krupa/Shaughnessy tom-bongo-snare whip!
       if (step === end6) {
         this.playDrum('bongo_hi', swungWhen, 0.13 * scale, { pan: 0.24 });
@@ -2758,7 +2913,7 @@ export class ShowbandAudioEngineV7 {
         this.playDrum('snare_stick', swungWhen, 0.18 * scale, { pan: -0.10 });
         this.playDrum('kick', swungWhen, 0.15 * scale, { pan: 0 });
       }
-    } else if (barIdx === 15) {
+    } else if (b16 === 15) {
       // Bar 15 (16-Bar Grand Showband Turnaround!): Cascading snare + dual-pitched toms + bongos!
       if (step === end6) {
         this.playDrum('snare_stick', swungWhen, 0.15 * scale, { pan: -0.14 });
@@ -2812,9 +2967,11 @@ export class ShowbandAudioEngineV7 {
       chordBase,
       chordTones,
     } = opts;
-    const isBridge = barIdx >= 8 && barIdx <= 11;
-    const isFinalA = barIdx >= 12;
-    const phraseBar = barIdx % 4; // 0..3 inside each 4-bar section
+    const bar16 = barIdx % 16;
+    const isSecondChorus = barIdx >= 16;
+    const isBridge = bar16 >= 8 && bar16 <= 11;
+    const isFinalA = bar16 >= 12;
+    const phraseBar = bar16 % 4; // 0..3 inside each 4-bar section
 
     // Authentic 1966 Bill Putnam / Bones Howe 5-Musician Studio Separation (#240):
     // - ONE Master Bassist per chart (Chart 0/3/4 = Fender Precision `electric_bass` solo; Chart 1/2 = Ray Brown `upright_bass` solo; ZERO dual-bass phase mud!).
@@ -2846,8 +3003,8 @@ export class ShowbandAudioEngineV7 {
           lowpassHz: 2350,
         });
       }
-      if (barIdx === 0 || barIdx === 8 || barIdx === 12) {
-        this.playDrum('crash', when, barIdx === 8 ? 0.095 : 0.078, {
+      if (bar16 === 0 || bar16 === 8 || bar16 === 12) {
+        this.playDrum('crash', when, bar16 === 8 ? 0.095 : 0.078, {
           pan: -0.28,
           durationSec: 0.92,
         });
@@ -2868,14 +3025,14 @@ export class ShowbandAudioEngineV7 {
     // Crystal-Clear 5-Musician Separation: 1 Solo Bassist, Crisp Kit, Left Guitar (-0.48), Right Keys (+0.46), Marcato Horns!
     // ========================================================================
     if (isBridge) {
-      // 1. SINGLE MASTER BASSIST PER CHART (Chart 1 & 2 = Upright Bass Solo; Chart 0, 3 & 4 = Electric Bass Solo!)
+      // 1. SINGLE MASTER BASSIST PER CHART (Chart 0, 1 & 2 = Upright Bass Solo; Chart 3 & 4 = Electric Bass Solo!)
       if (chart === 2) {
         if (step === 0 || step === 6 || step === 8 || step === 14) {
           const bossaBr = step === 0 ? 0 : step === 6 ? chordTones[0] : step === 8 ? 7 : phraseBar === 3 ? 9 : 4;
           const bDur = step === 0 || step === 8 ? sixteenthSec * 3.8 : sixteenthSec * 2.0;
           this.playInstrument('upright_bass', bassRoot + bossaBr, when + humanizeOffset(barIdx, step, 8, 0.003), bDur, step === 0 ? 0.36 : 0.29, { pan: -0.02 });
         }
-      } else if (chart === 1) {
+      } else if (chart === 0 || chart === 1) {
         if (step % 4 === 0 && step < 16) {
           const swingBridgeClimbs: ReadonlyArray<readonly [number, number, number, number]> = [
             [0, 4, 7, 9],
@@ -2885,6 +3042,9 @@ export class ShowbandAudioEngineV7 {
           ];
           const bSemi = swingBridgeClimbs[phraseBar][step / 4];
           this.playInstrument('upright_bass', bassRoot + bSemi, when + humanizeOffset(barIdx, step, 8, 0.003), sixteenthSec * 3.0, step === 0 ? 0.37 : 0.31, { pan: -0.02 });
+        } else if (chart === 0 && (step === 6 || step === 14)) {
+          // Warm acoustic upright bass syncopated Tijuana-Brass pickup!
+          this.playInstrument('upright_bass', bassRoot + (step === 6 ? 7 : 12), t, sixteenthSec * 1.65, 0.25, { pan: -0.02 });
         }
       } else {
         if (step % 4 === 0 && step < 16) {
@@ -2896,7 +3056,7 @@ export class ShowbandAudioEngineV7 {
           ];
           const bSemi = elecBridgeClimbs[phraseBar][step / 4];
           this.playInstrument('electric_bass', eBassRoot + bSemi, when + humanizeOffset(barIdx, step, 8, 0.003), sixteenthSec * 2.9, step === 0 ? 0.36 : 0.30, { pan: -0.03 });
-        } else if ((chart === 0 || chart === 3) && (step === 6 || step === 14)) {
+        } else if (chart === 3 && (step === 6 || step === 14)) {
           // Carol Kaye / Duck Dunn syncopated eighth-note bass pickup!
           this.playInstrument('electric_bass', eBassRoot + (step === 6 ? 7 : 12), t, sixteenthSec * 1.65, 0.25, { pan: -0.03 });
         }
@@ -3086,11 +3246,14 @@ export class ShowbandAudioEngineV7 {
     // ========================================================================
     // A-Sections (Bars 0-3 `A1`, Bars 4-7 `A2`, Bars 12-15 `A3` Climactic Return):
     // ========================================================================
-    const section8Idx = isFinalA ? phraseBar + 4 : barIdx;
+    const section8Idx = isFinalA ? phraseBar + 4 : bar16;
+    if (isSecondChorus && step === 12 && bar16 % 2 === 1) {
+      this.playInstrument('vibraphone', warmHorn(chordBase + chordTones[2]), t, sixteenthSec * 2.4, 0.095, { pan: 0.32 });
+    }
 
-    // Marcato A3 Climactic Homeward Horn & Sax Tag on Bars 14-15
-    if (isFinalA && barIdx >= 14 && (step === 0 || step === 10)) {
-      const tagSemi = barIdx === 14 ? (step === 0 ? 9 : 14) : (step === 0 ? 16 : 12);
+    // Marcato A3 Climactic Homeward Horn & Sax Tag on Bars 14-15 (and 30-31)
+    if (isFinalA && bar16 >= 14 && (step === 0 || step === 10)) {
+      const tagSemi = bar16 === 14 ? (step === 0 ? 9 : 14) : (step === 0 ? 16 : 12);
       this.playInstrument('tenor_sax', warmHorn(root + tagSemi), t, sixteenthSec * 2.2, 0.13, { pan: -0.22 });
       this.playInstrument('trombone', root + tagSemi - 12, t + 0.005, sixteenthSec * 2.0, 0.105, { pan: 0.24 });
     }
@@ -3098,35 +3261,35 @@ export class ShowbandAudioEngineV7 {
     switch (chart) {
       case 0: {
         // CHART 0: Tijuana Brass & Wrecking Crew Bounce (Title & Daytime Studio 6A!)
-        // 1. SOLO MASTER BASSIST: Carol Kaye Fender Precision Electric Bass (Zero Dual-Bass Mud!)
+        // 1. SOLO MASTER BASSIST: Warm Acoustic Upright Bass (Ray Brown / Wrecking Crew Pocket!)
         if (step === 0 || step === 4 || step === 8 || step === 12) {
           const walkIntervals = [0, chordTones[0], 7, phraseBar === 3 ? 11 : 9];
           const bSemi = walkIntervals[step / 4];
           this.playInstrument(
-            'electric_bass',
-            eBassRoot + bSemi,
+            'upright_bass',
+            bassRoot + bSemi,
             when + humanizeOffset(barIdx, step, 1, 0.003),
-            sixteenthSec * 2.85,
+            sixteenthSec * 2.95,
             step === 0 ? 0.36 : 0.30,
-            { pan: -0.03 },
+            { pan: -0.02 },
           );
         } else if (step === 6 || step === 14) {
-          // Syncopated Wrecking Crew 8th-note bass octave/fifth bounce!
-          this.playInstrument('electric_bass', eBassRoot + (step === 6 ? 7 : 12), t, sixteenthSec * 1.6, 0.24, { pan: -0.03 });
+          // Warm acoustic upright bass syncopated octave/fifth bounce!
+          this.playInstrument('upright_bass', bassRoot + (step === 6 ? 7 : 12), t, sixteenthSec * 1.65, 0.24, { pan: -0.02 });
         }
 
         // 2. Crisp Hal Blaine Kick + Articulate Brush/Ride/Bongo Pocket
         if (step === 0 || step === 8 || (step === 6 && phraseBar % 2 === 1)) {
-          this.playDrum('kick', t, step === 0 ? 0.26 : 0.19, { pan: 0 });
+          this.playDrum('kick', t, step === 0 ? 0.24 : 0.18, { pan: 0 });
         }
         if (step === 0 || step === 4 || step === 6 || step === 8 || step === 12 || step === 14) {
-          this.playDrum('ride', t, step % 4 === 0 ? 0.13 : 0.088, { pan: 0.26, durationSec: 0.38 });
+          this.playDrum('ride', t, step % 4 === 0 ? 0.125 : 0.085, { pan: 0.26, durationSec: 0.38 });
         }
         if (step === 4 || step === 12) {
-          this.playDrum('hihat_pedal', when, 0.125, { pan: -0.20 });
-          this.playDrum('snare_brush', when, 0.205, { pan: -0.10 });
+          this.playDrum('hihat_pedal', when, 0.12, { pan: -0.20 });
+          this.playDrum('snare_brush', when, 0.20, { pan: -0.10 });
           if (barIdx >= 4) {
-            this.playDrum('bongo_lo', when + 0.005, 0.125, { pan: 0.26 });
+            this.playDrum('bongo_lo', when + 0.005, 0.115, { pan: 0.26 });
           }
         }
 
@@ -3138,21 +3301,26 @@ export class ShowbandAudioEngineV7 {
             gtrBase + chordTones[0],
             t,
             sixteenthSec * (isBackbeat ? 1.9 : 1.7),
-            isBackbeat ? 0.265 : 0.215,
+            isBackbeat ? 0.25 : 0.205,
             { pan: -0.48 },
           );
           if (isBackbeat || step === 6) {
-            this.playInstrument('jazz_guitar', gtrBase + chordTones[2], t + 0.008, sixteenthSec * 1.85, 0.215, { pan: -0.40 });
+            this.playInstrument('jazz_guitar', gtrBase + chordTones[2], t + 0.008, sixteenthSec * 1.85, 0.20, { pan: -0.40 });
           }
         }
 
-        // 4. DEDICATED RIGHT KEYBOARDIST (`pan: +0.46`, +2.2 dB): Larry Knechtel Fender Rhodes + Steinway!
+        // 4. DEDICATED RIGHT KEYBOARDIST (`pan: +0.46`, +2.2 dB): Larry Knechtel Fender Rhodes + Steinway + Vibraphone Bell Interplay!
         if (step === 0 || step === 6 || step === 10) {
-          this.playInstrument('electric_piano', keysBase + chordTones[0], t, sixteenthSec * 2.8, step === 0 ? 0.255 : 0.215, { pan: 0.46 });
-          this.playInstrument('electric_piano', keysBase + chordTones[1], t + 0.008, sixteenthSec * 2.6, 0.21, { pan: 0.40 });
+          this.playInstrument('electric_piano', keysBase + chordTones[0], t, sixteenthSec * 2.8, step === 0 ? 0.235 : 0.20, { pan: 0.46 });
+          this.playInstrument('electric_piano', keysBase + chordTones[1], t + 0.008, sixteenthSec * 2.6, 0.195, { pan: 0.40 });
           if (step !== 10) {
-            this.playInstrument('grand_piano', keysBase + chordTones[2], t + 0.005, sixteenthSec * 2.7, 0.205, { pan: 0.36 });
+            this.playInstrument('grand_piano', keysBase + chordTones[2], t + 0.005, sixteenthSec * 2.7, 0.19, { pan: 0.36 });
           }
+        }
+        // Sparkling Vibraphone call-and-response interplay answering the Tijuana brass phrases!
+        if (step === 2 || step === 12) {
+          const vibeSemi = step === 2 ? chordTones[1] : chordTones[2];
+          this.playInstrument('vibraphone', warmHorn(chordBase + vibeSemi), t, sixteenthSec * 2.4, 0.145, { pan: 0.28 });
         }
         // Tucked short B3 accent only on Bar 0/4/12 downbeat (-4.5 dB, never a continuous pad!)
         if (step === 0 && phraseBar % 2 === 0) {
@@ -3160,7 +3328,7 @@ export class ShowbandAudioEngineV7 {
             [keysBase + chordTones[0], keysBase + chordTones[1]],
             when,
             sixteenthSec * 2.6,
-            0.040,
+            0.038,
             { fastLeslie: isFinalA, keyClick: true },
           );
         }
@@ -3182,20 +3350,23 @@ export class ShowbandAudioEngineV7 {
           const noteDur = sixteenthSec * dur16;
           const leadMidi = warmHorn(root + leadSemi);
           const harmMidi = warmHorn(root + harmSemi);
-          this.playInstrument('trumpet', leadMidi, t, noteDur, 0.148, { pan: 0.16 });
-          this.playInstrument('muted_trumpet', harmMidi, t + 0.007, noteDur * 0.92, 0.118, { pan: -0.14 });
-          this.playInstrument('marimba', leadMidi, t, noteDur * 0.85, 0.145, { pan: 0.26 });
+          this.playInstrument('trumpet', leadMidi, t, noteDur, 0.142, { pan: 0.18 });
+          this.playInstrument('muted_trumpet', harmMidi, t + 0.007, noteDur * 0.92, 0.116, { pan: -0.16 });
+          this.playInstrument('marimba', leadMidi, t, noteDur * 0.85, 0.138, { pan: 0.28 });
+          if (step === 10) {
+            this.playInstrument('vibraphone', harmMidi, t + 0.01, noteDur * 0.95, 0.125, { pan: -0.26 });
+          }
         }
         if (phraseBar === 3 && barIdx !== 15 && step === 12) {
-          this.playInstrument('brass', chordBase + chordTones[0], when, sixteenthSec * 1.9, 0.135, { pan: -0.24 });
-          this.playInstrument('trombone', chordBase + chordTones[0] - 12, when, sixteenthSec * 1.9, 0.11, { pan: 0.22 });
-          this.playInstrument('baritone_sax', bassRoot + chordTones[0], when + 0.006, sixteenthSec * 1.9, 0.105, { pan: -0.28 });
+          this.playInstrument('brass', chordBase + chordTones[0], when, sixteenthSec * 1.9, 0.13, { pan: -0.24 });
+          this.playInstrument('trombone', chordBase + chordTones[0] - 12, when, sixteenthSec * 1.9, 0.105, { pan: 0.22 });
+          this.playInstrument('baritone_sax', bassRoot + chordTones[0], when + 0.006, sixteenthSec * 1.9, 0.10, { pan: -0.28 });
         } else if (barIdx === 15 && (step === 8 || step === 12 || step === 14)) {
           const punchDur = step === 14 ? sixteenthSec * 2.6 : sixteenthSec * 1.6;
           const shift = step === 14 ? 2 : 0;
-          this.playInstrument('brass', chordBase + chordTones[0] + shift, t, punchDur, 0.155, { pan: -0.26 });
-          this.playInstrument('trombone', chordBase - 5 + shift, t, punchDur, 0.125, { pan: 0.24 });
-          this.playInstrument('baritone_sax', bassRoot + shift, t, punchDur, 0.12, { pan: -0.28 });
+          this.playInstrument('brass', chordBase + chordTones[0] + shift, t, punchDur, 0.145, { pan: -0.26 });
+          this.playInstrument('trombone', chordBase - 5 + shift, t, punchDur, 0.12, { pan: 0.24 });
+          this.playInstrument('baritone_sax', bassRoot + shift, t, punchDur, 0.115, { pan: -0.28 });
         }
         this.scheduleShowbandTurnaroundFill(barIdx, step, stepsPerBar, when, t, sixteenthSec, 'SWING');
         break;
@@ -3491,6 +3662,60 @@ export class ShowbandAudioEngineV7 {
         this.scheduleShowbandTurnaroundFill(barIdx, step, stepsPerBar, when, t, sixteenthSec, 'SWING');
         break;
       }
+
+      case 5: {
+        // CHART 5: Monte Carlo Riviera Brass & Vibes Gala (Henry Mancini / Quincy Jones 32-Bar!)
+        // 1. SOLO MASTER BASSIST: Plucked Acoustic Upright Bass Walking 4-to-the-Bar
+        if (step % 4 === 0 && step < 16) {
+          const walk = [0, chordTones[0], 7, phraseBar === 3 ? 11 : 9][step / 4];
+          this.playInstrument(
+            'upright_bass',
+            bassRoot + walk,
+            when + humanizeOffset(barIdx, step, 11, 0.003),
+            sixteenthSec * 2.95,
+            step === 0 ? 0.35 : 0.29,
+            { pan: -0.02 },
+          );
+        }
+        // 2. Brushed Snare + Shimmering Jazz Ride Cymbal
+        if (step === 0 || step === 4 || step === 6 || step === 8 || step === 12 || step === 14) {
+          this.playDrum('ride', t, step % 4 === 0 ? 0.125 : 0.082, { pan: 0.25, durationSec: 0.42 });
+        }
+        if (step === 4 || step === 12) {
+          this.playDrum('snare_brush', when, 0.175, { pan: -0.1 });
+          this.playDrum('hihat_pedal', when, 0.115, { pan: -0.2 });
+        }
+        // 3. Left Hollowbody Jazz Guitar (`pan: -0.46`) + Right Steinway Grand Piano & Vibraphone (`pan: +0.44`)
+        if (step === 2 || step === 10) {
+          this.playInstrument('jazz_guitar', gtrBase + chordTones[0], t, sixteenthSec * 2.2, 0.235, { pan: -0.46 });
+          this.playInstrument('jazz_guitar', gtrBase + chordTones[2], t + 0.006, sixteenthSec * 2.1, 0.195, { pan: -0.38 });
+        }
+        if (step === 0 || step === 6 || step === 12) {
+          this.playInstrument('grand_piano', keysBase + chordTones[0], t, sixteenthSec * 2.8, 0.235, { pan: 0.44 });
+          this.playInstrument('vibraphone', warmHorn(keysBase + chordTones[1]), t + 0.005, sixteenthSec * 3.2, 0.155, { pan: 0.32 });
+        }
+        // 4. Suave Muted Trumpet + Warm Tenor Sax Harmonized Riviera Lead
+        const rivieraLead: ReadonlyArray<Record<number, readonly [number, number]>> = [
+          { 0: [7, 2.5], 6: [9, 2.0], 10: [12, 2.6] },
+          { 0: [11, 2.4], 6: [9, 1.8], 10: [7, 2.4] },
+          { 0: [5, 2.4], 6: [9, 2.0], 10: [14, 2.6] },
+          { 0: [12, 2.4], 8: [9, 2.0], 12: [7, 2.2] },
+          { 0: [14, 2.5], 6: [12, 2.0], 10: [9, 2.6] },
+          { 0: [11, 2.4], 8: [7, 2.4] },
+          { 0: [5, 2.2], 6: [9, 2.0], 10: [12, 2.5] },
+          { 0: [9, 2.2], 8: [12, 2.0], 12: [16, 2.5] },
+        ];
+        const rHit = rivieraLead[section8Idx][step];
+        if (rHit) {
+          const [semi, dur16] = rHit;
+          const leadMidi = warmHorn(root + semi);
+          const dur = sixteenthSec * dur16;
+          this.playInstrument('muted_trumpet', leadMidi, t, dur, 0.155, { pan: 0.16 });
+          this.playInstrument('tenor_sax', warmHorn(leadMidi - 5), t + 0.006, dur * 0.92, 0.135, { pan: -0.2 });
+        }
+        this.scheduleShowbandTurnaroundFill(barIdx, step, stepsPerBar, when, t, sixteenthSec, 'SWING');
+        break;
+      }
     }
   }
 
@@ -3521,8 +3746,9 @@ export class ShowbandAudioEngineV7 {
 
     const root = spec.rootMidi;
     const barDur = sixteenthSec * stepsPerBar;
-    const isBridge = barIdx >= 8 && barIdx <= 11;
-    const phraseBar = barIdx % 4;
+    const bar16 = barIdx % 16;
+    const isBridge = bar16 >= 8 && bar16 <= 11;
+    const phraseBar = bar16 % 4;
 
     // Full 16-Bar (`A1 - A2 - B - A3`) 1966 Studio Jazz & Showband Harmonic Progressions!
     // Major:
@@ -3576,8 +3802,8 @@ export class ShowbandAudioEngineV7 {
     ];
 
     const isMajor = spec.motifMode === 'MAJOR_6';
-    const degShift = (isMajor ? majorRoots : noirRoots)[barIdx];
-    const chordTones = (isMajor ? majorVoicings : noirVoicings)[barIdx];
+    const degShift = (isMajor ? majorRoots : noirRoots)[bar16];
+    const chordTones = (isMajor ? majorVoicings : noirVoicings)[bar16];
     const bassRoot = root - 12 + (degShift > 6 ? degShift - 12 : degShift);
     const eBassRoot = bassRoot >= 38 ? bassRoot - 12 : bassRoot;
     const chordBase = root + (degShift > 7 ? degShift - 12 : degShift);
@@ -3588,6 +3814,25 @@ export class ShowbandAudioEngineV7 {
     // Authentic 59% jazz swing ratio on off-beat eighth notes (steps 2, 6, 10, 14)
     const swingOffset = step % 4 === 2 ? sixteenthSec * 0.34 : 0;
     const t = when + swingOffset;
+
+    if (this.explicitChartOverride && scene !== 'TRAPDOOR_BLITZ') {
+      this.scheduleMultiChart16BarShowband({
+        chart: this.songChartVariant,
+        scene,
+        barIdx,
+        step,
+        stepsPerBar,
+        when,
+        t,
+        sixteenthSec,
+        barDur,
+        root,
+        bassRoot,
+        chordBase,
+        chordTones,
+      });
+      return;
+    }
 
     switch (scene) {
       case 'GREEN_ROOM':
@@ -4036,15 +4281,16 @@ export class ShowbandAudioEngineV7 {
 
   /**
    * 1966 NBC/CBS "IN LIVING COLOR — LIVE FROM STUDIO 6A!" Opening Showband Fanfare!
-   * Iconic 3-note 30-Rock vibraphone/chime network ID -> timpani roll -> dual Tijuana
-   * trumpets & brass section flourish -> stereo strings + bell tree + fast-Leslie B3 + walk-on roar!
+   * Iconic 3-note 30-Rock vibraphone/chime network ID -> warm upright bass pickup &
+   * crisp brushed snare roll -> twin Tijuana brass/trumpet octave harmonies ->
+   * stereo strings + bell tree + fast-Leslie B3 + walk-on roar (clean -1.0 dBTP headroom)!
    */
   public playTitleShowtimeFanfare(): void {
     this.haptics.goldResonance();
     const ctx = this.wakeContextSync();
     if (!ctx || !this.sfxBus) return;
 
-    this.duckMusicForStinger(0.22, 2.05, 0.78);
+    this.duckMusicForStinger(0.24, 2.05, 0.78);
     const now = ctx.currentTime;
     const sfx = this.sfxBus;
 
@@ -4055,16 +4301,31 @@ export class ShowbandAudioEngineV7 {
       { dt: 0.18, midi: 77, pan: 0.26 },
     ];
     for (const ch of networkIdChimes) {
-      this.playInstrument('vibraphone', ch.midi, now + ch.dt, 0.46, 0.23, { dest: sfx, pan: ch.pan, priority: 3 });
-      this.playInstrument('tubular_bell', ch.midi, now + ch.dt + 0.005, 0.52, 0.14, { dest: sfx, pan: -ch.pan * 0.6, priority: 2 });
+      this.playInstrument('vibraphone', ch.midi, now + ch.dt, 0.46, 0.20, { dest: sfx, pan: ch.pan, priority: 3 });
+      this.playInstrument('tubular_bell', ch.midi, now + ch.dt + 0.005, 0.52, 0.12, { dest: sfx, pan: -ch.pan * 0.6, priority: 2 });
     }
 
-    // 1. Exciting opening timpani pick-up & snare rim snap
-    this.playInstrument('timpani', 48, now + 0.10, 0.35, 0.26, { dest: sfx, pan: -0.15, priority: 3 });
-    this.playInstrument('timpani', 53, now + 0.22, 0.45, 0.30, { dest: sfx, pan: 0.15, priority: 3 });
-    this.playDrum('snare_stick', now + 0.25, 0.22, { dest: sfx, pan: -0.10, priority: 3 });
+    // 1. Warm Acoustic Upright Bass Pickup (F2 -> A2 -> C3 -> F3) + Crisp Brushed Snare Roll & Timpani
+    const bassPickup = [
+      { dt: 0.06, midi: 41, dur: 0.18, gain: 0.22 },
+      { dt: 0.19, midi: 45, dur: 0.16, gain: 0.23 },
+      { dt: 0.34, midi: 48, dur: 0.18, gain: 0.24 },
+      { dt: 0.52, midi: 53, dur: 0.22, gain: 0.25 },
+      { dt: 0.74, midi: 41, dur: 0.85, gain: 0.28 },
+    ];
+    for (const bp of bassPickup) {
+      this.playInstrument('upright_bass', bp.midi, now + bp.dt, bp.dur, bp.gain, { dest: sfx, pan: 0, priority: 3 });
+    }
+    const snareRollOffsets = [0.05, 0.11, 0.16, 0.21, 0.25];
+    for (let i = 0; i < snareRollOffsets.length; i++) {
+      const rollGain = 0.08 + i * 0.025;
+      this.playDrum('snare_brush', now + snareRollOffsets[i], rollGain, { dest: sfx, pan: -0.10, priority: 2 });
+    }
+    this.playInstrument('timpani', 48, now + 0.10, 0.35, 0.21, { dest: sfx, pan: -0.15, priority: 3 });
+    this.playInstrument('timpani', 53, now + 0.22, 0.45, 0.24, { dest: sfx, pan: 0.15, priority: 3 });
+    this.playDrum('snare_stick', now + 0.27, 0.19, { dest: sfx, pan: -0.10, priority: 3 });
 
-    // 2. Iconic ascending 1966 TV Living Color Brass + Dual Trumpets in 3rds!
+    // 2. Iconic Ascending 1966 Tijuana-Brass Fanfare: Twin Brass & Trumpet Octave Harmonies!
     const fanfareBeats = [
       { dt: 0.27, lead: 72, harm: 69, brass: 60, dur: 0.18 }, // C5 / A4
       { dt: 0.42, lead: 74, harm: 70, brass: 62, dur: 0.18 }, // D5 / Bb4
@@ -4074,43 +4335,46 @@ export class ShowbandAudioEngineV7 {
 
     for (const b of fanfareBeats) {
       const at = now + b.dt;
-      this.playInstrument('trumpet', b.lead, at, b.dur, 0.26, { dest: sfx, pan: 0.22, priority: 3 });
-      this.playInstrument('trumpet', b.harm, at + 0.008, b.dur * 0.96, 0.19, { dest: sfx, pan: -0.22, priority: 3 });
-      this.playInstrument('brass', b.brass, at, b.dur, 0.24, { dest: sfx, pan: 0, priority: 3 });
-      this.playInstrument('trombone', b.brass - 12, at, b.dur, 0.20, { dest: sfx, pan: -0.26, priority: 3 });
+      this.playInstrument('trumpet', b.lead, at, b.dur, 0.21, { dest: sfx, pan: 0.22, priority: 3 });
+      this.playInstrument('trumpet', b.lead - 12, at + 0.004, b.dur * 0.96, 0.15, { dest: sfx, pan: -0.18, priority: 3 });
+      this.playInstrument('muted_trumpet', b.harm, at + 0.008, b.dur * 0.94, 0.145, { dest: sfx, pan: -0.24, priority: 3 });
+      this.playInstrument('marimba', b.lead, at, b.dur * 0.86, 0.135, { dest: sfx, pan: 0.28, priority: 2 });
+      this.playInstrument('brass', b.brass, at, b.dur, 0.19, { dest: sfx, pan: 0, priority: 3 });
+      this.playInstrument('trombone', b.brass - 12, at, b.dur, 0.16, { dest: sfx, pan: -0.26, priority: 3 });
     }
 
-    // 3. Downbeat Finale Explosion (t + 0.74s): Crash + Stereo Strings + Piano + Glockenspiel + Bell Tree + Hammond B3!
+    // 3. Downbeat Finale Explosion (t + 0.74s): Crash + Snare Snap + Stereo Strings + Piano + Vibraphone + Bell Tree + Hammond B3!
     const climax = now + 0.74;
-    this.playDrum('crash', climax, 0.23, { dest: sfx, pan: -0.30, durationSec: 1.55, priority: 3 });
-    this.playInstrument('timpani', 53, climax, 0.92, 0.30, { dest: sfx, priority: 3 });
-    this.playInstrument('strings', 69, climax, 1.15, 0.14, { dest: sfx, pan: -0.34, highpassHz: 240, priority: 2 });
-    this.playInstrument('strings', 77, climax, 1.15, 0.13, { dest: sfx, pan: 0.34, highpassHz: 240, priority: 2 });
-    this.playFoley('sleigh_sparkle', climax + 0.02, 0.25, { dest: sfx, pan: 0.32, priority: 3 });
+    this.playDrum('crash', climax, 0.19, { dest: sfx, pan: -0.30, durationSec: 1.50, priority: 3 });
+    this.playDrum('snare_stick', climax, 0.20, { dest: sfx, pan: -0.08, priority: 3 });
+    this.playInstrument('timpani', 53, climax, 0.92, 0.24, { dest: sfx, priority: 3 });
+    this.playInstrument('strings', 69, climax, 1.15, 0.125, { dest: sfx, pan: -0.34, highpassHz: 240, priority: 2 });
+    this.playInstrument('strings', 77, climax, 1.15, 0.115, { dest: sfx, pan: 0.34, highpassHz: 240, priority: 2 });
+    this.playFoley('sleigh_sparkle', climax + 0.02, 0.21, { dest: sfx, pan: 0.32, priority: 3 });
 
     const sparkleNotes = [65, 69, 72, 74, 77, 81];
     for (let i = 0; i < sparkleNotes.length; i++) {
-      this.playInstrument('grand_piano', sparkleNotes[i], climax + i * 0.038, 0.7, 0.16, {
+      this.playInstrument('grand_piano', sparkleNotes[i], climax + i * 0.038, 0.7, 0.14, {
         dest: sfx,
         pan: -0.28 + i * 0.1,
         priority: 2,
       });
-      this.playInstrument('glockenspiel', Math.min(MIDI_C6, sparkleNotes[i] + 12), climax + 0.06 + i * 0.045, 0.65, 0.13, {
+      this.playInstrument('vibraphone', Math.min(MIDI_C6, sparkleNotes[i] + 12), climax + 0.05 + i * 0.042, 0.65, 0.125, {
         dest: sfx,
         pan: 0.26,
         priority: 2,
       });
     }
 
-    this.playHammondChord([65, 69, 72, 74], climax, 1.35, 0.082, {
+    this.playHammondChord([65, 69, 72, 74], climax, 1.35, 0.072, {
       soulful: true,
       fastLeslie: true,
       keyClick: true,
     });
 
     // 4. Roaring Live Studio 6A Audience Walk-On Applause & Cheers!
-    this.playCrowd('applause_big', now + 0.48, 0.34, { durationSec: 2.6, attackSec: 0.15 });
-    this.playCrowd('cheer_hurray', now + 0.74, 0.25, { durationSec: 2.1, attackSec: 0.12 });
+    this.playCrowd('applause_big', now + 0.48, 0.28, { durationSec: 2.6, attackSec: 0.15 });
+    this.playCrowd('cheer_hurray', now + 0.74, 0.21, { durationSec: 2.1, attackSec: 0.12 });
   }
 
   /**
@@ -6031,42 +6295,43 @@ export class ShowbandAudioEngineV7 {
         }
         this.playFoley('typewriter_bell', now, 0.18, { dest: sfx, priority: 3 });
       } else {
-        // Live 1966 TV Studio: Authentic Solenoid Bell DING! + Upbeat Brass/Vibes Sting + Real Applause!
-        // Calibrated -2.6 dB headroom so peak sits comfortably <= -3.3 dBFS (0.68) with zero hot transients!
-        this.playFoley('typewriter_bell', now, 0.23, { dest: sfx, playbackRate: 1.04, priority: 3 });
-        this.playInstrument('glockenspiel', Math.min(MIDI_C6, rootMidi + 12), now, 0.55, 0.145, {
+        // Live 1966 TV Studio: Authentic Solenoid Bell DING! + Acoustic Vibes/Glockenspiel/Tubular Bell Chime + Real Applause!
+        this.playFoley('typewriter_bell', now, 0.24, { dest: sfx, playbackRate: 1.04, priority: 3 });
+        this.playFoley('cash_register_bell', now + 0.025, 0.16, { dest: sfx, playbackRate: 1.08, durationSec: 0.45, priority: 3 });
+        this.playInstrument('glockenspiel', Math.min(MIDI_C6, rootMidi + 12), now, 0.55, 0.15, {
           dest: sfx,
           pan: 0.20,
           priority: 3,
         });
 
-        // Skip redundant small 3-note sting only when a full Band Reaction (Jackpot/Lead/Streak) fired in the same frame!
+        // Skip redundant small 3-note chime only when a full Band Reaction (Jackpot/Lead/Streak) fired in the same frame!
         if (!bandFanfareAlreadyActive) {
-          const sting = [
-            { dt: 0.04, lead: 7, harm: 4, dur: 0.18 },
-            { dt: 0.15, lead: 9, harm: 7, dur: 0.18 },
-            { dt: 0.26, lead: 12, harm: 9, dur: 0.62 },
+          const chimeNotes = [
+            { dt: 0.035, lead: 7, harm: 4, dur: 0.34 },
+            { dt: 0.125, lead: 9, harm: 7, dur: 0.38 },
+            { dt: 0.220, lead: 12, harm: 9, dur: 0.72 },
           ];
-          for (const s of sting) {
-            this.playInstrument('trumpet', rootMidi + s.lead, now + s.dt, s.dur, 0.175, {
+          for (const s of chimeNotes) {
+            this.playInstrument('vibraphone', Math.min(MIDI_C6, rootMidi + s.lead), now + s.dt, s.dur, 0.19, {
               dest: sfx,
-              pan: 0.22,
+              pan: 0.20,
               priority: 3,
             });
-            this.playInstrument('brass', rootMidi + s.harm, now + s.dt, s.dur, 0.16, {
+            this.playInstrument('vibraphone', Math.min(MIDI_C6, rootMidi + s.harm), now + s.dt + 0.006, s.dur, 0.15, {
               dest: sfx,
-              pan: -0.22,
-              priority: 3,
-            });
-            this.playInstrument('vibraphone', rootMidi + s.lead, now + s.dt, s.dur * 1.2, 0.14, {
-              dest: sfx,
-              pan: 0.28,
+              pan: -0.20,
               priority: 2,
             });
           }
+          this.playInstrument('tubular_bell', Math.min(MIDI_C6, rootMidi + 12), now + 0.22, 0.78, 0.14, {
+            dest: sfx,
+            pan: -0.16,
+            priority: 3,
+          });
+          this.playFoley('sleigh_sparkle', now + 0.18, 0.16, { dest: sfx, pan: 0.24, priority: 2 });
 
           // Warm live studio audience applause!
-          this.playCrowd('applause_warm', now + 0.10, 0.245, { durationSec: 2.1, attackSec: 0.11 });
+          this.playCrowd('applause_warm', now + 0.09, 0.26, { durationSec: 2.15, attackSec: 0.10 });
         }
       }
     } else {
@@ -6947,6 +7212,7 @@ export class ShowbandAudioEngineV7 {
     this.voices.stopCurrentVoice(0.015);
     this.setCensorMicHold(false, 0);
     this.stopMusic();
+    this.liveBand.dispose();
     this.leslieBus?.dispose();
     this.leslieBus = null;
     this.detachUnlockListeners?.();

@@ -107,14 +107,20 @@ function buildRakedFallbackHull(
   return pts;
 }
 
-const CANONICAL_BOARD_HULL_POINTS = buildRakedFallbackHull(2.15, 1.28, -0.05, 0.28, 0.88, 0.54);
+export type StudioCameraZoneV10 =
+  | 'HUB_WIDE'
+  | 'CENTER_TOTE'
+  | 'LEFT_APPARATUS'
+  | 'RIGHT_SHOWCASE';
+
+const CANONICAL_BOARD_HULL_POINTS = buildRakedFallbackHull(2.15, 1.28, -0.05, 0.28, 1.54, 1.431);
 const PORTRAIT_TILE_PLAYFIELD_HULL_POINTS = buildRakedFallbackHull(
   1.22,
   1.42,
   -0.05,
   0.24,
-  0.96,
-  0.66,
+  1.84,
+  1.448,
 );
 
 // ----------------------------------------------------------------------------
@@ -143,13 +149,13 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
   private readonly hemiLight: THREE.HemisphereLight;
   private readonly ambientLight: THREE.AmbientLight;
 
-  private baseKeyIntensity = 1.78;
-  private baseRimIntensity = 1.22;
-  private baseWarmRimIntensity = 0.85;
-  private baseFillIntensity = 0.52;
-  private baseHemiIntensity = 0.46;
-  private baseAmbientIntensity = 0.2;
-  private baseEnvIntensity = 0.86;
+  private baseKeyIntensity = 1.88;
+  private baseRimIntensity = 1.28;
+  private baseWarmRimIntensity = 0.92;
+  private baseFillIntensity = 0.36;
+  private baseHemiIntensity = 0.34;
+  private baseAmbientIntensity = 0.14;
+  private baseEnvIntensity = 0.84;
 
   // Split-Uniform Card Aperture State (150ms ramp: 1.0 <-> 0.45)
   private cardApertureOpen = false;
@@ -159,11 +165,25 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
   private activeStageId: StageWorldIdV7;
   private activeSeason: SeasonIdV7 = 1;
   private activeStageWorld: BuiltStageWorldV7 | null = null;
+  private activeCameraZone: StudioCameraZoneV10 = 'HUB_WIDE';
   private lastFitResult: FrustumFitResultV7 | null = null;
-  private baseCameraPos = new THREE.Vector3(0, 3.6, 4.4);
-  private baseLookAt = new THREE.Vector3(0, 0.82, -0.06);
-  private solvedDistance = 4.5;
-  private currentPitchDeg = 29.0;
+  private baseCameraPos = new THREE.Vector3(0, 1.85, 5.2);
+  private baseLookAt = new THREE.Vector3(0, 1.48, 0.0);
+  private targetZoneCamPos = new THREE.Vector3(0, 1.85, 5.2);
+  private targetZoneLookAt = new THREE.Vector3(0, 1.48, 0.0);
+  private targetZoneFovDeg = 44;
+  private zoneTransitionInitialized = false;
+  private activeWingOverlayMode:
+    | 'NONE'
+    | 'BIG_WHEEL'
+    | 'GREMLIN'
+    | 'PLINKO'
+    | 'CURTAINS'
+    | 'BARGAIN'
+    | 'SHOWROOM' = 'NONE';
+  private readonly currentLookTarget = new THREE.Vector3(0, 1.48, 0.0);
+  private solvedDistance = 5.2;
+  private currentPitchDeg = 5.8;
   private reducedMotion = false;
 
   // Interactive User Camera Zoom (0.75x .. 2.40x) & Smooth Drag-to-Pan Offsets
@@ -198,6 +218,7 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
   private lastCanvasCssW = 0;
   private lastCanvasCssH = 0;
   private lastAppliedDpr = 0;
+  private lastBoardMountVisible = true;
   private isDisposed = false;
 
   constructor(config: WebGL2StageEngineConfigV7) {
@@ -344,8 +365,8 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     if (this.boardMount.children.length === 0) {
       return {
         points: fallback.map((p) => [p[0], p[1], p[2]]),
-        centerY: isPortrait ? 0.9 : 0.84,
-        centerZ: -0.04,
+        centerY: isPortrait ? 1.72 : 1.47,
+        centerZ: 0.0,
       };
     }
 
@@ -379,8 +400,8 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     if (meshCount === 0 || localBox.isEmpty()) {
       return {
         points: fallback.map((p) => [p[0], p[1], p[2]]),
-        centerY: isPortrait ? 0.9 : 0.84,
-        centerZ: -0.04,
+        centerY: isPortrait ? 1.72 : 1.47,
+        centerZ: 0.0,
       };
     }
 
@@ -438,6 +459,14 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     const isTabletLandscape = aspect >= 1.0 && aspect < 1.45;
     const isWidePhoneLandscape = aspect > 1.85 && h <= 500;
 
+    this.lastBoardMountVisible = this.boardMount.visible;
+    const effectiveZone: StudioCameraZoneV10 = !this.boardMount.visible
+      ? 'HUB_WIDE'
+      : this.activeCameraZone;
+
+    this.activeStageWorld?.setBoardActive?.(this.boardMount.visible && effectiveZone !== 'HUB_WIDE');
+    this.activeStageWorld?.setActiveCameraZone?.(effectiveZone);
+
     const hull = this.collectBoardHullPoints(isPortrait);
     const points = hull.points;
 
@@ -451,59 +480,52 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     let targetCenterYPct: number;
 
     if (isPhonePortrait) {
-      // Phone Portrait (`375x667`, `390x844`, `390x660`, `430x932`):
-      // Razor-tight tile playfield framing -> tiles fill ~90-96% screen width (>= 108px/tile on 390px!)
-      // Explicit bottom HUD clearance guarantees 5-row boards on compact `390x660` never clip the mode banner!
       const isCompactPortrait = h <= 710;
-      pitchDeg = 31.4;
-      fovDeg = THREE.MathUtils.clamp(38.0 - (aspect - 0.46) * 5.0, 36.0, 39.0);
-      maxAllowedNdcX = 0.968;
-      topReservedPx = 56;
-      bottomReservedPx = isCompactPortrait ? 98 : 106;
-      topSafePct = Math.max(isCompactPortrait ? 0.148 : 0.125, (topReservedPx + 40) / h);
-      bottomSafePct = Math.max(isCompactPortrait ? 0.148 : 0.125, bottomReservedPx / h);
-      targetCenterYPct = (topSafePct + (1 - bottomSafePct)) * 0.5 + 0.008;
+      pitchDeg = 6.2;
+      fovDeg = THREE.MathUtils.clamp(39.0 - (aspect - 0.46) * 4.0, 37.0, 40.0);
+      maxAllowedNdcX = 0.956;
+      topReservedPx = isCompactPortrait ? 46 : 48;
+      bottomReservedPx = isCompactPortrait ? 92 : 102;
+      topSafePct = Math.max(isCompactPortrait ? 0.212 : 0.198, (topReservedPx + 92) / h);
+      bottomSafePct = Math.max(isCompactPortrait ? 0.14 : 0.122, bottomReservedPx / h);
+      targetCenterYPct = (topSafePct + (1 - bottomSafePct)) * 0.5 + 0.006;
     } else if (isTabletPortrait) {
-      // Tablet Portrait (`768x1024`, `820x1180`):
-      // Heroic 92-95% width & clean clearance above bottom rule banner!
-      pitchDeg = 30.2;
-      fovDeg = 39.5;
-      maxAllowedNdcX = 0.948;
-      topReservedPx = 62;
-      bottomReservedPx = 98;
-      topSafePct = Math.max(0.155, (topReservedPx + 104) / h);
-      bottomSafePct = Math.max(0.096, bottomReservedPx / h);
-      targetCenterYPct = 0.532;
+      pitchDeg = 5.8;
+      fovDeg = 40.5;
+      maxAllowedNdcX = 0.938;
+      topReservedPx = 50;
+      bottomReservedPx = 94;
+      topSafePct = Math.max(0.205, (topReservedPx + 128) / h);
+      bottomSafePct = Math.max(0.095, bottomReservedPx / h);
+      targetCenterYPct = 0.548;
     } else if (isTabletLandscape) {
-      // Tablet Landscape (`1024x768`, `1180x820`):
-      pitchDeg = 28.2;
-      fovDeg = 43.5;
-      maxAllowedNdcX = 0.925;
-      topReservedPx = 60;
-      bottomReservedPx = 42;
-      topSafePct = Math.max(0.19, (topReservedPx + 88) / h);
-      bottomSafePct = Math.max(0.055, bottomReservedPx / h);
-      targetCenterYPct = 0.575;
-    } else if (isWidePhoneLandscape) {
-      // Mobile Phone Landscape (`844x390`, `932x430`): Zoom close while clearing top 48px bar & bottom 36px announcer strip!
-      pitchDeg = 31.6;
-      fovDeg = 39.5;
-      maxAllowedNdcX = 0.935;
-      topReservedPx = 46;
-      bottomReservedPx = 42;
-      topSafePct = Math.max(0.138, (topReservedPx + 6) / h);
-      bottomSafePct = Math.max(0.112, bottomReservedPx / h);
-      targetCenterYPct = 0.514;
-    } else {
-      // Desktop Widescreen (`1440x900`, `1920x1080`):
-      pitchDeg = 27.2;
-      fovDeg = THREE.MathUtils.clamp(46.0 - (aspect - 1.6) * 2.5, 43.5, 47.0);
-      maxAllowedNdcX = 0.875;
-      topReservedPx = 64;
+      pitchDeg = 5.4;
+      fovDeg = 43.0;
+      maxAllowedNdcX = 0.91;
+      topReservedPx = 50;
       bottomReservedPx = 44;
-      topSafePct = Math.max(0.21, (topReservedPx + 120) / h);
-      bottomSafePct = Math.max(0.055, bottomReservedPx / h);
-      targetCenterYPct = 0.58;
+      topSafePct = Math.max(0.215, (topReservedPx + 112) / h);
+      bottomSafePct = Math.max(0.06, bottomReservedPx / h);
+      targetCenterYPct = 0.578;
+    } else if (isWidePhoneLandscape) {
+      pitchDeg = 6.0;
+      fovDeg = 40.5;
+      maxAllowedNdcX = 0.915;
+      topReservedPx = 44;
+      bottomReservedPx = 38;
+      topSafePct = Math.max(0.255, (topReservedPx + 54) / h);
+      bottomSafePct = Math.max(0.095, bottomReservedPx / h);
+      targetCenterYPct = 0.578;
+    } else {
+      // Desktop Widescreen (`1440x900`, `1920x1080`) — Heroic Straight-On Upright Tote Monolith!
+      pitchDeg = 5.2;
+      fovDeg = THREE.MathUtils.clamp(45.0 - (aspect - 1.6) * 2.2, 42.5, 46.0);
+      maxAllowedNdcX = 0.855;
+      topReservedPx = 50;
+      bottomReservedPx = 46;
+      topSafePct = Math.max(0.228, (topReservedPx + 144) / h);
+      bottomSafePct = Math.max(0.058, bottomReservedPx / h);
+      targetCenterYPct = 0.585;
     }
 
     const maxAllowedNdcY = 1 - 2 * topSafePct;
@@ -540,7 +562,7 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     const anchorZ = hull.centerZ;
 
     let loDist = 1.85;
-    let hiDist = 14.0;
+    let hiDist = 15.0;
     for (let iter = 0; iter < 30; iter++) {
       const midDist = (loDist + hiDist) * 0.5;
       const testCamY = Math.max(0.85, anchorY + midDist * sinT);
@@ -563,7 +585,6 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     let finalCamZ = anchorZ + dist * cosT;
     let bounds = projectHull(finalCamY, finalCamZ);
 
-    // Clean perpendicular screen-Y shift to center the Tote Board smoothly inside the safe aperture
     const desiredCenterNdcY = 1 - 2 * targetCenterYPct;
     for (let pass = 0; pass < 4; pass++) {
       const currentCenterNdcY = (bounds.maxNdcY + bounds.minNdcY) * 0.5;
@@ -584,60 +605,267 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
       }
     }
 
-    this.currentPitchDeg = pitchDeg;
-    this.solvedDistance = dist;
-    this.isPhonePortraitViewport = isPhonePortrait;
-    this.baseCameraPos.set(0, finalCamY, finalCamZ);
-    this.baseLookAt.set(0, finalCamY - dist * sinT, finalCamZ - dist * cosT);
+    const centerLookY = finalCamY - dist * sinT;
+    const centerLookZ = finalCamZ - dist * cosT;
 
-    this.camera.fov = fovDeg;
-    this.camera.aspect = aspect;
-    this.applyZoomAndPanToCamera();
-
-    // Auto-position Layer 1 Lateral Wing Trusses & "ON THE AIR · IN LIVING COLOR" Crown Sign!
-    const wingZ = -5.2;
-    const wingEyeZ = Math.max(2.0, (finalCamZ - wingZ) * cosT + (finalCamY - 1.8) * sinT);
-    const wingHalfSpanX = wingEyeZ * tanHalfFov * aspect * 0.985;
-    this.activeStageWorld?.setWingSpanX(wingHalfSpanX, wingZ);
-    this.activeStageWorld?.setPortraitFraming?.(isPortrait, aspect, h);
-
-    // Solve exact world Y at z = -4.46 so the glowing "ON THE AIR · IN LIVING COLOR" sign sits
-    // cleanly right beneath the top score strip and just above the Tote Board top edge!
+    // Position roof-mounted ON THE AIR + twin red rotary beacons (`z = -0.14`) strictly between topHudRect and boardRect!
+    // Note: `solvedSignY` sets the BASE of `OnTheAirLivingColorCrown` (all ~40..96px of sign + beacons extend UPWARD).
     const boardMinYPct = (0.5 - bounds.maxNdcY * 0.5) * 100;
     const topHudPct = (topReservedPx / h) * 100;
+    const signClearancePx = isPhonePortrait
+      ? h <= 700
+        ? 52
+        : 60
+      : isWidePhoneLandscape
+        ? 30
+        : isTabletPortrait
+          ? 96
+          : isTabletLandscape
+            ? 114
+            : 124;
+    const minSignCenterPx = topReservedPx + signClearancePx;
+    const minSignYPct = (minSignCenterPx / h) * 100;
     const idealSignYPct = THREE.MathUtils.clamp(
-      topHudPct + Math.max(4.5, (boardMinYPct - topHudPct) * 0.46),
-      topHudPct + 3.2,
-      Math.max(topHudPct + 4.0, boardMinYPct - 3.0),
+      Math.max(minSignYPct, topHudPct + (boardMinYPct - topHudPct) * 0.65),
+      minSignYPct,
+      Math.max(minSignYPct + 0.5, boardMinYPct + 6.5),
     );
     const targetSignNdcY = 1 - 2 * (idealSignYPct / 100);
-    const signZ = -4.46;
+    const signZ = -0.14;
     const dSign = finalCamZ - signZ;
-    // Solve yEye / (zEye * tanHalfFov) = targetSignNdcY for hDiff = finalCamY - signY:
-    // dSign*sinT - hDiff*cosT = k * (dSign*cosT + hDiff*sinT) => hDiff = dSign*(sinT - k*cosT)/(cosT + k*sinT)
     const kSign = targetSignNdcY * tanHalfFov;
     const denom = Math.max(0.25, cosT + kSign * sinT);
     const hDiffSign = (dSign * (sinT - kSign * cosT)) / denom;
     const solvedSignY = finalCamY - hDiffSign;
+
+    const wingZ = -5.2;
+    const wingEyeZ = Math.max(2.0, (finalCamZ - wingZ) * cosT + (finalCamY - 1.8) * sinT);
+    const wingHalfSpanX = Math.max(6.2, wingEyeZ * tanHalfFov * aspect * 0.985);
+    this.activeStageWorld?.setWingSpanX(wingHalfSpanX, wingZ);
+    this.activeStageWorld?.setPortraitFraming?.(isPortrait, aspect, h);
     this.activeStageWorld?.setMarqueeCrownY?.(solvedSignY);
+
+    // Aspect-Adaptive Frustum Solver for `HUB_WIDE`, `LEFT_APPARATUS`, and `RIGHT_SHOWCASE` (Zero 9:16 Clipping!)
+    const solveZoneCameraPose = (opts: {
+      anchorX: number;
+      anchorY: number;
+      anchorZ: number;
+      normalX: number;
+      normalZ: number;
+      halfW: number;
+      halfH: number;
+      vFovDeg: number;
+      topSafe: number;
+      bottomSafe: number;
+      fillMargin: number;
+      eyeOffsetY: number;
+    }) => {
+      const usableH = Math.max(0.45, 1 - opts.topSafe - opts.bottomSafe);
+      const tanV = Math.tan(THREE.MathUtils.degToRad(opts.vFovDeg * 0.5));
+      const tanH = tanV * Math.max(0.36, aspect);
+      const zDist = Math.max(
+        opts.halfH / (tanV * usableH * opts.fillMargin),
+        opts.halfW / (tanH * opts.fillMargin),
+      );
+      const verticalBias = (opts.bottomSafe - opts.topSafe) * zDist * tanV;
+      const nLen = Math.hypot(opts.normalX, opts.normalZ) || 1;
+      const nx = opts.normalX / nLen;
+      const nz = opts.normalZ / nLen;
+      const lx = opts.anchorX;
+      const ly = opts.anchorY - verticalBias;
+      const lz = opts.anchorZ;
+      return {
+        camX: lx + nx * zDist,
+        camY: ly + opts.eyeOffsetY,
+        camZ: lz + nz * zDist,
+        lookX: lx,
+        lookY: ly,
+        lookZ: lz,
+        fov: opts.vFovDeg,
+      };
+    };
+
+    let zoneCamX = 0;
+    let zoneCamY = finalCamY;
+    let zoneCamZ = finalCamZ;
+    let zoneLookX = 0;
+    let zoneLookY = centerLookY;
+    let zoneLookZ = centerLookZ;
+    let zoneFov = fovDeg;
+
+    if (effectiveZone === 'HUB_WIDE') {
+      const hubPose = solveZoneCameraPose({
+        anchorX: 0,
+        anchorY: isPhonePortrait ? 2.62 : isTabletPortrait ? 2.64 : 2.58,
+        anchorZ: -0.32,
+        normalX: 0,
+        normalZ: 1,
+        halfW: isPhonePortrait ? 2.74 : isTabletPortrait ? 3.42 : isTabletLandscape ? 6.96 : 7.06,
+        halfH: isPhonePortrait ? 3.02 : isTabletPortrait ? 2.96 : 2.92,
+        vFovDeg: isPhonePortrait ? 46 : isTabletPortrait ? 44 : 42,
+        topSafe: 0.045,
+        bottomSafe: isPhonePortrait ? (h <= 700 ? 0.255 : 0.215) : 0.135,
+        fillMargin: 0.94,
+        eyeOffsetY: 0.24,
+      });
+      zoneCamX = hubPose.camX;
+      zoneCamY = hubPose.camY;
+      zoneCamZ = hubPose.camZ;
+      zoneLookX = hubPose.lookX;
+      zoneLookY = hubPose.lookY;
+      zoneLookZ = hubPose.lookZ;
+      zoneFov = hubPose.fov;
+    } else if (effectiveZone === 'LEFT_APPARATUS') {
+      const leftPose = solveZoneCameraPose({
+        anchorX: -5.45,
+        anchorY: isPhonePortrait ? 1.48 : 1.62,
+        anchorZ: -1.72,
+        normalX: Math.sin(0.66),
+        normalZ: Math.cos(0.66),
+        halfW: 2.22,
+        halfH: 1.68,
+        vFovDeg: isPhonePortrait ? 44 : 40,
+        topSafe: isPhonePortrait ? 0.02 : 0.06,
+        bottomSafe: isPhonePortrait ? 0.44 : 0.08,
+        fillMargin: 0.93,
+        eyeOffsetY: 0.26,
+      });
+      zoneCamX = leftPose.camX;
+      zoneCamY = leftPose.camY;
+      zoneCamZ = leftPose.camZ;
+      zoneLookX = leftPose.lookX;
+      zoneLookY = leftPose.lookY;
+      zoneLookZ = leftPose.lookZ;
+      zoneFov = leftPose.fov;
+    } else if (effectiveZone === 'RIGHT_SHOWCASE') {
+      const rightPose = solveZoneCameraPose({
+        anchorX: 5.45,
+        anchorY: isPhonePortrait ? 1.48 : 1.62,
+        anchorZ: -1.72,
+        normalX: -Math.sin(0.66),
+        normalZ: Math.cos(0.66),
+        halfW: 2.32,
+        halfH: 1.72,
+        vFovDeg: isPhonePortrait ? 44 : 40,
+        topSafe: isPhonePortrait ? 0.02 : 0.06,
+        bottomSafe: isPhonePortrait ? 0.44 : 0.08,
+        fillMargin: 0.93,
+        eyeOffsetY: 0.26,
+      });
+      zoneCamX = rightPose.camX;
+      zoneCamY = rightPose.camY;
+      zoneCamZ = rightPose.camZ;
+      zoneLookX = rightPose.lookX;
+      zoneLookY = rightPose.lookY;
+      zoneLookZ = rightPose.lookZ;
+      zoneFov = rightPose.fov;
+    }
+
+    this.currentPitchDeg = Number(
+      THREE.MathUtils.radToDeg(
+        Math.atan2(zoneCamY - zoneLookY, Math.max(0.4, Math.hypot(zoneCamX - zoneLookX, zoneCamZ - zoneLookZ))),
+      ).toFixed(2),
+    );
+    this.solvedDistance = Math.hypot(zoneCamX - zoneLookX, zoneCamY - zoneLookY, zoneCamZ - zoneLookZ);
+    this.isPhonePortraitViewport = isPhonePortrait;
+    this.targetZoneCamPos.set(zoneCamX, zoneCamY, zoneCamZ);
+    this.targetZoneLookAt.set(zoneLookX, zoneLookY, zoneLookZ);
+    this.targetZoneFovDeg = zoneFov;
+
+    const viewportChanged =
+      !this.lastFitResult || this.lastFitResult.width !== w || this.lastFitResult.height !== h;
+    if (!this.zoneTransitionInitialized || this.reducedMotion || viewportChanged) {
+      this.zoneTransitionInitialized = true;
+      this.baseCameraPos.copy(this.targetZoneCamPos);
+      this.baseLookAt.copy(this.targetZoneLookAt);
+      this.camera.fov = zoneFov;
+    }
+
+    this.camera.aspect = aspect;
+    this.applyZoomAndPanToCamera();
+
+    this.activeStageWorld?.setCameraParallax?.(
+      this.camera.position,
+      this.currentLookTarget,
+      this.camera.fov,
+      this.camera.aspect,
+    );
 
     const fitResult: FrustumFitResultV7 = {
       width: w,
       height: h,
       aspect,
-      fovDeg,
-      pitchDeg,
-      cameraPos: [0, finalCamY, finalCamZ],
-      lookAtTarget: [this.baseLookAt.x, this.baseLookAt.y, this.baseLookAt.z],
-      boardScreenBoundsPct: {
-        minX: Number(((bounds.minNdcX * 0.5 + 0.5) * 100).toFixed(1)),
-        maxX: Number(((bounds.maxNdcX * 0.5 + 0.5) * 100).toFixed(1)),
-        minY: Number(((0.5 - bounds.maxNdcY * 0.5) * 100).toFixed(1)),
-        maxY: Number(((0.5 - bounds.minNdcY * 0.5) * 100).toFixed(1)),
-      },
+      fovDeg: zoneFov,
+      pitchDeg: this.currentPitchDeg,
+      cameraPos: [zoneCamX, zoneCamY, zoneCamZ],
+      lookAtTarget: [zoneLookX, zoneLookY, zoneLookZ],
+      boardScreenBoundsPct:
+        effectiveZone === 'HUB_WIDE'
+          ? { minX: 10, maxX: 90, minY: 25, maxY: 85 }
+          : {
+              minX: Number(((bounds.minNdcX * 0.5 + 0.5) * 100).toFixed(1)),
+              maxX: Number(((bounds.maxNdcX * 0.5 + 0.5) * 100).toFixed(1)),
+              minY: Number(((0.5 - bounds.maxNdcY * 0.5) * 100).toFixed(1)),
+              maxY: Number(((0.5 - bounds.minNdcY * 0.5) * 100).toFixed(1)),
+            },
     };
     this.lastFitResult = fitResult;
     return fitResult;
+  }
+
+  public setStudioCameraZone(zone: StudioCameraZoneV10, immediate = false): void {
+    const prevZone = this.activeCameraZone;
+    this.activeCameraZone = zone;
+    if (zone === 'HUB_WIDE' || zone === 'CENTER_TOTE') {
+      this.activeWingOverlayMode = 'NONE';
+    }
+    this.activeStageWorld?.setActiveCameraZone?.(zone);
+    const w = Math.max(1, this.lastCanvasCssW || this.container.clientWidth || 1280);
+    const h = Math.max(1, this.lastCanvasCssH || this.container.clientHeight || 800);
+    this.fitBoardToViewport(w, h);
+    if (immediate || this.reducedMotion) {
+      this.baseCameraPos.copy(this.targetZoneCamPos);
+      this.baseLookAt.copy(this.targetZoneLookAt);
+      this.camera.fov = this.targetZoneFovDeg;
+      this.applyZoomAndPanToCamera();
+    } else if (prevZone === 'HUB_WIDE' && zone === 'CENTER_TOTE') {
+      // Broadcast pedestal crane-in lead: jump 68% into close-up + smooth 32% settle over ~180ms!
+      this.baseCameraPos.lerp(this.targetZoneCamPos, 0.68);
+      this.baseLookAt.lerp(this.targetZoneLookAt, 0.68);
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, this.targetZoneFovDeg, 0.68);
+      this.applyZoomAndPanToCamera();
+    }
+  }
+
+  public getStudioCameraZone(): StudioCameraZoneV10 {
+    return this.activeCameraZone;
+  }
+
+  public spinLeftWingWheel(boostRadPerSec = 9.5): void {
+    this.activeStageWorld?.spinLeftWingWheel?.(boostRadPerSec);
+  }
+
+  public setActiveWingOverlayMode(
+    mode: 'NONE' | 'BIG_WHEEL' | 'GREMLIN' | 'PLINKO' | 'CURTAINS' | 'BARGAIN' | 'SHOWROOM',
+  ): void {
+    this.activeWingOverlayMode = mode;
+    this.activeStageWorld?.setActiveWingOverlayMode?.(mode);
+  }
+
+  public setPodiumMatchState(
+    playerCash: number,
+    rivalCash: number,
+    rivalName?: string,
+    rivalPortraitAsset?: string,
+    isHubMode?: boolean,
+  ): void {
+    this.activeStageWorld?.setPodiumMatchState?.(
+      playerCash,
+      rivalCash,
+      rivalName,
+      rivalPortraitAsset,
+      isHubMode,
+    );
   }
 
   public getLastFrustumFit(): FrustumFitResultV7 | null {
@@ -730,14 +958,21 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     const dir = new THREE.Vector3().subVectors(this.baseCameraPos, this.baseLookAt);
     const scaledDir = dir.multiplyScalar(1 / effectiveZoom);
 
-    // Subtle 1966 RCA TK-41 hydraulic pedestal idle breathing (±0.03m at 0.18Hz, zero seasickness!)
+    // Subtle 1966 RCA TK-41 hydraulic pedestal idle breathing + gentle HUB_WIDE soundstage sweep on mobile!
     let breatheX = 0;
     let breatheY = 0;
     if (!this.reducedMotion && this.elapsedSec > 0) {
-      const amp = this.isPhonePortraitViewport ? 0.012 : 0.028;
-      const omega = Math.PI * 2 * 0.18;
+      const isHub = this.activeCameraZone === 'HUB_WIDE';
+      const amp = isHub
+        ? this.isPhonePortraitViewport
+          ? 0.56
+          : 0.28
+        : this.isPhonePortraitViewport
+          ? 0.012
+          : 0.028;
+      const omega = isHub ? Math.PI * 2 * 0.055 : Math.PI * 2 * 0.18;
       breatheX = Math.sin(this.elapsedSec * omega) * amp;
-      breatheY = Math.cos(this.elapsedSec * omega * 0.86) * (amp * 0.65);
+      breatheY = Math.cos(this.elapsedSec * omega * 0.86) * (isHub ? 0.045 : amp * 0.65);
     }
 
     const focusX = this.reducedMotion ? 0 : this.currentFocusX;
@@ -752,16 +987,48 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
       Math.max(0.85, lookY + scaledDir.y + breatheY),
       lookZ + scaledDir.z,
     );
-    this.camera.lookAt(lookX + breatheX * 0.35, lookY, lookZ);
+    this.currentLookTarget.set(lookX + breatheX * 0.35, lookY, lookZ);
+    this.camera.lookAt(this.currentLookTarget);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
+
+    // Track directional key shadow frustum with active studio zone so Stage-Left & Stage-Right wings cast crisp shadows!
+    this.keyLight.target.position.set(this.baseLookAt.x, 0.8, this.baseLookAt.z);
+    this.keyLight.target.updateMatrixWorld();
+    this.keyLight.position.set(this.baseLookAt.x + 2.8, 7.8, this.baseLookAt.z + 4.6);
   }
 
   // --------------------------------------------------------------------------
   // Stage Switching, Coup Regimes & Split-Uniform Card Dimming
   // --------------------------------------------------------------------------
 
-  public setStageWorld(stageId: StageWorldIdV7, season: SeasonIdV7 = 1): StageWorldSpecV7 {
+  public setStageWorld(
+    stageId: StageWorldIdV7,
+    season: SeasonIdV7 = 1,
+    targetZone?: StudioCameraZoneV10,
+  ): StageWorldSpecV7 {
+    if (targetZone) {
+      this.activeCameraZone = targetZone;
+    }
+    const nextSeason: SeasonIdV7 = season === 2 || season === 3 || season === 4 ? season : 1;
+    if (
+      this.activeStageWorld &&
+      this.activeStageId === stageId &&
+      this.activeSeason === nextSeason
+    ) {
+      this.activeStageWorld.setReducedMotion?.(this.reducedMotion);
+      this.activeStageWorld.setApertureDimFactor(this.currentApertureDim);
+      this.activeStageWorld.setBoardActive?.(
+        this.boardMount.visible && this.activeCameraZone !== 'HUB_WIDE',
+      );
+      this.activeStageWorld.setActiveCameraZone?.(this.activeCameraZone);
+      if (this.lastFitResult) {
+        this.fitBoardToViewport(this.lastFitResult.width, this.lastFitResult.height);
+      }
+      this.applySceneLightDimming();
+      return this.activeStageWorld.spec;
+    }
+
     const prevRegime = this.activeStageWorld?.getActiveCoupRegime() ?? 'NONE';
     if (this.activeStageWorld) {
       this.scene.remove(this.activeStageWorld.root);
@@ -770,8 +1037,12 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     }
 
     this.activeStageId = stageId;
-    this.activeSeason = season === 2 || season === 3 || season === 4 ? season : 1;
-    const built = buildStageWorldV7(stageId, this.sharedEnvMap, this.activeSeason);
+    this.activeSeason = nextSeason;
+    const built = buildStageWorldV7(stageId, this.sharedEnvMap, this.activeSeason, () => {
+      if (!this.isDisposed) {
+        this.renderFrameNow(0);
+      }
+    });
     const spec = built.spec;
     built.setReducedMotion?.(this.reducedMotion);
     this.activeStageWorld = built;
@@ -786,6 +1057,8 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     this.ambientLight.color.setHex(spec.cycBaseHex).lerp(new THREE.Color(0xfff0d4), 0.35);
 
     built.setApertureDimFactor(this.currentApertureDim);
+    built.setBoardActive?.(this.boardMount.visible);
+    built.setActiveCameraZone?.(this.activeCameraZone);
     if (prevRegime !== 'NONE') {
       built.setCoupRegime(prevRegime);
     }
@@ -1035,6 +1308,8 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
       Math.abs(curDpr - this.lastAppliedDpr) > 0.001
     ) {
       this.resize(curW, curH);
+    } else if (this.boardMount.visible !== this.lastBoardMountVisible) {
+      this.fitBoardToViewport(curW, curH);
     }
 
     const dt = Math.min(0.05, Math.max(0, dtSec));
@@ -1078,8 +1353,31 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
       }
     }
 
-    const lerpAlpha = Math.min(1, (dt > 0 ? dt : 1 / 60) * 14);
-    const focusAlpha = 1 - Math.exp(-(dt > 0 ? dt : 1 / 60) * 5.8);
+    const frameDt = dt > 0 ? dt : 1 / 60;
+    const zoneRate = this.activeCameraZone === 'CENTER_TOTE' ? 18.0 : 8.2;
+    const zoneAlpha = this.reducedMotion ? 1.0 : 1 - Math.exp(-frameDt * zoneRate);
+    let zoneMoving = false;
+    if (this.baseCameraPos.distanceToSquared(this.targetZoneCamPos) > 1e-6) {
+      this.baseCameraPos.lerp(this.targetZoneCamPos, zoneAlpha);
+      zoneMoving = true;
+    } else {
+      this.baseCameraPos.copy(this.targetZoneCamPos);
+    }
+    if (this.baseLookAt.distanceToSquared(this.targetZoneLookAt) > 1e-6) {
+      this.baseLookAt.lerp(this.targetZoneLookAt, zoneAlpha);
+      zoneMoving = true;
+    } else {
+      this.baseLookAt.copy(this.targetZoneLookAt);
+    }
+    if (Math.abs(this.camera.fov - this.targetZoneFovDeg) > 1e-3) {
+      this.camera.fov += (this.targetZoneFovDeg - this.camera.fov) * zoneAlpha;
+      zoneMoving = true;
+    } else {
+      this.camera.fov = this.targetZoneFovDeg;
+    }
+
+    const lerpAlpha = Math.min(1, frameDt * 14);
+    const focusAlpha = 1 - Math.exp(-frameDt * 5.8);
     this.currentUserZoom += (this.targetUserZoom - this.currentUserZoom) * lerpAlpha;
     this.currentPanX += (this.targetPanX - this.currentPanX) * lerpAlpha;
     this.currentPanZ += (this.targetPanZ - this.currentPanZ) * lerpAlpha;
@@ -1089,6 +1387,7 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
       (this.targetFocusZoomBoost - this.currentFocusZoomBoost) * focusAlpha;
 
     if (
+      zoneMoving ||
       !this.reducedMotion ||
       Math.abs(this.currentUserZoom - this.targetUserZoom) > 0.0002 ||
       Math.abs(this.currentPanX - this.targetPanX) > 0.0002 ||
@@ -1098,6 +1397,12 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
       this.applyZoomAndPanToCamera();
     }
 
+    this.activeStageWorld?.setCameraParallax?.(
+      this.camera.position,
+      this.currentLookTarget,
+      this.camera.fov,
+      this.camera.aspect,
+    );
     this.activeStageWorld?.update(dt, this.elapsedSec);
     this.solenoidSparks.update(dt);
 
@@ -1108,7 +1413,16 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     if (this.isDisposed || this.renderer.getContext()?.isContextLost?.()) return;
 
     // Direct hardware WebGL2 4x MSAA render -> zero EffectComposer FBO [0,0,0] drops or bloom strobes!
+    // Suppress Center Tote Board during active Wing overlays so its side rails/reels never poke into wing close-ups.
+    const suppressBoardForWingOverlay =
+      this.activeWingOverlayMode !== 'NONE' &&
+      (this.activeCameraZone === 'LEFT_APPARATUS' || this.activeCameraZone === 'RIGHT_SHOWCASE');
+    const prevBoardVis = this.boardMount.visible;
+    if (suppressBoardForWingOverlay) {
+      this.boardMount.visible = false;
+    }
     this.renderer.render(this.scene, this.camera);
+    this.boardMount.visible = prevBoardVis;
   }
 
   public getTelemetry(): StageEngineTelemetryV7 {

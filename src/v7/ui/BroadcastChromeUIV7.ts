@@ -40,11 +40,13 @@ import {
   type PortraitEmotionV7,
   type RivalIdV7,
   type StageViceIdV7,
+  type ToyIdV7,
   type ToyResolutionV7,
   type TrophySpecV7,
 } from '../contracts_v7';
 import {
   CAST_PROFILES_V7,
+  CHALLENGER_PORTRAIT_ASSET_V7,
   FOIL_SPECS_V7,
   LIVE_SCORE_BURN_SHOP_COST_V7,
   MAX_MULT_DRIVER_SLOTS_V7,
@@ -85,6 +87,13 @@ import {
   setAutoPlayShowIntroEnabledV8,
 } from './ShowBroadcastIntroAndCreditsV8';
 import { BOARD_TWIST_SPECS_V7 } from '../boards/BoardTwistsEngineV7';
+import {
+  BROADCAST_BUILD_VERSION,
+  applyBroadcastUpdateNow,
+  checkForBroadcastUpdate,
+  type BroadcastUpdateCheckResult,
+} from '../../pwa/OfflineServiceWorkerClient';
+import { icon1966 } from '../../v10/StudioIconsAndBadges1966V10';
 
 // ----------------------------------------------------------------------------
 // 1. Orphan-Proof Copy & Friendly 1966 TV Category + Twist Flare Specs
@@ -322,9 +331,6 @@ const TV_TWIST_FLARE_SPECS_V7: Partial<Record<ClassicTvTileTwistV9, TvTwistFlare
 const SVG_DOSSIER_TAB_1966 =
   '<svg class="ws7-vec-ico" viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M1.5 3.2A1.2 1.2 0 0 1 2.7 2h3.6l1.4 1.6h5.6a1.2 1.2 0 0 1 1.2 1.2v7.6a1.2 1.2 0 0 1-1.2 1.2H2.7a1.2 1.2 0 0 1-1.2-1.2V3.2Zm2.3 3.3v1.4h8.4V6.5H3.8Zm0 3v1.4h5.8V9.5H3.8Z"/></svg>';
 
-const SVG_TELL_BEACON_1966 =
-  '<svg class="ws7-vec-ico" viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M8 1.2 9.9 5l4.2.6-3 3 .7 4.2L8 10.8l-3.8 2 .7-4.2-3-3L6.1 5 8 1.2Z"/></svg>';
-
 const SVG_SCISSORS_1966 =
   '<svg class="ws7-vec-ico" viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.5" cy="5" r="2.2"/><circle cx="4.5" cy="13" r="2.2"/><path d="M6.4 6.3 15.2 13M15.2 5 6.4 11.7"/></svg>';
 
@@ -375,6 +381,7 @@ export interface BroadcastChromeCallbacksV7 {
   readonly onConcedeRematch?: () => void;
   readonly onBlitzPass?: () => void;
   readonly onArmHotMic?: () => void;
+  readonly onReplayShowIntro?: () => void;
 }
 
 export interface TopBugSnapshotV7 {
@@ -429,6 +436,7 @@ export interface QuestionChassisOpenSpecV7 {
   readonly isFinalWager?: boolean;
   readonly hostIntroLine?: string;
   readonly hostMood?: EmceeMoodV7;
+  readonly toyId?: ToyIdV7;
 }
 
 export interface MatchCurtainRaiserSpecV7 {
@@ -607,7 +615,7 @@ const LIEN_GOAL_LABELS_V7: ReadonlyArray<{
 }> = [
   {
     id: 'CLEAN_PURSE_250K',
-    title: '$250K Clean Purse',
+    title: '$222K Clean Purse',
     perk: 'Play straight for the official network buyout (+1 Grant Bellamy favor).',
   },
   {
@@ -644,35 +652,33 @@ export class BroadcastChromeUIV7 {
   private readonly rootEl: HTMLDivElement;
   private readonly topBugWrapEl: HTMLDivElement;
   private readonly playerBoxEl: HTMLDivElement;
+  private readonly playerCrestEl: HTMLDivElement;
   private readonly rivalBoxEl: HTMLDivElement;
+  private topBugPortraitsBound = false;
   private readonly playerDrumEl: HTMLSpanElement;
   private readonly rivalDrumEl: HTMLSpanElement;
   private readonly playerDeltaPopEl: HTMLSpanElement;
   private readonly rivalDeltaPopEl: HTMLSpanElement;
   private readonly turnPillEl: HTMLDivElement;
+  private readonly turnTopRowEl: HTMLDivElement;
   private readonly turnKickerEl: HTMLSpanElement;
   private readonly turnNumEl: HTMLSpanElement;
+  private readonly reboundFlapEl: HTMLSpanElement;
   private readonly streakChipEl: HTMLSpanElement;
   private readonly rivalNameFullEl: HTMLSpanElement;
   private readonly rivalNameShortEl: HTMLSpanElement;
   private readonly rivalMedallionEl: HTMLDivElement;
-  private readonly rivalEmotionTextEl: HTMLSpanElement;
   private readonly vuMeterWrapEl: HTMLDivElement;
   private readonly vuNeedleLineEl: SVGLineElement;
 
   private readonly rightWingDockEl: HTMLDivElement;
-  private readonly propsBtnEl: HTMLButtonElement;
   private readonly zoomPillEl: HTMLDivElement;
   private readonly arrestSwitchBtn: HTMLButtonElement;
   private readonly censorPaddleBtn: HTMLButtonElement;
   private readonly zoomReadoutBtn: HTMLButtonElement;
-  private readonly fullscreenBugBtn: HTMLButtonElement;
-  private readonly turboBugBtn: HTMLButtonElement;
-  private readonly turboLabelEl: HTMLSpanElement;
   private readonly mobileMenuBtnEl: HTMLButtonElement;
   private readonly mobileHudDrawerEl: HTMLDivElement;
   private readonly mobileDrawerPropsBtnEl: HTMLButtonElement;
-  private readonly mobileDrawerFullscreenBtnEl: HTMLButtonElement;
   private readonly hudActionStripEl: HTMLDivElement;
   private readonly mercyBellBtn: HTMLButtonElement;
   private readonly hotMicHudBtn: HTMLButtonElement;
@@ -725,8 +731,23 @@ export class BroadcastChromeUIV7 {
   private readonly activeFlowTimeouts = new Set<number>();
   private readonly activeFlowRafs = new Set<number>();
   private activeToastTimeout: number | null = null;
+  private toastGapTimeout: number | null = null;
+  private readonly toastQueue: Array<{
+    readonly message: string;
+    readonly tone: 'brass' | 'crimson' | 'emerald';
+    readonly durationMs: number;
+  }> = [];
+  private activeToastItem: {
+    readonly message: string;
+    readonly tone: 'brass' | 'crimson' | 'emerald';
+    remainingMs: number;
+    startedAtMs: number;
+  } | null = null;
   private blitzDeltaTimeout: number | null = null;
   private blitzModeActive = false;
+  private turboModeEnabled = false;
+  private reboundPotCash = 0;
+  private reboundBumpTimeout: number | null = null;
   private currentMercyBellState: 'NONE' | 'TKO_WIN' | 'CONCEDE_REMATCH' = 'NONE';
   private activeBoardModeFadeTimeout: number | null = null;
   private activeModalCleanup: (() => void) | null = null;
@@ -734,6 +755,7 @@ export class BroadcastChromeUIV7 {
   private activeUtilityDismissCleanup: (() => void) | null = null;
   private readonly detachChromeListeners: Array<() => void> = [];
   private questionOpenedAtMs = 0;
+  private toyBayArmedAtMs = 0;
   private sawFreshPointerDownInToyBay = false;
   private liveMatchScoreForShop: number | null = null;
   private currentRivalId: RivalIdV7 = 'CARMEN_DELGADO';
@@ -746,6 +768,7 @@ export class BroadcastChromeUIV7 {
     readonly compactRuleSummary?: string;
   } | null = null;
   private activeBoardTwistId: BoardTwistIdV7 | null = null;
+  private activeQuestionToyId: ToyIdV7 | null = null;
   private mobileHudMenuOpen = false;
   private boardModeRibbonAutoHidden = false;
 
@@ -794,10 +817,16 @@ export class BroadcastChromeUIV7 {
     const solariPair = document.createElement('div');
     solariPair.className = 'ws7-solari-pair';
 
-    // YOU Score (Peacock Teal Tally Bar + Mechanical Solari Split-Flap Drum)
+    // YOU Score (Peacock Teal Tally Bar + Contestant Crest + Mechanical Solari Split-Flap Drum)
     this.playerBoxEl = document.createElement('div');
     this.playerBoxEl.className = 'ws7-solari-box';
     this.playerBoxEl.dataset.side = 'player';
+    this.playerBoxEl.dataset.turnActive = 'true';
+    const playerCrestEl = document.createElement('div');
+    playerCrestEl.className = 'ws7-player-podium-crest ws7-gouache-medallion';
+    playerCrestEl.dataset.side = 'player';
+    playerCrestEl.setAttribute('aria-hidden', 'true');
+    this.playerCrestEl = playerCrestEl;
     const playerStack = document.createElement('div');
     playerStack.className = 'ws7-score-stack';
     const playerLabelRow = document.createElement('div');
@@ -817,25 +846,36 @@ export class BroadcastChromeUIV7 {
     this.playerDrumEl.className = 'ws7-solari-drum';
     this.renderSolariCharacters(this.playerDrumEl, '$0', '', false);
     playerStack.append(playerLabelRow, this.playerDrumEl);
-    this.playerBoxEl.appendChild(playerStack);
+    this.playerBoxEl.append(playerCrestEl, playerStack);
 
-    // Center Turn & Live 3-Act Broadcast Dial
+    // Center Brass Turn Drum & Integrated Inset Rebound Solari Flap
     const turnDial = document.createElement('div');
     turnDial.className = 'ws7-turn-pill';
     turnDial.dataset.act = '1';
+    turnDial.dataset.rebound = 'false';
     this.turnPillEl = turnDial;
+    this.turnTopRowEl = document.createElement('div');
+    this.turnTopRowEl.className = 'ws7-turn-top-row';
     this.turnKickerEl = document.createElement('span');
     this.turnKickerEl.className = 'ws7-turn-kicker';
     this.turnKickerEl.textContent = 'ACT I';
     this.turnNumEl = document.createElement('span');
     this.turnNumEl.className = 'ws7-turn-num';
     this.turnNumEl.textContent = '01/10';
-    turnDial.append(this.turnKickerEl, this.turnNumEl);
+    this.turnTopRowEl.append(this.turnKickerEl, this.turnNumEl);
+    this.reboundFlapEl = document.createElement('span');
+    this.reboundFlapEl.className = 'ws7-rebound-flap ws7-hidden';
+    this.reboundFlapEl.dataset.bump = 'false';
+    this.reboundFlapEl.setAttribute('role', 'status');
+    this.reboundFlapEl.setAttribute('aria-live', 'polite');
+    this.reboundFlapEl.textContent = 'REBOUND +$0';
+    turnDial.append(this.turnTopRowEl, this.reboundFlapEl);
 
-    // CHAMPION Score (Tangerine Tally Bar + Proud Champion Name + 44px Painted Lens Avatar + 1-Tap Scouting Notebook!)
+    // CHAMPION Score (Vermilion Tally Lamp + Rival Name + Clean Brass Monitor Emoting Bust!)
     this.rivalBoxEl = document.createElement('div');
     this.rivalBoxEl.className = 'ws7-solari-box';
     this.rivalBoxEl.dataset.side = 'rival';
+    this.rivalBoxEl.dataset.turnActive = 'false';
     this.rivalBoxEl.title = 'Tap to inspect Champion Scouting Notebook & Dossier!';
     this.rivalBoxEl.setAttribute('role', 'button');
     this.rivalBoxEl.tabIndex = 0;
@@ -878,10 +918,7 @@ export class BroadcastChromeUIV7 {
     this.rivalMedallionEl = document.createElement('div');
     this.rivalMedallionEl.className = 'ws7-gouache-medallion';
     this.rivalMedallionEl.dataset.emotion = 'POISED';
-    this.rivalEmotionTextEl = document.createElement('span');
-    this.rivalEmotionTextEl.className = 'ws7-scout-dossier-badge';
-    this.rivalEmotionTextEl.innerHTML = `<span class="ws7-dossier-ico" aria-hidden="true">${SVG_DOSSIER_TAB_1966}</span><span class="ws7-dossier-txt"> DOSSIER</span>`;
-    rivalCluster.append(this.rivalMedallionEl, this.rivalEmotionTextEl);
+    rivalCluster.append(this.rivalMedallionEl);
 
     this.rivalBoxEl.append(rivalStack, rivalCluster);
     solariPair.append(this.playerBoxEl, turnDial, this.rivalBoxEl);
@@ -932,7 +969,7 @@ export class BroadcastChromeUIV7 {
     peakLamp.className = 'ws7-vu-peak-lamp';
     this.vuMeterWrapEl.append(vuSvg, peakLamp);
 
-    // Clean Integrated Actions (>= 48x48px Touch Targets!)
+    // Clean Integrated Actions (>= 48x48px Touch Targets!) — ONLY Turbo + single MENU button on top bar!
     const bugActions = document.createElement('div');
     bugActions.className = 'ws7-bug-actions';
 
@@ -967,7 +1004,7 @@ export class BroadcastChromeUIV7 {
       this.setMobileHudMenuOpen(false);
       this.openPropTrunkModal(this.liveMatchScoreForShop !== null);
     };
-    const openSoundSheet = (): void => {
+    const openOptionsSheet = (): void => {
       this.setMobileHudMenuOpen(false);
       this.openSettingsModal();
     };
@@ -979,68 +1016,12 @@ export class BroadcastChromeUIV7 {
         this.showTitleHub();
       }
     };
-    const triggerFullscreen = (): void => {
-      this.setMobileHudMenuOpen(false);
-      if (this.callbacks.onToggleFullscreen) {
-        this.callbacks.onToggleFullscreen();
-      } else {
-        void this.handleFullscreenToggle();
-      }
-    };
-
-    const rulesBtn = makeRibbonBtn(
-      '?',
-      'RULES',
-      'rules',
-      'How to Play — Board Rules, TV Twists & Scoring',
-      true,
-      true,
-    );
-    rulesBtn.addEventListener('click', openRulesSheet);
-
-    const propsBtn = makeRibbonBtn(
-      '★',
-      'PROPS',
-      'props',
-      'Studio Prop Trunk — Equip Passive Score Boosters',
-      true,
-    );
-    this.propsBtnEl = propsBtn;
-    propsBtn.addEventListener('click', openPropsSheet);
-
-    const soundBtn = makeRibbonBtn(
-      '♪',
-      'SOUND',
-      'sound',
-      'Sound Mixer, Accessibility & Studio Menu',
-      true,
-    );
-    soundBtn.addEventListener('click', openSoundSheet);
-
-    const hubBtn = makeRibbonBtn(
-      '⌂',
-      'HUB',
-      'hub',
-      'Return to 1966 Title Hub',
-      true,
-    );
-    hubBtn.addEventListener('click', triggerReturnHub);
-
-    this.fullscreenBugBtn = makeRibbonBtn(
-      '⛶',
-      'FULL',
-      'fullscreen',
-      'Toggle Full Screen (F)',
-      true,
-    );
-    this.fullscreenBugBtn.dataset.compactHide = 'true';
-    this.fullscreenBugBtn.addEventListener('click', triggerFullscreen);
 
     this.mobileMenuBtnEl = makeRibbonBtn(
       '☰',
       'MENU',
       'hud-menu',
-      'Broadcast Rules, Props, Sound & Studio Menu',
+      'Broadcast Menu — Options (Turbo, Full Screen), Dossier, Props, Rules & Hub',
       false,
       true,
     );
@@ -1052,44 +1033,16 @@ export class BroadcastChromeUIV7 {
       this.setMobileHudMenuOpen(!this.mobileHudMenuOpen);
     });
 
-    this.turboBugBtn = document.createElement('button');
-    this.turboBugBtn.type = 'button';
-    this.turboBugBtn.className = 'ws9-turbo-pill';
-    this.turboBugBtn.dataset.action = 'turbo';
-    this.turboBugBtn.dataset.active = 'false';
-    this.turboBugBtn.setAttribute('aria-label', 'Toggle 0.4s Turbo Rival Turn Speed');
-    this.turboBugBtn.setAttribute('aria-pressed', 'false');
-    this.turboBugBtn.title = 'Toggle 0.4s Turbo Rival Turn Speed';
-    const turboIcoEl = document.createElement('span');
-    turboIcoEl.className = 'ws9-turbo-ico';
-    turboIcoEl.setAttribute('aria-hidden', 'true');
-    turboIcoEl.textContent = '⚡';
-    this.turboLabelEl = document.createElement('span');
-    this.turboLabelEl.className = 'ws9-turbo-label';
-    this.turboLabelEl.textContent = ' TURBO';
-    this.turboBugBtn.append(turboIcoEl, this.turboLabelEl);
-    this.turboBugBtn.addEventListener('click', () => {
-      this.callbacks.onToggleTurbo?.();
-    });
-
-    bugActions.append(
-      this.turboBugBtn,
-      rulesBtn,
-      propsBtn,
-      soundBtn,
-      this.fullscreenBugBtn,
-      hubBtn,
-      this.mobileMenuBtnEl,
-    );
-    topBug.append(solariPair, this.vuMeterWrapEl, bugActions);
+    bugActions.append(this.mobileMenuBtnEl);
+    topBug.append(solariPair, bugActions);
 
     this.mobileHudDrawerEl = document.createElement('div');
     this.mobileHudDrawerEl.className = 'ws7-mobile-hud-drawer ws7-hidden';
     this.mobileHudDrawerEl.setAttribute('role', 'menu');
-    this.mobileHudDrawerEl.setAttribute('aria-label', 'Studio Menu');
+    this.mobileHudDrawerEl.setAttribute('aria-label', 'Broadcast Pause Menu');
 
     const makeDrawerItem = (
-      icon: string,
+      iconHtml: string,
       label: string,
       actionKey: string,
       onClick: () => void,
@@ -1101,21 +1054,50 @@ export class BroadcastChromeUIV7 {
       btn.setAttribute('role', 'menuitem');
       btn.dataset.action = actionKey;
       if (accent) btn.dataset.accent = accent;
-      btn.innerHTML = `<span aria-hidden="true">${icon}</span><span>${label}</span>`;
+      btn.innerHTML = `<span aria-hidden="true">${iconHtml}</span><span>${label}</span>`;
       btn.addEventListener('click', onClick);
       return btn;
     };
 
-    const drawerRulesBtn = makeDrawerItem('?', 'HOW TO PLAY & TWIST RULES', 'rules', openRulesSheet, 'gold');
-    this.mobileDrawerPropsBtnEl = makeDrawerItem('★', 'STUDIO PROP SHOP', 'props', openPropsSheet);
-    const drawerSoundBtn = makeDrawerItem('♪', 'SOUND & ACCESSIBILITY', 'sound', openSoundSheet);
-    this.mobileDrawerFullscreenBtnEl = makeDrawerItem('⛶', 'FULL SCREEN', 'fullscreen', triggerFullscreen);
-    const drawerHubBtn = makeDrawerItem('⌂', 'RETURN TO HUB', 'hub', triggerReturnHub);
+    const drawerOptionsBtn = makeDrawerItem(
+      icon1966('WHEEL', 16),
+      'OPTIONS & STUDIO SETTINGS',
+      'open-options',
+      openOptionsSheet,
+      'gold',
+    );
+    const drawerDossierBtn = makeDrawerItem(
+      icon1966('NOTEBOOK', 16),
+      'CHAMPION SCOUTING DOSSIER',
+      'scouting-dossier',
+      () => {
+        this.setMobileHudMenuOpen(false);
+        this.openScoutingNotebookModal(this.currentRivalId);
+      },
+    );
+    this.mobileDrawerPropsBtnEl = makeDrawerItem(
+      icon1966('GIFT', 16),
+      'PROP TRUNK & $222K WHEEL',
+      'props',
+      openPropsSheet,
+    );
+    const drawerRulesBtn = makeDrawerItem(
+      icon1966('NOTEBOOK', 16),
+      'RULES / HOW TO PLAY',
+      'rules',
+      openRulesSheet,
+    );
+    const drawerHubBtn = makeDrawerItem(
+      icon1966('HOME', 16),
+      'END MATCH / RETURN TO HUB',
+      'hub',
+      triggerReturnHub,
+    );
     this.mobileHudDrawerEl.append(
-      drawerRulesBtn,
+      drawerOptionsBtn,
+      drawerDossierBtn,
       this.mobileDrawerPropsBtnEl,
-      drawerSoundBtn,
-      this.mobileDrawerFullscreenBtnEl,
+      drawerRulesBtn,
       drawerHubBtn,
     );
     this.syncFullscreenButtonState();
@@ -1352,15 +1334,10 @@ export class BroadcastChromeUIV7 {
       this.clueStakesMetaEl,
     );
 
-    // Unmissable 3-Paddle Illuminated "STUDIO CHEATS" Console (✂️ 50/50 Cut · 📊 Ask Audience · 🔄 Free Swap)
+    // Clean borderless lifeline links at bottom (50/50 · Ask Audience · Free Swap)
     this.lifelineBarEl = document.createElement('div');
     this.lifelineBarEl.className = 'ws7-lifeline-bar';
     this.lifelineBarEl.dataset.cols = '3';
-
-    const cheatsHead = document.createElement('div');
-    cheatsHead.className = 'ws7-lifeline-console-head';
-    cheatsHead.innerHTML =
-      '<span class="ws7-lifeline-console-kicker"><span class="ws7-lifeline-console-dot" aria-hidden="true"></span><span>STUDIO CHEATS · 1 USE EACH PER SHOW</span></span>';
 
     const paddlesGrid = document.createElement('div');
     paddlesGrid.className = 'ws7-lifeline-paddles-grid';
@@ -1393,7 +1370,7 @@ export class BroadcastChromeUIV7 {
     });
 
     paddlesGrid.append(this.fiftyFiftyBtnEl, this.audiencePollBtnEl, this.freeSwapBtnEl);
-    this.lifelineBarEl.append(cheatsHead, paddlesGrid);
+    this.lifelineBarEl.append(paddlesGrid);
     vellumPane.append(
       this.twistFlareStripEl,
       this.blitzHudBannerEl,
@@ -1419,11 +1396,11 @@ export class BroadcastChromeUIV7 {
     });
 
     // Capture-phase anti-bleed gate: prevents trailing `click`/`pointerup` from a 3D board tile tap
-    // from ever auto-answering a newly mounted question before a fresh pointerdown inside `toyBayEl`!
+    // or dismissed Coach modal from ever auto-answering a mounted question before fresh pointerdown!
     const onToyPointerDownCapture = (ev: PointerEvent): void => {
-      const elapsed =
-        typeof performance !== 'undefined' ? performance.now() - this.questionOpenedAtMs : 999;
-      if (elapsed < 220) {
+      const nowMs =
+        typeof performance !== 'undefined' ? performance.now() : Number.POSITIVE_INFINITY;
+      if (nowMs < this.toyBayArmedAtMs) {
         ev.preventDefault();
         ev.stopPropagation();
         ev.stopImmediatePropagation();
@@ -1432,11 +1409,11 @@ export class BroadcastChromeUIV7 {
       this.sawFreshPointerDownInToyBay = true;
     };
     const onToyClickCapture = (ev: MouseEvent): void => {
-      const elapsed =
-        typeof performance !== 'undefined' ? performance.now() - this.questionOpenedAtMs : 999;
+      const nowMs =
+        typeof performance !== 'undefined' ? performance.now() : Number.POSITIVE_INFINITY;
       // `ev.detail === 0` indicates keyboard Enter/Space or synthetic keyboard shortcut `.click()`;
       // `ev.detail > 0` is a physical mouse/touch/pen click and MUST have started inside `toyBayEl`!
-      if (elapsed < 220 || (ev.detail > 0 && !this.sawFreshPointerDownInToyBay)) {
+      if (nowMs < this.toyBayArmedAtMs || (ev.detail > 0 && !this.sawFreshPointerDownInToyBay)) {
         ev.preventDefault();
         ev.stopPropagation();
         ev.stopImmediatePropagation();
@@ -1447,6 +1424,19 @@ export class BroadcastChromeUIV7 {
     this.detachChromeListeners.push(() => {
       this.toyBayEl.removeEventListener('pointerdown', onToyPointerDownCapture, true);
       this.toyBayEl.removeEventListener('click', onToyClickCapture, true);
+    });
+
+    const onReboundPotChange = (ev: Event): void => {
+      const detail = (ev as CustomEvent<{ potCash?: number; visible?: boolean; bump?: boolean }>)
+        .detail;
+      if (!detail) return;
+      const effectiveCash =
+        detail.visible === false ? 0 : Math.max(0, Math.round(detail.potCash ?? 0));
+      this.setReboundPotCash(effectiveCash, Boolean(detail.bump));
+    };
+    this.host.addEventListener('wsv8:rebound-pot-change', onReboundPotChange);
+    this.detachChromeListeners.push(() => {
+      this.host.removeEventListener('wsv8:rebound-pot-change', onReboundPotChange);
     });
 
     if (typeof document !== 'undefined') {
@@ -1509,8 +1499,6 @@ export class BroadcastChromeUIV7 {
       this.utilityModalStageEl,
     );
     this.host.appendChild(this.rootEl);
-
-    this.bindPortraitAsset(this.rivalMedallionEl, 'CARMEN_DELGADO', 'POISED');
   }
 
   public setCallbacks(callbacks: BroadcastChromeCallbacksV7): void {
@@ -1524,9 +1512,10 @@ export class BroadcastChromeUIV7 {
       unsub();
     }
     this.detachChromeListeners.length = 0;
-    if (this.activeToastTimeout !== null) {
-      window.clearTimeout(this.activeToastTimeout);
-      this.activeToastTimeout = null;
+    this.clearToastQueueAndTimers();
+    if (this.reboundBumpTimeout !== null) {
+      window.clearTimeout(this.reboundBumpTimeout);
+      this.reboundBumpTimeout = null;
     }
     if (this.activeBoardModeFadeTimeout !== null) {
       window.clearTimeout(this.activeBoardModeFadeTimeout);
@@ -1536,29 +1525,77 @@ export class BroadcastChromeUIV7 {
     this.rootEl.remove();
   }
 
+  public rearmQuestionInputWindow(ms = 320): void {
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : 0;
+    this.sawFreshPointerDownInToyBay = false;
+    this.toyBayArmedAtMs = nowMs + Math.max(0, ms);
+  }
+
+  public setReboundPotCash(cash: number, bump = false): void {
+    const clean = Math.max(0, Math.round(cash || 0));
+    this.reboundPotCash = clean;
+    this.turnPillEl.dataset.rebound = clean > 0 ? 'true' : 'false';
+    if (clean <= 0) {
+      this.reboundFlapEl.textContent = 'REBOUND +$0';
+      this.reboundFlapEl.dataset.bump = 'false';
+      this.reboundFlapEl.classList.add('ws7-hidden');
+      if (this.reboundBumpTimeout !== null) {
+        window.clearTimeout(this.reboundBumpTimeout);
+        this.reboundBumpTimeout = null;
+      }
+      return;
+    }
+    this.reboundFlapEl.textContent = `REBOUND +$${clean.toLocaleString()}`;
+    this.reboundFlapEl.setAttribute(
+      'aria-label',
+      `Studio Rebound Pot: plus ${clean} dollars on next hit`,
+    );
+    this.reboundFlapEl.classList.remove('ws7-hidden');
+    if (bump && !this.campaign.getState().settings.reducedMotion) {
+      this.reboundFlapEl.dataset.bump = 'false';
+      void this.reboundFlapEl.offsetWidth;
+      this.reboundFlapEl.dataset.bump = 'true';
+      if (this.reboundBumpTimeout !== null) {
+        window.clearTimeout(this.reboundBumpTimeout);
+      }
+      this.reboundBumpTimeout = window.setTimeout(() => {
+        this.reboundFlapEl.dataset.bump = 'false';
+        this.reboundBumpTimeout = null;
+      }, 480);
+    }
+  }
+
   private setMobileHudMenuOpen(open: boolean): void {
+    if (this.mobileHudMenuOpen === open && this.mobileHudDrawerEl.classList.contains('ws7-hidden') === !open) {
+      return;
+    }
     this.mobileHudMenuOpen = open;
     this.mobileHudDrawerEl.classList.toggle('ws7-hidden', !open);
     this.mobileMenuBtnEl.setAttribute('aria-expanded', open ? 'true' : 'false');
     this.mobileMenuBtnEl.dataset.active = open ? 'true' : 'false';
+    this.callbacks.onUtilityModalStateChange?.(this.isAnyModalOpen());
+    this.syncBoardModeRibbonVisibility();
+  }
+
+  private syncTurboModalButtonState(): void {
+    const turboBtn = this.utilityModalStageEl?.querySelector<HTMLButtonElement>(
+      'button[data-action="toggle-turbo"]',
+    );
+    if (!turboBtn) return;
+    turboBtn.className = this.turboModeEnabled ? 'ws7-teal-btn' : 'ws7-secondary-btn';
+    turboBtn.setAttribute('aria-pressed', String(this.turboModeEnabled));
+    turboBtn.innerHTML = `${icon1966('STARBURST', 16)}<span>TURBO RIVAL: ${this.turboModeEnabled ? 'ON (4×)' : 'OFF'}</span>`;
   }
 
   public syncFullscreenButtonState(): void {
     const active = isDocumentFullscreenV7();
-    const bugBtn = this.fullscreenBugBtn as HTMLButtonElement | undefined;
-    if (bugBtn?.dataset) {
-      bugBtn.dataset.active = active ? 'true' : 'false';
-      bugBtn.innerHTML = active
-        ? `<span class="ws7-thumb-icon" aria-hidden="true">🗗</span><span>EXIT</span>`
-        : `<span class="ws7-thumb-icon" aria-hidden="true">⛶</span><span>FULL</span>`;
-      bugBtn.title = active ? 'Exit Full Screen (Esc / F)' : 'Enter Full Screen (F)';
-    }
-    const drawerFsBtn = this.mobileDrawerFullscreenBtnEl as HTMLButtonElement | undefined;
-    if (drawerFsBtn?.dataset) {
-      drawerFsBtn.dataset.active = active ? 'true' : 'false';
-      drawerFsBtn.innerHTML = active
-        ? `<span aria-hidden="true">🗗</span><span>EXIT FULL SCREEN</span>`
-        : `<span aria-hidden="true">⛶</span><span>FULL SCREEN</span>`;
+    const modalFsBtn = this.utilityModalStageEl?.querySelector<HTMLButtonElement>(
+      'button[data-action="toggle-fullscreen"]',
+    );
+    if (modalFsBtn) {
+      modalFsBtn.className = active ? 'ws7-teal-btn' : 'ws7-secondary-btn';
+      modalFsBtn.setAttribute('aria-pressed', String(active));
+      modalFsBtn.innerHTML = `${icon1966(active ? 'EXIT_FULLSCREEN' : 'FULLSCREEN', 16)}<span>${active ? 'EXIT FULL SCREEN' : 'ENTER FULL SCREEN'}</span>`;
     }
   }
 
@@ -1577,6 +1614,22 @@ export class BroadcastChromeUIV7 {
   // --------------------------------------------------------------------------
   // Mechanical Solari Split-Flap Digit Roller
   // --------------------------------------------------------------------------
+
+  public resetTopScoreRollers(): void {
+    this.cancelSolariRollers();
+    this.hasSyncedTopScoresOnce = false;
+    for (const [roller, drumEl, boxEl, deltaEl] of [
+      [this.playerRoller, this.playerDrumEl, this.playerBoxEl, this.playerDeltaPopEl],
+      [this.rivalRoller, this.rivalDrumEl, this.rivalBoxEl, this.rivalDeltaPopEl],
+    ] as const) {
+      roller.displayed = 0;
+      roller.target = 0;
+      roller.lastFormatted = '$0';
+      delete boxEl.dataset.scoring;
+      deltaEl.dataset.show = 'false';
+      this.renderSolariCharacters(drumEl, '$0', '', false);
+    }
+  }
 
   private cancelSolariRollers(): void {
     for (const roller of [this.playerRoller, this.rivalRoller]) {
@@ -1725,7 +1778,6 @@ export class BroadcastChromeUIV7 {
     this.propsUnlockedInMatch = opts.showPropsButton;
     this.isQuickPlayMatch = Boolean(opts.isQuickPlay);
     this.isDailyBroadcastMatch = Boolean(opts.isDailyBroadcast);
-    this.propsBtnEl.classList.toggle('ws7-hidden', !opts.showPropsButton);
     this.mobileDrawerPropsBtnEl.classList.toggle('ws7-hidden', !opts.showPropsButton);
     this.cheatAndMicUnlocked = opts.showCheatAndMicControls;
     this.arrestSwitchBtn.classList.toggle('ws7-hidden', !opts.showCheatAndMicControls);
@@ -1739,6 +1791,16 @@ export class BroadcastChromeUIV7 {
     visible: boolean = true,
     showRightWingControls: boolean = true,
   ): void {
+    if (visible && !this.topBugPortraitsBound) {
+      this.topBugPortraitsBound = true;
+      this.playerCrestEl.style.backgroundImage = `url("${CHALLENGER_PORTRAIT_ASSET_V7}")`;
+      this.playerCrestEl.style.backgroundSize = '200% 200%';
+      this.playerCrestEl.style.backgroundPosition = '0% 0%';
+      this.playerCrestEl.style.backgroundRepeat = 'no-repeat';
+      if (!this.rivalMedallionEl.dataset.castId) {
+        this.bindPortraitAsset(this.rivalMedallionEl, 'CARMEN_DELGADO', 'POISED');
+      }
+    }
     this.topBugWrapEl.classList.toggle('ws7-hidden', !visible);
     this.rightWingDockEl.classList.toggle(
       'ws7-hidden',
@@ -1748,7 +1810,8 @@ export class BroadcastChromeUIV7 {
     this.utilityModalStageEl.dataset.topBugOpen = visible ? 'true' : 'false';
     if (!visible) {
       this.setMobileHudMenuOpen(false);
-      this.liveToastEl.classList.add('ws7-hidden');
+      this.clearToastQueueAndTimers();
+      this.setReboundPotCash(0, false);
       this.rivalChyronEl.classList.add('ws7-hidden');
       this.hasSyncedTopScoresOnce = false;
       this.liveMatchScoreForShop = null;
@@ -1757,6 +1820,9 @@ export class BroadcastChromeUIV7 {
   }
 
   public showRivalTurnChyron(spec: RivalTurnChyronSpecV7): void {
+    // CRITICAL (F9): Never clear or drop active/queued lower-third broadcast toasts!
+    this.playerBoxEl.dataset.turnActive = 'false';
+    this.rivalBoxEl.dataset.turnActive = 'true';
     const profile = CAST_PROFILES_V7[spec.rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO;
     this.activeRivalSkipHandler = spec.onSkip ?? null;
     this.rivalChyronEl.dataset.tone = spec.tone ?? 'neutral';
@@ -1798,6 +1864,8 @@ export class BroadcastChromeUIV7 {
 
   public hideRivalTurnChyron(): void {
     this.activeRivalSkipHandler = null;
+    this.playerBoxEl.dataset.turnActive = 'true';
+    this.rivalBoxEl.dataset.turnActive = 'false';
     this.rivalChyronEl.classList.add('ws7-hidden');
     this.syncBoardModeRibbonVisibility();
   }
@@ -1871,10 +1939,28 @@ export class BroadcastChromeUIV7 {
 
       const tapeBand = document.createElement('div');
       tapeBand.className = 'ws7-curtain-tape-band';
+
+      const duelCirclesWrap = document.createElement('div');
+      duelCirclesWrap.className = 'ws7-curtain-duel-circles';
+      const youPic = document.createElement('div');
+      youPic.className = 'ws7-gouache-medallion';
+      youPic.dataset.size = 'lg';
+      youPic.dataset.side = 'player';
+      youPic.style.backgroundImage = `url("${CHALLENGER_PORTRAIT_ASSET_V7}")`;
+      youPic.style.backgroundSize = '200% 200%';
+      youPic.style.backgroundPosition = '0% 0%';
+      youPic.style.backgroundRepeat = 'no-repeat';
+
+      const vsCoin = document.createElement('span');
+      vsCoin.className = 'ws7-curtain-vs-coin';
+      vsCoin.textContent = 'VS';
+
       const pic = document.createElement('div');
       pic.className = 'ws7-gouache-medallion';
       pic.dataset.size = 'lg';
       this.bindPortraitAsset(pic, spec.rivalId, 'POISED');
+
+      duelCirclesWrap.append(youPic, vsCoin, pic);
 
       const rawQuote = (spec.quoteLine ?? profile.bio ?? profile.signatureTellText).trim();
       const firstSentenceMatch = rawQuote.match(/^[^.!?]+[.!?]/);
@@ -1889,13 +1975,13 @@ export class BroadcastChromeUIV7 {
       meta.style.flex = '1 1 auto';
       meta.style.minWidth = '0';
       meta.innerHTML = `
-        <div class="ws7-curtain-role-kicker">TONIGHT’S CHAMPION · ${shortRole}</div>
+        <div class="ws7-curtain-role-kicker">YOU · CHALLENGER VS. ${shortRole}</div>
         <div class="ws7-curtain-champ-name">${profile.name}</div>
         <div class="ws7-curtain-trait-pill">${traitTag}</div>
         <div class="ws7-curtain-quote">${formatOrphanProofCopyV7(compactQuote)}</div>
         <div class="ws7-curtain-scout-line">WEAK SPOTS: ${weakSlots.join('\u00A0·\u00A0')}${strongSummary}</div>
       `;
-      tapeBand.append(pic, meta);
+      tapeBand.append(duelCirclesWrap, meta);
 
       const modeBand = document.createElement('div');
       modeBand.className = 'ws7-curtain-mode-band';
@@ -1945,12 +2031,90 @@ export class BroadcastChromeUIV7 {
     this.activeBoardTwistId = twistId;
   }
 
+  private formatModeRibbonCopy(banner: {
+    readonly modeTitle: string;
+    readonly ruleSummary: string;
+    readonly compactTitle?: string;
+    readonly compactRuleSummary?: string;
+    readonly legendLine?: string;
+  }): {
+    readonly fullTag: string;
+    readonly shortTag: string;
+    readonly fullRule: string;
+    readonly shortRule: string;
+  } {
+    const rawTitle = (banner.compactTitle && banner.modeTitle.length > 26
+      ? banner.compactTitle
+      : banner.modeTitle
+    ).trim();
+    const shortTitle = (banner.compactTitle ?? banner.modeTitle).trim();
+    const rawRule = banner.ruleSummary.trim();
+
+    let conciseFull = rawRule;
+    const liveGaugeMatch = rawRule.match(/LIVE\s+GAUGE\s+×\s*[0-9.]+/i);
+    if (liveGaugeMatch) {
+      conciseFull = `${liveGaugeMatch[0].toUpperCase()} · Hits climb to ×2.0, miss resets!`;
+    } else if (/Climb\s+\$150/i.test(rawRule) || /Secret Square.*Gold Vault/i.test(rawRule)) {
+      conciseFull = '$150–$400 · 2× Secret Square · $500 Vault';
+    } else if (/Connect\s+3\s+claimed\s+tiles/i.test(rawRule)) {
+      conciseFull = '3-in-a-row wins +$600 · Watch Rival blocks!';
+    } else if (/Connect\s+Left\s*\(NYC\)/i.test(rawRule)) {
+      conciseFull = 'Link Left–Right coasts for +$750 (+0.25×/link)';
+    } else if (/Memorize\s+the\s+2\.4s/i.test(rawRule)) {
+      conciseFull = 'Recall 2.4s flash · Claim ⭐ 2× & +$300, dodge 🎭';
+    } else if (/Match\s+2\s+Luxury\s+Prize/i.test(rawRule)) {
+      conciseFull = 'Match 2 prize halves (+$500) · TAKE! steals $200';
+    } else if (/Triple\s+Velvet\s+Mystery/i.test(rawRule)) {
+      conciseFull = 'Curtains #1–#3 + Bargains · Trade, double & steal';
+    } else if (/Light-Board/i.test(rawRule) && /Gremlin/i.test(rawRule)) {
+      conciseFull = 'Win ⚡ Luck to spin · Bank cash or pass before Zonk!';
+    } else if (/20-wedge\s+Studio\s+Wheel/i.test(rawRule)) {
+      conciseFull = 'Hit 🎡 squares to spin for $1,000, 2× & Lifelines';
+    } else if (/TOPICS\s+SHUTTERED/i.test(rawRule)) {
+      conciseFull = 'Topics shuttered · $200–$500 visible, tap to open';
+    } else if (/BLIND\s+PURSE/i.test(rawRule)) {
+      conciseFull = 'Categories visible · Sealed $150–$750 envelopes';
+    } else if (/BLACKOUT\s+VAULT/i.test(rawRule)) {
+      conciseFull = 'Safe Trilons #1–#12 hide topic & cash (3 ⚡ High-Volt)';
+    } else if (/LIVE-WIRE\s+FUSE/i.test(rawRule)) {
+      conciseFull = '1 starter open · Wins spark adjacent conduits open';
+    } else if (/SHIFTING\s+SPOTLIGHT/i.test(rawRule)) {
+      conciseFull = '1.5×/2× Gold follow-spot glides every turn';
+    } else if (/GOLDEN\s+DOMINO/i.test(rawRule)) {
+      conciseFull = 'Connect 3 contiguous wins for +$350 Cascade';
+    } else if (/HOLLYWOOD\s+MARQUEE/i.test(rawRule)) {
+      conciseFull = 'Light 3-in-a-row O/X bulbs for +$300 Bonus';
+    } else if (rawRule.length > 74 && banner.compactRuleSummary) {
+      conciseFull = banner.compactRuleSummary.trim();
+    }
+
+    const conciseLegend = banner.legendLine
+      ? banner.legendLine
+          .replace('★ = Bonus Spin · +0.5x = Tile Multiplier', '★ Bonus · +0.5× Mult')
+          .trim()
+      : '';
+    const fullRule = conciseLegend ? `${conciseFull} · ${conciseLegend}` : conciseFull;
+    const shortRule = liveGaugeMatch
+      ? `${liveGaugeMatch[0].toUpperCase()} · MISS RESETS!`
+      : conciseLegend
+        ? conciseLegend
+        : (banner.compactRuleSummary?.trim() ?? conciseFull);
+
+    return {
+      fullTag: `★ ${rawTitle}`,
+      shortTag: `★ ${shortTitle}`,
+      fullRule,
+      shortRule,
+    };
+  }
+
   public setBoardModeBanner(
     banner: {
       readonly modeTitle: string;
       readonly ruleSummary: string;
       readonly compactTitle?: string;
       readonly compactRuleSummary?: string;
+      readonly legendLine?: string;
     } | null,
   ): void {
     if (this.activeBoardModeFadeTimeout !== null) {
@@ -1960,10 +2124,7 @@ export class BroadcastChromeUIV7 {
     this.activeBoardModeBanner = banner;
     this.boardModeRibbonAutoHidden = false;
     if (banner) {
-      const fullTag = `★ ${banner.modeTitle}`;
-      const shortTag = `★ ${banner.compactTitle ?? banner.modeTitle}`;
-      const fullRule = banner.ruleSummary;
-      const shortRule = banner.compactRuleSummary ?? banner.ruleSummary;
+      const { fullTag, shortTag, fullRule, shortRule } = this.formatModeRibbonCopy(banner);
       this.boardModeTagEl.innerHTML = '';
       const tagFullEl = document.createElement('span');
       tagFullEl.className = 'ws7-mode-copy-full';
@@ -2008,24 +2169,90 @@ export class BroadcastChromeUIV7 {
     this.boardModeRibbonEl.classList.toggle('ws7-hidden', !shouldShow);
   }
 
-  public showLiveToast(
-    message: string,
-    tone: 'brass' | 'crimson' | 'emerald' = 'brass',
-    durationMs: number = 2200,
-  ): void {
+  public clearTransientPreBargainToast(): void {
+    this.clearToastQueueAndTimers();
+    this.syncBoardModeRibbonVisibility();
+  }
+
+  private clearToastQueueAndTimers(): void {
     if (this.activeToastTimeout !== null) {
       window.clearTimeout(this.activeToastTimeout);
       this.activeToastTimeout = null;
     }
-    this.liveToastEl.dataset.tone = tone;
-    this.liveToastEl.textContent = message;
-    this.liveToastEl.classList.remove('ws7-hidden');
+    if (this.toastGapTimeout !== null) {
+      window.clearTimeout(this.toastGapTimeout);
+      this.toastGapTimeout = null;
+    }
+    this.toastQueue.length = 0;
+    this.activeToastItem = null;
+    this.liveToastEl.style.animation = '';
+    this.liveToastEl.classList.add('ws7-hidden');
+  }
+
+  private finishActiveToast(): void {
+    this.activeToastTimeout = null;
+    this.activeToastItem = null;
+    if (this.toastQueue.length > 0) {
+      // Advance directly to the next queued chyron without dropping visibility
+      // so Turn-4 / Bargain / Act-Break transitions never flash a premature HIDE.
+      this.pumpToastQueue();
+      return;
+    }
+    this.liveToastEl.style.animation = '';
+    this.liveToastEl.classList.add('ws7-hidden');
+    this.syncBoardModeRibbonVisibility();
+  }
+
+  private pumpToastQueue(): void {
+    if (this.activeToastItem !== null || this.toastGapTimeout !== null) return;
+    const next = this.toastQueue.shift();
+    if (!next) return;
+
+    const wasHidden = this.liveToastEl.classList.contains('ws7-hidden');
+    this.activeToastItem = {
+      message: next.message,
+      tone: next.tone,
+      remainingMs: next.durationMs,
+      startedAtMs: typeof performance !== 'undefined' ? performance.now() : 0,
+    };
+    this.liveToastEl.dataset.tone = next.tone;
+    this.liveToastEl.textContent = next.message;
+    if (wasHidden) {
+      this.liveToastEl.style.animation = '';
+      this.liveToastEl.classList.remove('ws7-hidden');
+    } else {
+      // Already visible on screen: keep opacity 1 continuously across queued transitions.
+      this.liveToastEl.style.animation = 'none';
+    }
     this.syncBoardModeRibbonVisibility();
     this.activeToastTimeout = window.setTimeout(() => {
-      this.liveToastEl.classList.add('ws7-hidden');
-      this.activeToastTimeout = null;
-      this.syncBoardModeRibbonVisibility();
-    }, Math.max(800, durationMs));
+      this.finishActiveToast();
+    }, next.durationMs);
+  }
+
+  public showLiveToast(
+    message: string,
+    tone: 'brass' | 'crimson' | 'emerald' = 'brass',
+    durationMs: number = 3800,
+  ): void {
+    const cleanMessage = message.trim();
+    if (!cleanMessage) return;
+    // Account for the 180ms ws7ToastChyronSlideIn entrance animation so full-opacity
+    // visible dwell is always >= 3800ms even for short event toasts.
+    const minDwellMs = Math.max(4250, Math.round(durationMs || 0) + 300);
+    const lastQueued =
+      this.toastQueue.length > 0
+        ? this.toastQueue[this.toastQueue.length - 1]?.message
+        : this.activeToastItem?.message;
+    if (lastQueued === cleanMessage) {
+      return;
+    }
+    this.toastQueue.push({
+      message: cleanMessage,
+      tone,
+      durationMs: minDwellMs,
+    });
+    this.pumpToastQueue();
   }
 
   public updateTopBroadcastBug(snap: TopBugSnapshotV7): void {
@@ -2036,7 +2263,6 @@ export class BroadcastChromeUIV7 {
     this.topBugWrapEl.dataset.blitz = isBlitz ? 'true' : 'false';
     this.rivalBoxEl.hidden = isBlitz;
     this.rivalBoxEl.classList.toggle('ws7-hidden', isBlitz);
-    this.turboBugBtn.classList.toggle('ws7-hidden', isBlitz);
     this.censorPaddleBtn.classList.toggle('ws7-hidden', isBlitz);
 
     this.liveMatchScoreForShop = Math.max(0, Math.floor(snap.playerCash));
@@ -2066,6 +2292,7 @@ export class BroadcastChromeUIV7 {
       this.turnPillEl.dataset.act = 'blitz';
       this.turnKickerEl.textContent = '⚡ BLITZ';
       this.turnNumEl.textContent = '60s SOLO';
+      this.reboundFlapEl.classList.add('ws7-hidden');
     } else if (snap.isDailyBroadcast) {
       this.turnPillEl.dataset.act = 'daily';
       this.turnKickerEl.innerHTML = snap.dailyEpisodeNumber
@@ -2139,12 +2366,8 @@ export class BroadcastChromeUIV7 {
     }
 
     if (typeof snap.turboEnabled === 'boolean') {
-      this.turboBugBtn.dataset.active = snap.turboEnabled ? 'true' : 'false';
-      this.turboBugBtn.setAttribute('aria-pressed', snap.turboEnabled ? 'true' : 'false');
-      this.turboLabelEl.textContent = snap.turboEnabled ? ' TURBO ON' : ' TURBO';
-      this.turboBugBtn.title = snap.turboEnabled
-        ? 'Turbo Rival Turn Speed: ON (0.4s) — Tap to toggle'
-        : 'Toggle 0.4s Turbo Rival Turn Speed';
+      this.turboModeEnabled = snap.turboEnabled;
+      this.syncTurboModalButtonState();
     }
 
     const mercyState = isBlitz ? 'NONE' : (snap.mercyBellState ?? 'NONE');
@@ -2186,28 +2409,27 @@ export class BroadcastChromeUIV7 {
     switch (resolved) {
       case 'trim_peacock_chrome':
       case 'podium_peacock_chrome':
-        this.playerBoxEl.style.borderColor = '#008B94';
+        this.playerBoxEl.style.borderColor = '#0096A6';
         this.playerBoxEl.style.boxShadow =
-          'inset 0 0 0 2px #E6F8FA, 0 2px 10px rgba(0, 139, 148, 0.34)';
+          'inset 0 0 0 1.5px #E6F8FA, 0 2px 10px rgba(0, 150, 166, 0.34)';
         break;
       case 'trim_champagne_brass':
       case 'podium_champagne_brass':
-        this.playerBoxEl.style.borderColor = '#D9A441';
+        this.playerBoxEl.style.borderColor = '#D4A039';
         this.playerBoxEl.style.boxShadow =
-          'inset 0 0 0 2px #FFF6D6, 0 2px 10px rgba(217, 164, 65, 0.38)';
+          'inset 0 0 0 1.5px #FFF6D6, 0 2px 10px rgba(212, 160, 57, 0.38)';
         break;
       case 'trim_carnaby_tangerine':
       case 'podium_carnaby_tangerine':
         this.playerBoxEl.style.borderColor = '#FF6B35';
         this.playerBoxEl.style.boxShadow =
-          'inset 0 0 0 2px #FFE4D6, 0 2px 10px rgba(255, 107, 53, 0.38)';
+          'inset 0 0 0 1.5px #FFE4D6, 0 2px 10px rgba(255, 107, 53, 0.38)';
         break;
       case 'trim_walnut_classic':
       case 'podium_walnut_classic':
       default:
-        this.playerBoxEl.style.borderColor = '#6E3B23';
-        this.playerBoxEl.style.boxShadow =
-          'inset 0 0 0 1.5px #EBD4AE, 0 2px 8px rgba(110, 59, 35, 0.25)';
+        this.playerBoxEl.style.borderColor = '';
+        this.playerBoxEl.style.boxShadow = '';
         break;
     }
   }
@@ -2232,11 +2454,12 @@ export class BroadcastChromeUIV7 {
     const spec = PORTRAIT_SPRITE_POSITIONS_V7[emotion] ?? PORTRAIT_SPRITE_POSITIONS_V7.POISED;
     this.rivalMedallionEl.dataset.emotion = emotion;
     this.rivalMedallionEl.style.backgroundPosition = spec.bgPosition;
-    this.rivalEmotionTextEl.dataset.tell = emotion === 'TELL' ? 'true' : 'false';
-    this.rivalEmotionTextEl.innerHTML =
+    this.rivalMedallionEl.setAttribute(
+      'aria-label',
       emotion === 'TELL'
-        ? `<span class="ws7-dossier-ico" aria-hidden="true">${SVG_TELL_BEACON_1966}</span><span class="ws7-dossier-txt"> TELL!</span>`
-        : `<span class="ws7-dossier-ico" aria-hidden="true">${SVG_DOSSIER_TAB_1966}</span><span class="ws7-dossier-txt"> DOSSIER</span>`;
+        ? 'Rival flashing live tell — tap for Champion Dossier'
+        : `Rival expression ${emotion.toLowerCase()} — tap for Champion Dossier`,
+    );
   }
 
   public openScoutingDossierModal(focusRivalId?: RivalIdV7, onClose?: () => void): void {
@@ -2422,6 +2645,7 @@ export class BroadcastChromeUIV7 {
       el.style.backgroundImage = `url("${profile.portraitAsset}")`;
       el.style.backgroundSize = '200% 200%';
       el.style.backgroundPosition = spec.bgPosition;
+      el.style.backgroundRepeat = 'no-repeat';
     };
 
     if (
@@ -2432,12 +2656,17 @@ export class BroadcastChromeUIV7 {
       return;
     }
 
-    el.style.backgroundImage = `url("${buildCastMonogramSvgDataUriV7(castId, emotion)}")`;
-    el.style.backgroundSize = '100% 100%';
-    el.style.backgroundPosition = '50% 50%';
+    // Layer real painted 2x2 gouache portrait OVER the SVG monogram fallback so the instant
+    // the image decodes, the real face renders with zero JS onload race or stuck monogram!
+    const fallbackUri = buildCastMonogramSvgDataUriV7(castId, emotion);
+    el.style.backgroundImage = `url("${profile.portraitAsset}"), url("${fallbackUri}")`;
+    el.style.backgroundSize = '200% 200%, 100% 100%';
+    el.style.backgroundPosition = `${spec.bgPosition}, 50% 50%`;
+    el.style.backgroundRepeat = 'no-repeat, no-repeat';
 
     if (typeof Image !== 'undefined') {
       const img = new Image();
+      img.decoding = 'async';
       img.onload = () => {
         this.portraitLoadedCache.add(profile.portraitAsset);
         if (el.dataset.castId !== castId) return;
@@ -2464,7 +2693,7 @@ export class BroadcastChromeUIV7 {
     header.className = 'ws7-sheet-header';
     const kicker = document.createElement('div');
     kicker.className = 'ws7-subtitle-kicker';
-    kicker.textContent = '1966 STUDIO 6A · LIVE IN LIVING COLOR · FIFTY MILLION WATCHING';
+    kicker.textContent = '1966 STUDIO 6A · FIFTY MILLION WATCHING';
 
     const title = document.createElement('h1');
     title.className = 'ws7-display-title';
@@ -2838,7 +3067,7 @@ export class BroadcastChromeUIV7 {
   ): Promise<{ readonly chosenRegime?: Exclude<CoupRegimeIdV7, 'NONE'> }> {
     this.clearActiveTimer();
     return new Promise((resolve) => {
-      let remainingSec = 20;
+      let remainingSec = 14;
       let pickedRegime: Exclude<CoupRegimeIdV7, 'NONE'> =
         this.campaign.computeNaturalCoupRegime();
 
@@ -2864,7 +3093,7 @@ export class BroadcastChromeUIV7 {
       }`;
       const callTimer = document.createElement('span');
       callTimer.className = 'ws7-clue-timer-pill';
-      callTimer.textContent = '20s';
+      callTimer.textContent = '14s';
       topRow.append(kicker, callTimer);
 
       const title = document.createElement('h2');
@@ -2892,17 +3121,31 @@ export class BroadcastChromeUIV7 {
 
       const rivalCard = document.createElement('div');
       rivalCard.className = 'ws7-cast-card';
+      const duelPics = document.createElement('div');
+      duelPics.className = 'ws7-curtain-duel-circles';
+      const youCallPic = document.createElement('div');
+      youCallPic.className = 'ws7-gouache-medallion';
+      youCallPic.dataset.size = 'lg';
+      youCallPic.dataset.side = 'player';
+      youCallPic.style.backgroundImage = `url("${CHALLENGER_PORTRAIT_ASSET_V7}")`;
+      youCallPic.style.backgroundSize = '200% 200%';
+      youCallPic.style.backgroundPosition = '0% 0%';
+      youCallPic.style.backgroundRepeat = 'no-repeat';
+      const callVsCoin = document.createElement('span');
+      callVsCoin.className = 'ws7-curtain-vs-coin';
+      callVsCoin.textContent = 'VS';
       const rivalPic = document.createElement('div');
       rivalPic.className = 'ws7-gouache-medallion';
       rivalPic.dataset.size = 'lg';
       this.bindPortraitAsset(rivalPic, blueprint.rivalId, 'POISED');
+      duelPics.append(youCallPic, callVsCoin, rivalPic);
       const rivalMeta = document.createElement('div');
       rivalMeta.innerHTML = `
-        <div style="font-family:var(--ws7-font-broadcast);font-size:14px;color:#ff9c78;font-weight:800;letter-spacing:0.06em;">TONIGHT’S CHAMPION</div>
+        <div style="font-family:var(--ws7-font-broadcast);font-size:14px;color:#ff9c78;font-weight:800;letter-spacing:0.06em;">YOU VS. TONIGHT’S CHAMPION</div>
         <div style="font-size:19px;font-weight:800;color:#fff7e6;margin:2px 0;">${rivalProfile.name}</div>
         <div style="font-size:14px;color:#ffd56b;font-weight:700;">Scouted Weak Spots: ${friendlyWeakList}</div>
       `;
-      rivalCard.append(rivalPic, rivalMeta);
+      rivalCard.append(duelPics, rivalMeta);
 
       const speakerIsSameAsRival = blueprint.coldOpenLine.speaker === blueprint.rivalId;
       const secondCardCastId: CastIdV7 = speakerIsSameAsRival
@@ -2994,6 +3237,7 @@ export class BroadcastChromeUIV7 {
 
       const stepOut = (): void => {
         this.clearActiveTimer();
+        this.hideModalStage();
         resolve({
           chosenRegime: blueprint.isCoupPivot ? pickedRegime : undefined,
         });
@@ -3003,6 +3247,7 @@ export class BroadcastChromeUIV7 {
       footer.className = 'ws7-sheet-footer';
       const stepBtn = document.createElement('button');
       stepBtn.type = 'button';
+      stepBtn.dataset.action = 'step-onto-stage';
       stepBtn.className = 'ws7-primary-btn';
       stepBtn.textContent = 'STEP ONTO STAGE 6A →';
       stepBtn.addEventListener('click', stepOut);
@@ -3042,10 +3287,30 @@ export class BroadcastChromeUIV7 {
     ): string =>
       `<span class="ws7-lifeline-lamp" aria-hidden="true"></span>${iconSvg}<span class="ws7-lifeline-copy-stack"><span class="ws7-lifeline-main-lbl">${title}</span><span class="ws7-lifeline-sub-lbl">${sub}</span></span>`;
 
+    const toyFiftyCopy = ((): { readonly title: string; readonly availSub: string } => {
+      switch (this.activeQuestionToyId) {
+        case 'TOY_05_RELIEF_GLOBE_3D':
+          return { title: 'HEMISPHERE LOCK', availSub: 'Narrow Globe' };
+        case 'TOY_03_VERNIER_DIAL':
+        case 'TOY_10_CLIFFHANGERS_THROTTLE':
+          return { title: 'NARROW RANGE', availSub: 'Highlight Zone' };
+        case 'TOY_04_BALANCE_SCALE':
+        case 'TOY_07_MAIL_SORTER':
+        case 'TOY_08_CHRONOLOGY_RAIL':
+        case 'TOY_09_SWITCHBOARD_PATCHBAY':
+        case 'TOY_12_CONSPIRACY_LASSO':
+          return { title: 'SPOT MATCH', availSub: 'Reveal 1 Pair' };
+        case 'TOY_14_FOUR_SHUTTER_REEL':
+          return { title: 'SHUTTER PEEK', availSub: 'Next Clue' };
+        default:
+          return { title: '50/50 CUT', availSub: 'Cuts 2 Wrong' };
+      }
+    })();
+
     this.fiftyFiftyBtnEl.disabled = !fiftyFiftyAvailable;
     this.fiftyFiftyBtnEl.innerHTML = fiftyFiftyAvailable
-      ? renderPaddle(SVG_SCISSORS_1966, '50/50 CUT', 'Cuts 2 Wrong')
-      : renderPaddle(SVG_SCISSORS_1966, '50/50 CUT', 'Used This Show');
+      ? renderPaddle(SVG_SCISSORS_1966, toyFiftyCopy.title, toyFiftyCopy.availSub)
+      : renderPaddle(SVG_SCISSORS_1966, toyFiftyCopy.title, 'Used This Show');
 
     this.audiencePollBtnEl.disabled = !audiencePollAvailable;
     this.audiencePollBtnEl.innerHTML = audiencePollAvailable
@@ -3191,25 +3456,13 @@ export class BroadcastChromeUIV7 {
       );
     }
 
-    // Plain-English Zero-Assumption Micro-Instruction + Optional `? TIP` Button
+    // Optional `? TIP` Button (Clean unified cue card — omit bordered helper boxes!)
     this.activeOpenQuestionCoachHandler = spec.onOpenQuestionCoach ?? null;
     this.clueTipBtnEl.classList.toggle('ws7-hidden', !spec.onOpenQuestionCoach);
-    if (spec.plainMicroTip) {
-      this.plainMicroTipEl.innerHTML = '';
-      const bEl = document.createElement('span');
-      bEl.className = 'ws7-plain-micro-badge';
-      const badgeRaw = spec.plainMicroTip.badge.trim();
-      bEl.textContent = /[?!:]$/.test(badgeRaw) ? badgeRaw : `${badgeRaw}:`;
-      const copyEl = document.createElement('span');
-      copyEl.textContent = spec.plainMicroTip.plainInstruction;
-      this.plainMicroTipEl.append(bEl, copyEl);
-      this.plainMicroTipEl.classList.remove('ws7-hidden');
-    } else {
-      this.plainMicroTipEl.textContent = '';
-      this.plainMicroTipEl.classList.add('ws7-hidden');
-    }
+    this.plainMicroTipEl.textContent = '';
+    this.plainMicroTipEl.classList.add('ws7-hidden');
 
-    // Big, Arm's-Length Readable Clue Stem (extract duplicated mechanical prefix into kicker pill!)
+    // Big, Arm's-Length Readable Clue Stem (clean borderless kicker typography when present)
     const rawStem = spec.clue.stem.trim();
     this.clueStemEl.dataset.rawStem = rawStem;
     const prefixRe =
@@ -3239,6 +3492,7 @@ export class BroadcastChromeUIV7 {
     this.clueStakesMetaEl.textContent = baseTags;
     this.clueStakesMetaEl.classList.toggle('ws7-hidden', this.blitzModeActive || baseTags.length === 0);
 
+    this.activeQuestionToyId = spec.toyId ?? null;
     this.activeUseFiftyFiftyHandler = this.blitzModeActive ? null : (spec.onUseFiftyFifty ?? null);
     this.activeUseAudiencePollHandler = this.blitzModeActive ? null : (spec.onUseAudiencePoll ?? null);
     this.activeUseFreeSwapHandler = this.blitzModeActive ? null : (spec.onUseFreeSwap ?? null);
@@ -3267,7 +3521,9 @@ export class BroadcastChromeUIV7 {
     );
     this.updateQuestionCountdown(spec.countdownSeconds);
 
-    this.questionOpenedAtMs = typeof performance !== 'undefined' ? performance.now() : 0;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : 0;
+    this.questionOpenedAtMs = nowMs;
+    this.toyBayArmedAtMs = nowMs + 300;
     this.sawFreshPointerDownInToyBay = false;
     this.toyBayEl.innerHTML = '';
     this.questionStageEl.classList.remove('ws7-hidden');
@@ -3329,7 +3585,6 @@ export class BroadcastChromeUIV7 {
     this.blitzPassBarEl.classList.toggle('ws7-hidden', !this.blitzModeActive);
     this.rivalBoxEl.hidden = this.blitzModeActive;
     this.rivalBoxEl.classList.toggle('ws7-hidden', this.blitzModeActive);
-    this.turboBugBtn.classList.toggle('ws7-hidden', this.blitzModeActive);
     this.censorPaddleBtn.classList.toggle('ws7-hidden', this.blitzModeActive);
 
     if (!this.blitzModeActive) {
@@ -3414,7 +3669,7 @@ export class BroadcastChromeUIV7 {
       body.className = 'ws9-shell-body';
       body.innerHTML = `
         <div class="ws9-pill-badge" style="align-self:flex-start;background:#dcfce7;border-color:#15803d;color:#14532d;">
-          🛡️ YOUR MATCH WINNINGS ($${Math.max(0, Math.floor(opts.matchWinningsSC)).toLocaleString()} SC) ARE 100% SAFE!
+          🛡️ YOUR MATCH WINNINGS ($${Math.max(0, Math.floor(opts.matchWinningsSC)).toLocaleString()} SHOWROOM DOLLARS) ARE 100% SAFE!
         </div>
         <p style="margin:0;font-size:16px;font-weight:700;line-height:1.4;">
           Step into the 45-second Winner’s Circle spotlight! Answer 6 escalating clues ($100 → $100 → $150 → $150 → $200 → $300) for up to <strong>+$1,500 Showroom Cash</strong> and a <strong>Free Curtain Ticket</strong> on a 6/6 Sweep!
@@ -4682,17 +4937,46 @@ export class BroadcastChromeUIV7 {
           const paySpokeBtn = document.createElement('button');
           paySpokeBtn.type = 'button';
           paySpokeBtn.className = 'ws7-teal-btn';
-          paySpokeBtn.textContent = `PAY 1 SPOKE ($${LIEN_SEGMENT_COST_CASH_V7.toLocaleString()})`;
+          paySpokeBtn.textContent = `PAY CLEAN SPOKE ($${LIEN_SEGMENT_COST_CASH_V7.toLocaleString()})`;
           paySpokeBtn.addEventListener('click', () => {
             this.campaign.payBrassLienSegment('CLEAN');
             renderCeremony();
           });
           wheelMeta.appendChild(paySpokeBtn);
         }
+        if (
+          save.lienSegmentsPaid < 12 &&
+          save.contrabandTrunkCash >= LIEN_SEGMENT_COST_CASH_V7
+        ) {
+          const payBackstageBtn = document.createElement('button');
+          payBackstageBtn.type = 'button';
+          payBackstageBtn.className = 'ws7-crimson-btn';
+          payBackstageBtn.textContent = `PAY BACKSTAGE SPOKE ($${LIEN_SEGMENT_COST_CASH_V7.toLocaleString()})`;
+          payBackstageBtn.addEventListener('click', () => {
+            this.campaign.payBrassLienSegment('CONTRABAND');
+            renderCeremony();
+          });
+          wheelMeta.appendChild(payBackstageBtn);
+        }
         wheelCol.appendChild(wheelMeta);
 
         grid.append(ledger, wheelCol);
-        body.append(versus, checkEl);
+
+        const nextCliff = ceremonyExtra?.nextCliffhangerTeaser;
+        const summaryFoldStrip = document.createElement('div');
+        summaryFoldStrip.className = 'ws7-ceremony-summary-strip';
+        summaryFoldStrip.innerHTML = `
+          <div class="ws7-ceremony-summary-cell">
+            <span class="ws7-ceremony-summary-kicker">PURSE &amp; BUYOUT WHEEL</span>
+            <span class="ws7-ceremony-summary-val">CLEAN +$${summary.cleanCashAdded.toLocaleString()} · SPOKES ${save.lienSegmentsPaid}/12</span>
+          </div>
+          <div class="ws7-ceremony-summary-cell">
+            <span class="ws7-ceremony-summary-kicker">${nextCliff ? `NEXT: ${nextCliff.episodeCode}` : `NEXT: ${formatEpisodeCodeV7(summary.nextEpisodeNumber)}`}</span>
+            <span class="ws7-ceremony-summary-val">${nextCliff ? `${nextCliff.title} · vs ${CAST_PROFILES_V7[nextCliff.rivalId]?.name ?? 'Champ'}` : `Backstage $${save.contrabandTrunkCash.toLocaleString()} · Grudge $${save.grudgeBountyPool.toLocaleString()}`}</span>
+          </div>
+        `;
+
+        body.append(versus, checkEl, summaryFoldStrip);
 
         // Wave-4 1966 Broadcast Achievement Ribbons & Medals Rack (Directly beneath Certified Check!)
         const earnedMedals = ceremonyExtra?.earnedCareerMedals ?? [];
@@ -4768,7 +5052,7 @@ export class BroadcastChromeUIV7 {
           const scConsolationCard = document.createElement('div');
           scConsolationCard.className = 'ws7-vellum-card';
           scConsolationCard.dataset.accent = 'gold';
-          scConsolationCard.innerHTML = `<strong style="font-size:14.5px;color:#5C301B;">🎁 50% CONSOLATION SHOWROOM CASH (+$${ceremonyExtra.consolationShowroomCash.toLocaleString()} SC):</strong> <span style="font-size:14.5px;font-weight:700;">Spendable right now in the 1966 Prize Showroom — completely separate from your Campaign Purse!</span>`;
+          scConsolationCard.innerHTML = `<strong style="font-size:14.5px;color:#5C301B;">🎁 50% CONSOLATION SHOWROOM DOLLARS (+$${ceremonyExtra.consolationShowroomCash.toLocaleString()}):</strong> <span style="font-size:14.5px;font-weight:700;">Spendable right now in the 1966 Prize Showroom — completely separate from your Campaign Purse!</span>`;
           body.appendChild(scConsolationCard);
         }
 
@@ -5353,22 +5637,24 @@ export class BroadcastChromeUIV7 {
       onClose?.();
     };
     let statusBanner = '';
+    let activeTab: 'PROPS' | 'WAIVER' = 'PROPS';
     const render = (): void => {
       const save = this.campaign.getState();
       const validation = validateTrunkLoadoutV7(save.equippedRelics);
+      const existingWaiver = save.waiver ?? this.campaign.ensureDefaultWaiverIfMissing();
 
       const panel = document.createElement('div');
       panel.className = 'ws7-mahogany-panel';
       panel.setAttribute('role', 'dialog');
-      panel.setAttribute('aria-label', 'Studio Prop Shop and Trunk');
+      panel.setAttribute('aria-label', 'Studio Prop Shop, $222K Buyout Wheel and Waiver Perks');
 
       const header = this.createDismissibleSheetHeader(
         allowLiveScoreBurn
           ? `STUDIO 6A PROP TRUNK · ${validation.multDriverCount}/${MAX_MULT_DRIVER_SLOTS_V7} MULT SLOTS`
-          : `CLEAN\u00A0$${save.cleanPurseCash.toLocaleString()} · BACKSTAGE\u00A0$${save.contrabandTrunkCash.toLocaleString()} · ${validation.multDriverCount}/${MAX_MULT_DRIVER_SLOTS_V7} MULT`,
+          : `CLEAN\u00A0$${save.cleanPurseCash.toLocaleString()} · BACKSTAGE\u00A0$${save.contrabandTrunkCash.toLocaleString()} · SPOKES\u00A0${save.lienSegmentsPaid}/12`,
         allowLiveScoreBurn
           ? `Live Prop Counter ($${LIVE_SCORE_BURN_SHOP_COST_V7})`
-          : 'Studio 6A Prop Shop',
+          : 'Prop Trunk & $222K Wheel',
         dismiss,
         'Close Prop Shop',
       );
@@ -5376,40 +5662,28 @@ export class BroadcastChromeUIV7 {
       const body = document.createElement('div');
       body.className = 'ws7-sheet-body';
 
-      // Seamless 5-Bay Horizontal Prop Console Rail (ZERO separate floating boxes!)
-      const slotsGrid = document.createElement('div');
-      slotsGrid.className = 'ws7-velvet-trunk-slots';
-      for (let i = 0; i < MAX_TRUNK_SLOTS_V7; i += 1) {
-        const owned = save.equippedRelics[i];
-        const slot = document.createElement('div');
-        slot.className = 'ws7-velvet-slot';
-        if (owned) {
-          const spec = RELIC_BY_ID_V7[owned.relicId];
-          const foilSpec = FOIL_SPECS_V7[owned.foil];
-          slot.innerHTML = `
-            <div>
-              <div style="font-family:var(--ws7-font-broadcast);font-size:14px;font-weight:900;color:${foilSpec.badgeHex};">0${i + 1} · ${foilSpec.label}</div>
-              <div style="font-size:15px;font-weight:800;color:#fff7e6;margin-top:2px;">${spec?.name ?? owned.relicId}</div>
-              <div style="font-size:14px;color:#bfd0e0;">${spec?.slotKind === 'MULT_DRIVER' ? 'Multiplier' : 'Bonus'}</div>
-            </div>
-          `;
-          const dropBtn = document.createElement('button');
-          dropBtn.type = 'button';
-          dropBtn.className = 'ws7-secondary-btn';
-          dropBtn.textContent = 'REMOVE';
-          dropBtn.addEventListener('click', () => {
-            this.campaign.unequipRelicSlot(i);
-            statusBanner = 'Removed prop from Studio Trunk.';
-            render();
-          });
-          slot.appendChild(dropBtn);
-        } else {
-          slot.innerHTML = `<div style="font-family:var(--ws7-font-broadcast);font-size:14px;color:#ffd56b;font-weight:900;">BAY 0${i + 1}</div><div style="font-size:14px;color:#bfd0e0;">Open Slot</div>`;
-        }
-        slotsGrid.appendChild(slot);
-      }
-
-      body.appendChild(slotsGrid);
+      const modalTabs = document.createElement('div');
+      modalTabs.className = 'ws7-tab-rail';
+      const propTabBtn = document.createElement('button');
+      propTabBtn.type = 'button';
+      propTabBtn.className = 'ws7-tab-btn';
+      propTabBtn.dataset.active = activeTab === 'PROPS' ? 'true' : 'false';
+      propTabBtn.textContent = '★ PROP TRUNK & $222K WHEEL';
+      propTabBtn.addEventListener('click', () => {
+        activeTab = 'PROPS';
+        render();
+      });
+      const waiverTabBtn = document.createElement('button');
+      waiverTabBtn.type = 'button';
+      waiverTabBtn.className = 'ws7-tab-btn';
+      waiverTabBtn.dataset.active = activeTab === 'WAIVER' ? 'true' : 'false';
+      waiverTabBtn.textContent = '📋 WAIVER PERKS';
+      waiverTabBtn.addEventListener('click', () => {
+        activeTab = 'WAIVER';
+        render();
+      });
+      modalTabs.append(propTabBtn, waiverTabBtn);
+      body.appendChild(modalTabs);
 
       if (statusBanner) {
         const statusNoteEl = document.createElement('div');
@@ -5421,77 +5695,257 @@ export class BroadcastChromeUIV7 {
         body.appendChild(statusNoteEl);
       }
 
-      // Flush Warm Cream Editorial Catalogue Ledger (Single unified scroll!)
-      const catalogList = document.createElement('div');
-      catalogList.className = 'ws7-editorial-list';
-      for (const spec of RELIC_CATALOG_V7) {
-        const equipped = save.equippedRelics.some((r) => r.relicId === spec.relicId);
-        const row = document.createElement('div');
-        row.className = 'ws7-editorial-row';
-        row.dataset.unlocked = equipped ? 'true' : 'false';
-        row.dataset.ledger = spec.ledgerKind;
+      if (activeTab === 'PROPS') {
+        // Interactive 12-Spoke $222K Buyout Wheel at top of Prop Trunk
+        const wheelCard = document.createElement('div');
+        wheelCard.className = 'ws7-sheet-band';
+        wheelCard.dataset.surface = 'deep';
+        wheelCard.style.display = 'flex';
+        wheelCard.style.flexWrap = 'wrap';
+        wheelCard.style.alignItems = 'center';
+        wheelCard.style.justifyContent = 'space-between';
+        wheelCard.style.gap = '12px';
 
-        const meta = document.createElement('div');
-        meta.className = 'ws7-editorial-meta';
-        meta.innerHTML = `
-          <div style="font-family:var(--ws7-font-broadcast);font-size:14px;font-weight:900;color:${spec.ledgerKind === 'CONTRABAND' ? '#c92266' : '#007d8c'};letter-spacing:0.04em;">${spec.ledgerKind === 'CONTRABAND' ? 'BACKSTAGE' : 'CLEAN'} · ${spec.slotKind === 'MULT_DRIVER' ? 'MULTIPLIER PROP' : 'DOLLAR PROP'}${equipped ? ' · PACKED ✓' : ''}</div>
-          <div style="font-size:16px;font-weight:800;color:#121a2b;">${spec.name}</div>
-          <div style="font-size:14px;color:#384660;font-weight:600;">${formatOrphanProofCopyV7(spec.triggerSummary)}</div>
+        const wheelVisual = document.createElement('div');
+        wheelVisual.style.display = 'flex';
+        wheelVisual.style.alignItems = 'center';
+        wheelVisual.style.gap = '12px';
+        wheelVisual.innerHTML = `
+          ${this.buildBrassLienWheelSvg(save.lienSegmentsPaid)}
+          <div>
+            <div style="font-family:var(--ws7-font-broadcast);font-size:14px;font-weight:900;color:#ffd56b;">12-SPOKE $222K BUYOUT WHEEL (${save.lienSegmentsPaid}/12)</div>
+            <div style="font-size:13.5px;color:#fff7e6;font-weight:700;margin-top:2px;">Each spoke costs $${LIEN_SEGMENT_COST_CASH_V7.toLocaleString()} Clean (Vera +1) or Backstage (Roz +1).</div>
+          </div>
         `;
-        row.appendChild(meta);
 
-        if (!equipped) {
-          const buyBtn = document.createElement('button');
-          buyBtn.type = 'button';
-          buyBtn.className = 'ws7-primary-btn';
-          buyBtn.style.flex = '0 0 auto';
-          buyBtn.textContent = allowLiveScoreBurn
-            ? `TRADE $${LIVE_SCORE_BURN_SHOP_COST_V7}`
-            : `PACK ($${spec.costCash})`;
-          buyBtn.addEventListener('click', () => {
-            if (allowLiveScoreBurn && this.liveMatchScoreForShop !== null) {
-              const burn = executeLiveScoreBurnBuyV7(
-                this.liveMatchScoreForShop,
-                save.equippedRelics,
-                spec.relicId,
-              );
-              if (!burn.ok) {
-                statusBanner = burn.reason ?? 'Need more live match score to trade.';
-              } else {
-                this.liveMatchScoreForShop = burn.nextPlayerMatchScore;
-                this.campaign.purchaseOrEquipRelic(
-                  spec.relicId,
-                  spec.defaultFoil,
-                  undefined,
-                  true,
-                );
-                this.animateSolariScore(
-                  this.playerRoller,
-                  this.playerDrumEl,
-                  this.playerBoxEl,
-                  this.playerDeltaPopEl,
-                  burn.nextPlayerMatchScore,
-                  true,
-                );
-                this.callbacks.onLiveScoreBurnPurchase?.(
-                  burn.nextPlayerMatchScore,
-                  spec.relicId,
-                );
-                statusBanner = `Traded $${LIVE_SCORE_BURN_SHOP_COST_V7} lead to pack ${spec.name}!`;
-              }
-            } else {
-              const res = this.campaign.purchaseOrEquipRelic(spec.relicId);
-              statusBanner = res.ok
-                ? `Packed ${spec.name} into your Studio Trunk.`
-                : (res.reason ?? 'Cannot pack prop.');
-            }
+        const wheelBtns = document.createElement('div');
+        wheelBtns.style.display = 'flex';
+        wheelBtns.style.flexWrap = 'wrap';
+        wheelBtns.style.gap = '8px';
+
+        const wheelLockedPreview = save.currentEpisode < 2 && save.episodesPlayed === 0;
+        if (wheelLockedPreview) {
+          const lockPreview = document.createElement('span');
+          lockPreview.className = 'ws7-pill-tag';
+          lockPreview.style.fontSize = '13px';
+          lockPreview.style.padding = '8px 12px';
+          lockPreview.style.background = '#5c301b';
+          lockPreview.style.color = '#ffd56b';
+          lockPreview.style.border = '1.5px solid #ffd56b';
+          lockPreview.style.borderRadius = '8px';
+          lockPreview.textContent = '🔒 LOCKED UNTIL EP 2 (WIN EP 1 TO BANK CASH)';
+          wheelBtns.appendChild(lockPreview);
+        } else {
+          const payCleanBtn = document.createElement('button');
+          payCleanBtn.type = 'button';
+          payCleanBtn.className = 'ws7-teal-btn';
+          payCleanBtn.disabled =
+            save.lienSegmentsPaid >= 12 || save.cleanPurseCash < LIEN_SEGMENT_COST_CASH_V7;
+          payCleanBtn.textContent = `PAY CLEAN SPOKE ($${LIEN_SEGMENT_COST_CASH_V7.toLocaleString()}) · VERA +1`;
+          payCleanBtn.addEventListener('click', () => {
+            const res = this.campaign.payBrassLienSegment('CLEAN');
+            statusBanner = res.ok
+              ? `Paid Clean Spoke #${res.lienSegmentsPaid}/12 (+1 Vera Karp favor)!`
+              : (res.reason ?? 'Need more Clean Purse Cash.');
             render();
           });
-          row.appendChild(buyBtn);
+
+          const payBackBtn = document.createElement('button');
+          payBackBtn.type = 'button';
+          payBackBtn.className = 'ws7-crimson-btn';
+          payBackBtn.disabled =
+            save.lienSegmentsPaid >= 12 || save.contrabandTrunkCash < LIEN_SEGMENT_COST_CASH_V7;
+          payBackBtn.textContent = `PAY BACKSTAGE SPOKE ($${LIEN_SEGMENT_COST_CASH_V7.toLocaleString()}) · ROZ +1`;
+          payBackBtn.addEventListener('click', () => {
+            const res = this.campaign.payBrassLienSegment('CONTRABAND');
+            statusBanner = res.ok
+              ? `Paid Backstage Spoke #${res.lienSegmentsPaid}/12 (+1 Roz Korman favor)!`
+              : (res.reason ?? 'Need more Backstage Cash.');
+            render();
+          });
+          wheelBtns.append(payCleanBtn, payBackBtn);
         }
-        catalogList.appendChild(row);
+
+        wheelCard.append(wheelVisual, wheelBtns);
+        body.appendChild(wheelCard);
+
+        // Seamless 5-Bay Horizontal Prop Console Rail (ZERO separate floating boxes!)
+        const slotsGrid = document.createElement('div');
+        slotsGrid.className = 'ws7-velvet-trunk-slots';
+        for (let i = 0; i < MAX_TRUNK_SLOTS_V7; i += 1) {
+          const owned = save.equippedRelics[i];
+          const slot = document.createElement('div');
+          slot.className = 'ws7-velvet-slot';
+          if (owned) {
+            const spec = RELIC_BY_ID_V7[owned.relicId];
+            const foilSpec = FOIL_SPECS_V7[owned.foil];
+            slot.innerHTML = `
+              <div>
+                <div style="font-family:var(--ws7-font-broadcast);font-size:13.5px;font-weight:900;color:${foilSpec.badgeHex};background:rgba(12,18,30,0.68);padding:2px 7px;border-radius:6px;display:inline-block;">0${i + 1} · ${foilSpec.label}</div>
+                <div style="font-size:15px;font-weight:800;color:#fff7e6;margin-top:4px;">${spec?.name ?? owned.relicId}</div>
+                <div style="font-size:13.5px;color:#bfd0e0;">${spec?.slotKind === 'MULT_DRIVER' ? 'Multiplier' : 'Bonus'}</div>
+              </div>
+            `;
+            const dropBtn = document.createElement('button');
+            dropBtn.type = 'button';
+            dropBtn.className = 'ws7-secondary-btn';
+            dropBtn.textContent = 'REMOVE';
+            dropBtn.addEventListener('click', () => {
+              this.campaign.unequipRelicSlot(i);
+              statusBanner = 'Removed prop from Studio Trunk.';
+              render();
+            });
+            slot.appendChild(dropBtn);
+          } else {
+            slot.innerHTML = `<div style="font-family:var(--ws7-font-broadcast);font-size:14px;color:#ffd56b;font-weight:900;">BAY 0${i + 1}</div><div style="font-size:14px;color:#bfd0e0;">Open Slot</div>`;
+          }
+          slotsGrid.appendChild(slot);
+        }
+
+        body.appendChild(slotsGrid);
+
+        // Flush Warm Cream Editorial Catalogue Ledger (Single unified scroll!)
+        const catalogList = document.createElement('div');
+        catalogList.className = 'ws7-editorial-list';
+        for (const spec of RELIC_CATALOG_V7) {
+          const equipped = save.equippedRelics.some((r) => r.relicId === spec.relicId);
+          const row = document.createElement('div');
+          row.className = 'ws7-editorial-row';
+          row.dataset.unlocked = equipped ? 'true' : 'false';
+          row.dataset.ledger = spec.ledgerKind;
+
+          const meta = document.createElement('div');
+          meta.className = 'ws7-editorial-meta';
+          meta.innerHTML = `
+            <div style="font-family:var(--ws7-font-broadcast);font-size:14px;font-weight:900;color:${spec.ledgerKind === 'CONTRABAND' ? '#c92266' : '#007d8c'};letter-spacing:0.04em;">${spec.ledgerKind === 'CONTRABAND' ? 'BACKSTAGE' : 'CLEAN'} · ${spec.slotKind === 'MULT_DRIVER' ? 'MULTIPLIER PROP' : 'DOLLAR PROP'}${equipped ? ' · PACKED ✓' : ''}</div>
+            <div style="font-size:16px;font-weight:800;color:#121a2b;">${spec.name}</div>
+            <div style="font-size:14px;color:#384660;font-weight:600;">${formatOrphanProofCopyV7(spec.triggerSummary)}</div>
+          `;
+          row.appendChild(meta);
+
+          if (!equipped) {
+            const buyBtn = document.createElement('button');
+            buyBtn.type = 'button';
+            buyBtn.className = 'ws7-primary-btn';
+            buyBtn.style.flex = '0 0 auto';
+            buyBtn.textContent = allowLiveScoreBurn
+              ? `TRADE $${LIVE_SCORE_BURN_SHOP_COST_V7}`
+              : `PACK ($${spec.costCash})`;
+            buyBtn.addEventListener('click', () => {
+              if (allowLiveScoreBurn && this.liveMatchScoreForShop !== null) {
+                const burn = executeLiveScoreBurnBuyV7(
+                  this.liveMatchScoreForShop,
+                  save.equippedRelics,
+                  spec.relicId,
+                );
+                if (!burn.ok) {
+                  statusBanner = burn.reason ?? 'Need more live match score to trade.';
+                } else {
+                  this.liveMatchScoreForShop = burn.nextPlayerMatchScore;
+                  this.campaign.purchaseOrEquipRelic(
+                    spec.relicId,
+                    spec.defaultFoil,
+                    undefined,
+                    true,
+                  );
+                  this.animateSolariScore(
+                    this.playerRoller,
+                    this.playerDrumEl,
+                    this.playerBoxEl,
+                    this.playerDeltaPopEl,
+                    burn.nextPlayerMatchScore,
+                    true,
+                  );
+                  this.callbacks.onLiveScoreBurnPurchase?.(
+                    burn.nextPlayerMatchScore,
+                    spec.relicId,
+                  );
+                  statusBanner = `Traded $${LIVE_SCORE_BURN_SHOP_COST_V7} lead to pack ${spec.name}!`;
+                }
+              } else {
+                const res = this.campaign.purchaseOrEquipRelic(spec.relicId);
+                statusBanner = res.ok
+                  ? `Packed ${spec.name} into your Studio Trunk.`
+                  : (res.reason ?? 'Cannot pack prop.');
+              }
+              render();
+            });
+            row.appendChild(buyBtn);
+          }
+          catalogList.appendChild(row);
+        }
+        body.appendChild(catalogList);
+      } else {
+        // WAIVER PERKS Tab: Inspect & update Day Job, Stage Vice, and $222K Lien Goal
+        const waiverWrap = document.createElement('div');
+        waiverWrap.style.padding = '12px 16px';
+        waiverWrap.style.display = 'flex';
+        waiverWrap.style.flexDirection = 'column';
+        waiverWrap.style.gap = '14px';
+
+        const renderWaiverChoiceSection = <T extends string>(
+          headingText: string,
+          items: ReadonlyArray<{ readonly id: T; readonly title: string; readonly perk: string }>,
+          currentId: T,
+          onSelect: (picked: T) => void,
+        ): void => {
+          const sec = document.createElement('div');
+          sec.className = 'ws7-stamp-section';
+          const lbl = document.createElement('div');
+          lbl.className = 'ws7-stamp-group-heading';
+          lbl.textContent = headingText;
+          const grid = document.createElement('div');
+          grid.className = 'ws7-stamp-grid';
+          for (const item of items) {
+            const active = item.id === currentId;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ws7-stamp-option';
+            btn.dataset.stamped = active ? 'true' : 'false';
+            btn.innerHTML = `
+              <strong style="font-size:15.5px;color:#121a2b;">${item.title}</strong>
+              <span style="font-size:14px;color:#384660;font-weight:600;line-height:1.35;">${formatOrphanProofCopyV7(item.perk)}</span>
+              ${active ? '<span class="ws7-wet-ink-badge">ACTIVE ✓</span>' : ''}
+            `;
+            btn.addEventListener('click', () => {
+              onSelect(item.id);
+              render();
+            });
+            grid.appendChild(btn);
+          }
+          sec.append(lbl, grid);
+          waiverWrap.appendChild(sec);
+        };
+
+        renderWaiverChoiceSection(
+          '1. DAY JOB SPECIALTY',
+          DAY_JOB_LABELS_V7,
+          existingWaiver.dayJob,
+          (dayJob) => {
+            this.campaign.stampReleaseWaiver(dayJob, existingWaiver.stageVice, existingWaiver.lienGoal);
+            statusBanner = 'Updated Day Job perk on your Studio Contract!';
+          },
+        );
+        renderWaiverChoiceSection(
+          '2. STAGE STYLE (MULTIPLIER PERK)',
+          STAGE_VICE_LABELS_V7,
+          existingWaiver.stageVice,
+          (stageVice) => {
+            this.campaign.stampReleaseWaiver(existingWaiver.dayJob, stageVice, existingWaiver.lienGoal);
+            statusBanner = 'Updated Stage Style perk on your Studio Contract!';
+          },
+        );
+        renderWaiverChoiceSection(
+          '3. BACKSTAGE MOTIVE & $222K BUYOUT TRACK',
+          LIEN_GOAL_LABELS_V7,
+          existingWaiver.lienGoal,
+          (lienGoal) => {
+            this.campaign.stampReleaseWaiver(existingWaiver.dayJob, existingWaiver.stageVice, lienGoal);
+            statusBanner = 'Updated Backstage Motive on your Studio Contract!';
+          },
+        );
+        body.appendChild(waiverWrap);
       }
-      body.appendChild(catalogList);
 
       const footer = document.createElement('div');
       footer.className = 'ws7-sheet-footer';
@@ -5687,18 +6141,22 @@ export class BroadcastChromeUIV7 {
       this.hideUtilityModalStage();
       onClose?.();
     };
-    let selectedSeason: 1 | 2 | 3 | 4 = this.campaign.getState().season;
-    let selectedRegime: CoupRegimeIdV7 = this.campaign.getState().activeCoupRegime;
+    const saveSnap = this.campaign.getState();
+    let selectedChapter = Math.max(1, Math.min(10, Math.ceil(saveSnap.currentEpisode / 9)));
+    let selectedRegime: CoupRegimeIdV7 = saveSnap.activeCoupRegime;
+    let pendingSpoilerEp: number | null = null;
 
     const render = (): void => {
+      const save = this.campaign.getState();
+      const highestReached = Math.max(1, save.currentEpisode, save.episodesWon + 1);
       const panel = document.createElement('div');
       panel.className = 'ws7-mahogany-panel';
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-label', '90-Episode Broadcast Archive');
 
       const header = this.createDismissibleSheetHeader(
-        '1966 TV GUIDE SCHEDULE · 90 BROADCAST EPISODES',
-        'Jump to Any Episode (S01E01 – S04E90)',
+        '1966 TV GUIDE SCHEDULE · 10 CHAPTERS × 9 EPISODES',
+        'Broadcast Archive (S01E01 – S04E90)',
         dismiss,
         'Close Episode Archive',
       );
@@ -5706,39 +6164,30 @@ export class BroadcastChromeUIV7 {
       const body = document.createElement('div');
       body.className = 'ws7-sheet-body';
 
-      const seasonTabs = document.createElement('div');
-      seasonTabs.className = 'ws7-tab-rail';
-      const ranges: ReadonlyArray<{
-        s: 1 | 2 | 3 | 4;
-        shortLabel: string;
-        longSuffix: string;
-        rangeText: string;
-        start: number;
-        end: number;
-      }> = [
-        { s: 1, shortLabel: 'S1', longSuffix: ' · STUDIO 6A', rangeText: '1–22', start: 1, end: 22 },
-        { s: 2, shortLabel: 'S2', longSuffix: ' · ROADSHOW', rangeText: '23–45', start: 23, end: 45 },
-        { s: 3, shortLabel: 'S3', longSuffix: ' · REGIMES', rangeText: '46–68', start: 46, end: 68 },
-        { s: 4, shortLabel: 'S4', longSuffix: ' · SANCTUM', rangeText: '69–90', start: 69, end: 90 },
-      ];
-      for (const r of ranges) {
+      const chapterTabs = document.createElement('div');
+      chapterTabs.className = 'ws7-tab-rail ws7-chapter-tab-grid';
+      for (let ch = 1; ch <= 10; ch += 1) {
+        const startEp = (ch - 1) * 9 + 1;
+        const endEp = ch * 9;
+        const chLocked = startEp > highestReached;
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'ws7-tab-btn';
-        b.dataset.active = selectedSeason === r.s ? 'true' : 'false';
-        b.innerHTML = `<span>${r.shortLabel}<span class="ws7-tab-long">${r.longSuffix}</span></span><span class="ws7-tab-sub">${r.rangeText}</span>`;
+        b.dataset.active = selectedChapter === ch ? 'true' : 'false';
+        b.innerHTML = `<span style="white-space:nowrap;">CH ${ch}${chLocked ? '🔒' : ''}</span><span class="ws7-tab-sub">EP ${startEp}–${endEp}</span>`;
         b.addEventListener('click', () => {
-          selectedSeason = r.s;
-          if (selectedSeason >= 3 && selectedRegime === 'NONE') {
+          selectedChapter = ch;
+          pendingSpoilerEp = null;
+          if (selectedChapter >= 6 && selectedRegime === 'NONE') {
             selectedRegime = 'REGIME_A_ROZ_PHARMA';
           }
           render();
         });
-        seasonTabs.appendChild(b);
+        chapterTabs.appendChild(b);
       }
-      body.appendChild(seasonTabs);
+      body.appendChild(chapterTabs);
 
-      if (selectedSeason >= 3) {
+      if (selectedChapter >= 6) {
         const regimeBand = document.createElement('div');
         regimeBand.className = 'ws7-sheet-band';
         regimeBand.dataset.surface = 'deep';
@@ -5765,13 +6214,55 @@ export class BroadcastChromeUIV7 {
         body.appendChild(regimeBand);
       }
 
-      const activeRange = ranges.find((r) => r.s === selectedSeason) ?? ranges[0];
-      const currentEp = this.campaign.getState().currentEpisode;
+      if (pendingSpoilerEp !== null) {
+        const spoilerBp = this.campaign.buildEpisodeBlueprint(pendingSpoilerEp);
+        const spoilerWarn = document.createElement('div');
+        spoilerWarn.className = 'ws7-vellum-card';
+        spoilerWarn.dataset.accent = 'tangerine';
+        spoilerWarn.style.display = 'flex';
+        spoilerWarn.style.flexDirection = 'column';
+        spoilerWarn.style.gap = '8px';
+        spoilerWarn.innerHTML = `
+          <div style="font-family:var(--ws7-font-broadcast);font-size:14px;font-weight:900;color:#b32620;">⚠️ UNPLAYED CHAPTER PREVIEW — SPOILER WARNING</div>
+          <div style="font-size:14px;font-weight:700;color:#121a2b;">You have not unlocked ${spoilerBp.code} yet. Jumping ahead may spoil later Control Booth twists and rival storylines.</div>
+        `;
+        const confirmRow = document.createElement('div');
+        confirmRow.className = 'ws7-btn-row';
+        const confirmBtn = document.createElement('button');
+        confirmBtn.type = 'button';
+        confirmBtn.className = 'ws7-crimson-btn';
+        confirmBtn.textContent = `CONFIRM SPOILER PREVIEW · ${spoilerBp.code}`;
+        confirmBtn.addEventListener('click', () => {
+          const targetEp = pendingSpoilerEp!;
+          this.hideUtilityModalStage();
+          this.campaign.jumpToEpisode(
+            targetEp,
+            targetEp >= 46 && selectedRegime !== 'NONE' ? selectedRegime : undefined,
+          );
+          void this.launchCampaignFlow();
+        });
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'ws7-secondary-btn';
+        cancelBtn.textContent = 'CANCEL';
+        cancelBtn.addEventListener('click', () => {
+          pendingSpoilerEp = null;
+          render();
+        });
+        confirmRow.append(confirmBtn, cancelBtn);
+        spoilerWarn.appendChild(confirmRow);
+        body.appendChild(spoilerWarn);
+      }
+
+      const startEp = (selectedChapter - 1) * 9 + 1;
+      const endEp = Math.min(90, selectedChapter * 9);
+      const currentEp = save.currentEpisode;
       const epList = document.createElement('div');
       epList.className = 'ws7-editorial-list';
-      for (let ep = activeRange.start; ep <= activeRange.end; ep += 1) {
+      for (let ep = startEp; ep <= endEp; ep += 1) {
         const bp = this.campaign.buildEpisodeBlueprint(ep);
         const isCurrent = ep === currentEp;
+        const isUnreached = ep > highestReached;
         const row = document.createElement('div');
         row.className = 'ws7-editorial-row';
         row.dataset.unlocked = isCurrent ? 'true' : 'false';
@@ -5779,19 +6270,24 @@ export class BroadcastChromeUIV7 {
         const meta = document.createElement('div');
         meta.className = 'ws7-editorial-meta';
         meta.innerHTML = `
-          <div style="font-family:var(--ws7-font-broadcast);font-size:14px;font-weight:900;color:${isCurrent ? '#b86800' : '#007d8c'};">${bp.code}${isCurrent ? ' · ★ CURRENT' : ''} · vs ${CAST_PROFILES_V7[bp.rivalId].name}</div>
-          <div style="font-size:15.5px;font-weight:800;color:#121a2b;">${bp.title}</div>
+          <div style="font-family:var(--ws7-font-broadcast);font-size:14px;font-weight:900;color:${isCurrent ? '#b86800' : isUnreached ? '#7a4b2b' : '#007d8c'};">${bp.code}${isCurrent ? ' · ★ CURRENT' : isUnreached ? ' · 🔒 UNPLAYED PREVIEW' : ' · ✓ UNLOCKED'} · vs ${CAST_PROFILES_V7[bp.rivalId].name}</div>
+          <div style="font-size:15.5px;font-weight:800;color:#121a2b;">${isUnreached ? `Chapter ${selectedChapter} Broadcast (Spoiler Locked)` : bp.title}</div>
         `;
         const cueBtn = document.createElement('button');
         cueBtn.type = 'button';
-        cueBtn.className = 'ws7-primary-btn';
+        cueBtn.className = isUnreached ? 'ws7-secondary-btn' : 'ws7-primary-btn';
         cueBtn.style.flex = '0 0 auto';
-        cueBtn.textContent = `PLAY ${bp.code}`;
+        cueBtn.textContent = isUnreached ? `PREVIEW ${bp.code} 🔒` : `PLAY ${bp.code}`;
         cueBtn.addEventListener('click', () => {
+          if (isUnreached) {
+            pendingSpoilerEp = ep;
+            render();
+            return;
+          }
           this.hideUtilityModalStage();
           this.campaign.jumpToEpisode(
             ep,
-            selectedSeason >= 3 && selectedRegime !== 'NONE' ? selectedRegime : undefined,
+            ep >= 46 && selectedRegime !== 'NONE' ? selectedRegime : undefined,
           );
           void this.launchCampaignFlow();
         });
@@ -5821,26 +6317,179 @@ export class BroadcastChromeUIV7 {
 
   public openSettingsModal(onClose?: () => void): void {
     let resetSaveArmed = false;
+    let isCheckingUpdate = false;
+    let updateStatusLine = '';
+    let updateResult: BroadcastUpdateCheckResult | null = null;
+    let fsStatusNote = '';
+
     const dismiss = (): void => {
       this.hideUtilityModalStage();
       onClose?.();
     };
+
     const render = (): void => {
       const settings = this.campaign.getState().settings;
       const panel = document.createElement('div');
       panel.className = 'ws7-mahogany-panel';
       panel.setAttribute('role', 'dialog');
-      panel.setAttribute('aria-label', 'Studio Audio and Broadcast Desk');
+      panel.setAttribute('aria-label', 'Options, Broadcast Control and Audio Mixer');
 
       const header = this.createDismissibleSheetHeader(
-        'STUDIO 6A MASTER CONTROL · SOUND & OPTIONS',
-        'Studio Audio & Broadcast Desk',
+        `STUDIO 6A MASTER CONTROL · BUILD ${BROADCAST_BUILD_VERSION}`,
+        'Options & Studio Control',
         dismiss,
-        'Close Sound and Options',
+        'Close Options',
       );
 
       const body = document.createElement('div');
       body.className = 'ws7-sheet-body';
+
+      // 1. Primary Broadcast Controls: Full Screen + Search for Update + Rules & Stats
+      const systemBand = document.createElement('div');
+      systemBand.className = 'ws7-sheet-band';
+      systemBand.dataset.surface = 'cream';
+
+      const systemMeta = document.createElement('div');
+      systemMeta.style.cssText =
+        'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:10px;padding-bottom:8px;border-bottom:1.5px solid rgba(110,59,35,0.2);';
+      systemMeta.innerHTML = `
+        <span style="font-family:var(--ws7-font-broadcast);font-size:13.5px;font-weight:900;letter-spacing:0.06em;color:#5c301b;">BROADCAST BUILD ${BROADCAST_BUILD_VERSION}${isCheckingUpdate ? ' · CHECKING MASTER CONTROL...' : ''}</span>
+        <span data-role="update-status-inline" style="font-size:13px;font-weight:700;color:${updateResult?.status === 'UPDATE_AVAILABLE' ? '#00737b' : '#2b1d12'};">${updateStatusLine}</span>
+      `;
+
+      const systemBtnRow = document.createElement('div');
+      systemBtnRow.className = 'ws7-btn-row';
+
+      const fsToggleBtn = document.createElement('button');
+      fsToggleBtn.type = 'button';
+      fsToggleBtn.dataset.action = 'toggle-fullscreen';
+      const fsNow = isDocumentFullscreenV7();
+      fsToggleBtn.className = fsNow ? 'ws7-teal-btn' : 'ws7-secondary-btn';
+      fsToggleBtn.setAttribute('aria-pressed', String(fsNow));
+      fsToggleBtn.style.minHeight = '44px';
+      fsToggleBtn.style.fontSize = '13.5px';
+      fsToggleBtn.innerHTML = `${icon1966(fsNow ? 'EXIT_FULLSCREEN' : 'FULLSCREEN', 16)}<span>${fsNow ? 'EXIT FULL SCREEN' : 'ENTER FULL SCREEN'}</span>`;
+      fsToggleBtn.addEventListener('click', () => {
+        void (async () => {
+          const res = await toggleDocumentFullscreenV7();
+          this.syncFullscreenButtonState();
+          if (!res.ok) {
+            fsStatusNote =
+              res.reason === 'UNSUPPORTED_IOS'
+                ? 'Tap Safari Share then Add to Home Screen for full-screen mode on iPhone.'
+                : 'Full screen is restricted by this browser window.';
+          } else {
+            fsStatusNote = '';
+          }
+          if (this.isUtilityModalOpen()) render();
+        })();
+      });
+
+      const updateBtn = document.createElement('button');
+      updateBtn.type = 'button';
+      updateBtn.dataset.action = 'search-for-update';
+      updateBtn.className = 'ws7-secondary-btn';
+      updateBtn.disabled = isCheckingUpdate;
+      updateBtn.style.minHeight = '44px';
+      updateBtn.style.fontSize = '13.5px';
+      updateBtn.innerHTML = `${icon1966('TV', 16)}<span>${isCheckingUpdate ? 'CHECKING FEED...' : 'SEARCH FOR UPDATE'}</span>`;
+      updateBtn.addEventListener('click', () => {
+        if (isCheckingUpdate) return;
+        isCheckingUpdate = true;
+        updateStatusLine = '';
+        render();
+        void (async () => {
+          try {
+            const res = await checkForBroadcastUpdate();
+            updateResult = res;
+            updateStatusLine = res.message;
+          } finally {
+            isCheckingUpdate = false;
+            if (this.isUtilityModalOpen()) render();
+          }
+        })();
+      });
+
+      const turboToggleBtn = document.createElement('button');
+      turboToggleBtn.type = 'button';
+      turboToggleBtn.dataset.action = 'toggle-turbo';
+      turboToggleBtn.className = this.turboModeEnabled ? 'ws7-teal-btn' : 'ws7-secondary-btn';
+      turboToggleBtn.setAttribute('aria-pressed', String(this.turboModeEnabled));
+      turboToggleBtn.title = 'Toggle 4× Turbo Rival Turn Speed';
+      turboToggleBtn.style.minHeight = '44px';
+      turboToggleBtn.style.fontSize = '13.5px';
+      turboToggleBtn.innerHTML = `${icon1966('STARBURST', 16)}<span>TURBO RIVAL: ${this.turboModeEnabled ? 'ON (4×)' : 'OFF'}</span>`;
+      turboToggleBtn.addEventListener('click', () => {
+        if (this.callbacks.onToggleTurbo) {
+          this.callbacks.onToggleTurbo();
+        } else {
+          this.turboModeEnabled = !this.turboModeEnabled;
+        }
+        this.syncTurboModalButtonState();
+        if (this.isUtilityModalOpen()) render();
+      });
+
+      systemBtnRow.append(turboToggleBtn, fsToggleBtn, updateBtn);
+
+      if (updateResult?.status === 'UPDATE_AVAILABLE') {
+        const applyUpdateBtn = document.createElement('button');
+        applyUpdateBtn.type = 'button';
+        applyUpdateBtn.dataset.action = 'apply-broadcast-update';
+        applyUpdateBtn.className = 'ws7-primary-btn';
+        applyUpdateBtn.style.minHeight = '44px';
+        applyUpdateBtn.style.fontSize = '13.5px';
+        applyUpdateBtn.innerHTML = `${icon1966('STARBURST', 16)}<span>APPLY UPDATE NOW</span>`;
+        applyUpdateBtn.addEventListener('click', () => {
+          updateStatusLine = 'Updating Studio 6A broadcast build...';
+          render();
+          void applyBroadcastUpdateNow();
+        });
+        systemBtnRow.appendChild(applyUpdateBtn);
+      }
+
+      const rulesOptBtn = document.createElement('button');
+      rulesOptBtn.type = 'button';
+      rulesOptBtn.dataset.action = 'how-to-play';
+      rulesOptBtn.className = 'ws7-secondary-btn';
+      rulesOptBtn.style.minHeight = '44px';
+      rulesOptBtn.style.fontSize = '13.5px';
+      rulesOptBtn.innerHTML = `${icon1966('NOTEBOOK', 16)}<span>RULES / HOW TO PLAY</span>`;
+      rulesOptBtn.addEventListener('click', () => {
+        this.hideUtilityModalStage();
+        if (this.callbacks.onOpenHowToPlay) {
+          this.callbacks.onOpenHowToPlay();
+        } else {
+          this.openHowToPlayModal(onClose);
+        }
+      });
+
+      const statsOptBtn = document.createElement('button');
+      statsOptBtn.type = 'button';
+      statsOptBtn.dataset.action = 'career-stats';
+      statsOptBtn.className = 'ws7-secondary-btn';
+      statsOptBtn.style.minHeight = '44px';
+      statsOptBtn.style.fontSize = '13.5px';
+      statsOptBtn.innerHTML = `${icon1966('CROWN', 16)}<span>CONTESTANT STATS</span>`;
+      statsOptBtn.addEventListener('click', () => {
+        this.hideUtilityModalStage();
+        if (this.callbacks.onOpenCareerStats) {
+          this.callbacks.onOpenCareerStats();
+        } else {
+          this.openTrophyVaultModal(onClose);
+        }
+      });
+
+      systemBtnRow.append(rulesOptBtn, statsOptBtn);
+      systemBand.append(systemMeta, systemBtnRow);
+
+      if (fsStatusNote) {
+        const fsNoteEl = document.createElement('div');
+        fsNoteEl.style.cssText =
+          'margin-top:8px;font-size:13px;font-weight:700;color:#8a2709;text-align:center;';
+        fsNoteEl.textContent = fsStatusNote;
+        systemBand.appendChild(fsNoteEl);
+      }
+      body.appendChild(systemBand);
 
       const sliders: ReadonlyArray<{
         key:
@@ -5926,6 +6575,8 @@ export class BroadcastChromeUIV7 {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = current ? 'ws7-teal-btn' : 'ws7-secondary-btn';
+        b.style.minHeight = '44px';
+        b.style.fontSize = '13.5px';
         b.textContent = `${label}: ${current ? 'ON' : 'OFF'}`;
         b.addEventListener('click', () => {
           const updated = this.campaign.updateSettings(patch);
@@ -5936,27 +6587,7 @@ export class BroadcastChromeUIV7 {
         return b;
       };
 
-      const fsToggleBtn = document.createElement('button');
-      fsToggleBtn.type = 'button';
-      const fsNow = isDocumentFullscreenV7();
-      fsToggleBtn.className = fsNow ? 'ws7-teal-btn' : 'ws7-secondary-btn';
-      fsToggleBtn.textContent = `⛶ FULL SCREEN: ${fsNow ? 'ON' : 'OFF'}`;
-      fsToggleBtn.addEventListener('click', () => {
-        void (async () => {
-          if (this.callbacks.onToggleFullscreen) {
-            this.callbacks.onToggleFullscreen();
-            window.setTimeout(() => {
-              if (this.isUtilityModalOpen()) render();
-            }, 120);
-          } else {
-            await this.handleFullscreenToggle();
-            if (this.isUtilityModalOpen()) render();
-          }
-        })();
-      });
-
       toggleRow.append(
-        fsToggleBtn,
         makeToggle('HAPTICS', settings.hapticsEnabled, {
           hapticsEnabled: !settings.hapticsEnabled,
         }),
@@ -5975,6 +6606,8 @@ export class BroadcastChromeUIV7 {
       const introToggleBtn = document.createElement('button');
       introToggleBtn.type = 'button';
       introToggleBtn.className = introEnabled ? 'ws7-teal-btn' : 'ws7-secondary-btn';
+      introToggleBtn.style.minHeight = '44px';
+      introToggleBtn.style.fontSize = '13.5px';
       introToggleBtn.textContent = `10S TV INTRO: ${introEnabled ? 'ON' : 'OFF'}`;
       introToggleBtn.addEventListener('click', () => {
         const next = !introEnabled;
@@ -5989,6 +6622,8 @@ export class BroadcastChromeUIV7 {
       const tipsToggleBtn = document.createElement('button');
       tipsToggleBtn.type = 'button';
       tipsToggleBtn.className = !tipsMuted ? 'ws7-teal-btn' : 'ws7-secondary-btn';
+      tipsToggleBtn.style.minHeight = '44px';
+      tipsToggleBtn.style.fontSize = '13.5px';
       tipsToggleBtn.textContent = `1ST-TIME TIPS: ${!tipsMuted ? 'ON' : 'MUTED'}`;
       tipsToggleBtn.addEventListener('click', () => {
         const nextMuted = !tipsMuted;
@@ -6002,7 +6637,9 @@ export class BroadcastChromeUIV7 {
       const resetTipsBtn = document.createElement('button');
       resetTipsBtn.type = 'button';
       resetTipsBtn.className = 'ws7-secondary-btn';
-      resetTipsBtn.textContent = '↻ RESET QUESTION TIPS';
+      resetTipsBtn.style.minHeight = '44px';
+      resetTipsBtn.style.fontSize = '13.5px';
+      resetTipsBtn.innerHTML = `${icon1966('REPLAY', 16)}<span>RESET QUESTION TIPS</span>`;
       resetTipsBtn.addEventListener('click', () => {
         resetSeenStudioGuidesV8();
         const updated = this.campaign.updateSettings({ muteAutoQuestionTips: false });
@@ -6012,7 +6649,18 @@ export class BroadcastChromeUIV7 {
         render();
       });
 
-      toggleRow.append(introToggleBtn, tipsToggleBtn, resetTipsBtn);
+      const replayIntroBtn = document.createElement('button');
+      replayIntroBtn.type = 'button';
+      replayIntroBtn.className = 'ws7-secondary-btn';
+      replayIntroBtn.style.minHeight = '44px';
+      replayIntroBtn.style.fontSize = '13.5px';
+      replayIntroBtn.innerHTML = `${icon1966('TV', 16)}<span>REPLAY INTRO</span>`;
+      replayIntroBtn.addEventListener('click', () => {
+        this.hideUtilityModalStage();
+        this.callbacks.onReplayShowIntro?.();
+      });
+
+      toggleRow.append(introToggleBtn, tipsToggleBtn, resetTipsBtn, replayIntroBtn);
       toggleBand.appendChild(toggleRow);
       body.appendChild(toggleBand);
 
@@ -6037,6 +6685,8 @@ export class BroadcastChromeUIV7 {
         const db = document.createElement('button');
         db.type = 'button';
         db.className = currentDiff === d.id ? 'ws7-teal-btn' : 'ws7-secondary-btn';
+        db.style.minHeight = '44px';
+        db.style.fontSize = '13.5px';
         db.textContent = d.label;
         db.addEventListener('click', () => {
           const updated = this.campaign.updateSettings({ difficultyMode: d.id });
@@ -6065,6 +6715,8 @@ export class BroadcastChromeUIV7 {
         resetSaveBtn.type = 'button';
         resetSaveBtn.className = 'ws7-secondary-btn';
         resetSaveBtn.dataset.action = 'reset-save';
+        resetSaveBtn.style.minHeight = '44px';
+        resetSaveBtn.style.fontSize = '13.5px';
         resetSaveBtn.textContent = 'RESET SAVE';
         resetSaveBtn.addEventListener('click', () => {
           resetSaveArmed = true;
@@ -6076,6 +6728,8 @@ export class BroadcastChromeUIV7 {
         confirmResetBtn.type = 'button';
         confirmResetBtn.className = 'ws7-primary-btn';
         confirmResetBtn.dataset.action = 'confirm-reset-save';
+        confirmResetBtn.style.minHeight = '44px';
+        confirmResetBtn.style.fontSize = '13.5px';
         confirmResetBtn.style.background = '#B8253E';
         confirmResetBtn.style.borderColor = '#8C182C';
         confirmResetBtn.style.color = '#FFFDF7';
@@ -6123,6 +6777,8 @@ export class BroadcastChromeUIV7 {
         cancelResetBtn.type = 'button';
         cancelResetBtn.className = 'ws7-secondary-btn';
         cancelResetBtn.dataset.action = 'cancel-reset-save';
+        cancelResetBtn.style.minHeight = '44px';
+        cancelResetBtn.style.fontSize = '13.5px';
         cancelResetBtn.textContent = 'CANCEL';
         cancelResetBtn.addEventListener('click', () => {
           resetSaveArmed = false;
@@ -6155,7 +6811,7 @@ export class BroadcastChromeUIV7 {
           const propBtn = document.createElement('button');
           propBtn.type = 'button';
           propBtn.className = 'ws7-teal-btn';
-          propBtn.textContent = '★ PROP SHOP';
+          propBtn.innerHTML = `${icon1966('GIFT', 16)}<span>PROP SHOP</span>`;
           propBtn.addEventListener('click', () => {
             this.openPropTrunkModal(true);
           });
@@ -6181,13 +6837,17 @@ export class BroadcastChromeUIV7 {
   }
 
   public isUtilityModalOpen(): boolean {
-    return !this.utilityModalStageEl.classList.contains('ws7-hidden');
+    return (
+      !this.utilityModalStageEl.classList.contains('ws7-hidden') ||
+      this.mobileHudMenuOpen ||
+      !this.mobileHudDrawerEl.classList.contains('ws7-hidden')
+    );
   }
 
   public isAnyModalOpen(): boolean {
     return (
       !this.modalStageEl.classList.contains('ws7-hidden') ||
-      !this.utilityModalStageEl.classList.contains('ws7-hidden')
+      this.isUtilityModalOpen()
     );
   }
 
@@ -6292,6 +6952,7 @@ export class BroadcastChromeUIV7 {
 
   private mountModalContent(content: HTMLElement, onDismiss?: () => void): void {
     this.clearScoreDeltaPops();
+    this.clearToastQueueAndTimers();
     if (this.activeModalCleanup) {
       this.activeModalCleanup();
       this.activeModalCleanup = null;
@@ -6345,6 +7006,7 @@ export class BroadcastChromeUIV7 {
       this.callbacks.onUtilityModalStateChange?.(false);
     }
     this.syncBoardModeRibbonVisibility();
+    this.pumpToastQueue();
   }
 
   private clearActiveTimer(): void {

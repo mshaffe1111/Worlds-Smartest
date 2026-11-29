@@ -310,14 +310,12 @@ export async function openShowroomModalV9(
       'display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end;';
 
     const cashBadge = document.createElement('span');
-    cashBadge.className = 'ws9-pill-badge';
     cashBadge.style.cssText =
-      'background:var(--ws9-gold,#f2a922);color:var(--ws9-ink,#141b29);font-size:13px;font-weight:900;';
+      "display:inline-flex;align-items:center;padding:5px 10px;border-radius:8px;border:1.5px solid #d9a441;background:linear-gradient(180deg, #1b1510 0%, #0d0a07 100%);box-shadow:inset 0 2px 5px rgba(0,0,0,0.65);color:#ffd966;font-family:'Michroma','Chakra Petch',sans-serif;font-size:12px;font-weight:900;letter-spacing:0.04em;white-space:nowrap;font-variant-numeric:tabular-nums;";
 
     const ticketBadge = document.createElement('span');
-    ticketBadge.className = 'ws9-pill-badge';
     ticketBadge.style.cssText =
-      'background:var(--ws9-cream-bright,#fffdf7);color:var(--ws9-walnut-deep,#5c301b);font-size:12px;';
+      "display:inline-flex;align-items:center;padding:5px 10px;border-radius:8px;border:1.5px solid rgba(217,164,65,0.75);background:linear-gradient(180deg, #1b1510 0%, #0d0a07 100%);box-shadow:inset 0 2px 5px rgba(0,0,0,0.65);font-family:'Michroma','Chakra Petch',sans-serif;font-size:11.5px;font-weight:800;letter-spacing:0.03em;white-space:nowrap;font-variant-numeric:tabular-nums;";
 
     const plinkoLaunchBtn = document.createElement('button');
     plinkoLaunchBtn.type = 'button';
@@ -327,7 +325,7 @@ export async function openShowroomModalV9(
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'ws9-btn ws9-btn-cream';
-    closeBtn.style.cssText = 'min-height:44px;padding:6px 12px;font-size:13px;';
+    closeBtn.style.cssText = 'min-width:48px;min-height:48px;padding:8px 14px;font-size:13px;';
     closeBtn.textContent = 'DONE ✕';
 
     headerActions.appendChild(cashBadge);
@@ -399,16 +397,12 @@ export async function openShowroomModalV9(
     };
 
     const updateHeaderAndTabs = (ledger: ShowroomStateV9): void => {
-      cashBadge.textContent = `SHOWROOM CASH: $${ledger.showroomCash.toLocaleString()} SC`;
-      ticketBadge.textContent = `🎟️ TICKETS: ${ledger.freeCurtainTickets}`;
-      ticketBadge.style.background =
-        ledger.freeCurtainTickets > 0
-          ? 'var(--ws9-emerald, #15803d)'
-          : 'var(--ws9-cream-bright, #fffdf7)';
+      cashBadge.textContent = `SHOWROOM CASH: $${ledger.showroomCash.toLocaleString()}`;
+      ticketBadge.textContent = `· FREE TICKETS: ${ledger.freeCurtainTickets}`;
       ticketBadge.style.color =
         ledger.freeCurtainTickets > 0
-          ? 'var(--ws9-cream-bright, #fffdf7)'
-          : 'var(--ws9-walnut-deep, #5c301b)';
+          ? '#aef7cb'
+          : 'var(--ws9-cream-bright, #fffdf7)';
       plinkoLaunchBtn.textContent = `★ PLINKO (${ledger.plinkoTokens})`;
 
       for (const [id, btn] of tabBtns.entries()) {
@@ -447,6 +441,15 @@ export async function openShowroomModalV9(
 
     plinkoLaunchBtn.addEventListener('click', () => {
       opts.onPlayTapSfx?.();
+      const currentLedger = loadShowroomLedgerV9();
+      if (currentLedger.plinkoTokens <= 0 && currentLedger.showroomCash < 400) {
+        setToast('EARN PLINKO TOKENS IN CHAPTERS, SWEEPS & 7-DAY DAILY', 'WARN');
+        renderAll();
+        return;
+      }
+      if (currentLedger.plinkoTokens <= 0) {
+        setToast('EARN PLINKO TOKENS IN CHAPTERS, SWEEPS & 7-DAY DAILY — OR PLAY FOR $400 SHOWROOM DOLLARS', 'INFO');
+      }
       void launchPlinkoOverlay();
     });
 
@@ -494,19 +497,18 @@ export async function openShowroomModalV9(
       const costLabel =
         ledger.freeCurtainTickets > 0
           ? 'FREE CURTAIN TICKET!'
-          : `$${CURTAIN_ENTRY_COST_SC} SC PER PULL`;
+          : `$${CURTAIN_ENTRY_COST_SC} SHOWROOM DOLLARS PER PULL`;
 
       const curtainTop = document.createElement('div');
       curtainTop.style.cssText =
-        'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:rgba(250,242,223,0.95);padding:10px 12px;border-radius:12px;border:2px solid var(--ws9-brass,#d9a441);';
+        'display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;background:rgba(250,242,223,0.95);padding:10px 14px;border-radius:10px;border-bottom:2px solid var(--ws9-brass,#d9a441);';
       curtainTop.innerHTML = `
         <div>
           <div style="font-size:16px;font-weight:900;color:var(--ws9-walnut-deep,#5c301b);">🎭 3-BAY VELVET CURTAIN GAMBLE</div>
-          <div style="font-size:12px;font-weight:700;color:var(--ws9-ink,#141b29);">Win Grand Prizes, +1 Plinko Token, or Collectible Zonks (+$150 Laugh Rebate)!</div>
+          <div style="font-size:13px;font-weight:700;color:var(--ws9-ink,#141b29);">Win Grand Prizes, +1 Plinko Token, or Collectible Zonks (+$150 Laugh Rebate)</div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-          <span class="ws9-pill-badge" style="background:${ledger.freeCurtainTickets > 0 ? '#15803d' : '#f2a922'};color:${ledger.freeCurtainTickets > 0 ? '#fffdf7' : '#141b29'};">${costLabel}</span>
-          <span class="ws9-pill-badge" style="background:${pityReady ? '#15803d' : '#ede0c4'};color:${pityReady ? '#fffdf7' : '#5c301b'};">${pityReady ? '🛡️ PITY SHIELD ACTIVE (0% ZONK!)' : `🛡️ PITY SHIELD: ${ledger.consecutiveZonks}/2`}</span>
+        <div style="font-size:13px;font-weight:800;color:${pityReady ? '#15803d' : '#5c301b'};">
+          ${costLabel} · ${pityReady ? 'SAFETY NET ACTIVE (0% ZONK!)' : `SAFETY NET: ${ledger.consecutiveZonks}/2`}
         </div>
       `;
       curtainInner.appendChild(curtainTop);
@@ -572,7 +574,7 @@ export async function openShowroomModalV9(
         againBtn.textContent =
           ledger.freeCurtainTickets > 0
             ? '🎟️ PULL ANOTHER CURTAIN (FREE TICKET)'
-            : `🎭 PULL ANOTHER CURTAIN ($${CURTAIN_ENTRY_COST_SC} SC)`;
+            : `🎭 PULL ANOTHER CURTAIN ($${CURTAIN_ENTRY_COST_SC} SHOWROOM)`;
         againBtn.addEventListener('click', () => {
           opts.onPlayTapSfx?.();
           curtainRevealState = null;
@@ -601,7 +603,7 @@ export async function openShowroomModalV9(
             const res = playCurtainGambleV9(bayNum);
             if (!res.ok || !res.chosenOutcome) {
               setToast(
-                res.reason ?? `Need $${CURTAIN_ENTRY_COST_SC} SC or 1 Free Curtain Ticket.`,
+                res.reason ?? `Need $${CURTAIN_ENTRY_COST_SC} Showroom Dollars or 1 Free Curtain Ticket.`,
                 'WARN',
               );
               renderAll();
@@ -616,7 +618,7 @@ export async function openShowroomModalV9(
               curtainRevealing = false;
               const chosen = res.chosenOutcome!;
               if (chosen.kind === 'ZONK') {
-                setToast(`🎭 ZONK! ${chosen.title} (+$${chosen.cashAwardedSC} SC Laugh Rebate!)`, 'WARN');
+                setToast(`🎭 ZONK! ${chosen.title} (+$${chosen.cashAwardedSC} Showroom Laugh Rebate!)`, 'WARN');
                 opts.onPlayCurtainResultSfx?.('ZONK');
                 opts.onTriggerSignAndCrowd?.('LAUGH', 'LAUGH');
               } else if (chosen.kind === 'GRAND_SHOWCASE') {
@@ -655,10 +657,9 @@ export async function openShowroomModalV9(
       if (featuredShelfCache.length > 0) {
         const featSection = document.createElement('section');
         featSection.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
-        featSection.innerHTML = `<h3 style="margin:0;font-size:15px;font-weight:900;color:var(--ws9-walnut-deep,#5c301b);letter-spacing:0.04em;">✨ FEATURED SHOWCASE SHELF (UNOWNED FIRST)</h3>`;
+        featSection.innerHTML = `<h3 style="margin:0;font-size:15px;font-weight:900;color:var(--ws9-walnut-deep,#5c301b);letter-spacing:0.04em;">★ FEATURED SHOWCASE SHELF</h3>`;
         const featGrid = document.createElement('div');
-        featGrid.style.cssText =
-          'display:grid;grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:10px;';
+        featGrid.className = 'ws9-featured-grid';
         for (const prize of featuredShelfCache) {
           featGrid.appendChild(buildPrizeCatalogCard(prize, ownedSet.has(prize.targetId), ledger.showroomCash));
         }
@@ -740,8 +741,8 @@ export async function openShowroomModalV9(
         actionBtn.className = canAfford ? 'ws9-btn ws9-btn-gold' : 'ws9-btn ws9-btn-cream';
         actionBtn.disabled = !canAfford;
         actionBtn.textContent = canAfford
-          ? `BUY · $${prize.priceSC.toLocaleString()} SC`
-          : `NEED $${prize.priceSC.toLocaleString()} SC`;
+          ? `BUY · $${prize.priceSC.toLocaleString()} SHOWROOM`
+          : `NEED $${prize.priceSC.toLocaleString()} SHOWROOM`;
         actionBtn.addEventListener('click', () => {
           opts.onPlayTapSfx?.();
           const res = buyGrandPrizeV9(prize.targetId);
@@ -964,7 +965,7 @@ export async function openShowroomModalV9(
         const pill = document.createElement('button');
         pill.type = 'button';
         pill.className = denFilterSlot === st.id ? 'ws9-btn ws9-btn-peacock' : 'ws9-btn ws9-btn-cream';
-        pill.style.cssText = 'min-height:34px;min-width:44px;padding:3px 9px;font-size:10.5px;';
+        pill.style.cssText = 'min-height:44px;min-width:44px;padding:6px 12px;font-size:13px;';
         pill.textContent = st.label;
         pill.addEventListener('click', () => {
           opts.onPlayTapSfx?.();
@@ -1007,13 +1008,13 @@ export async function openShowroomModalV9(
         infoCol.style.cssText = 'flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;';
         infoCol.innerHTML = `
           <div style="font-size:12.5px;font-weight:900;color:var(--ws9-ink,#141b29);line-height:1.2;">${p.name}</div>
-          <div style="font-size:11px;font-weight:700;color:var(--ws9-walnut,#6e3b23);">${owned ? `${p.roomSlot.replace('_', ' ')}` : `Unowned · $${p.priceSC.toLocaleString()} SC`}</div>
+          <div style="font-size:13px;font-weight:700;color:var(--ws9-walnut,#6e3b23);">${owned ? `${p.roomSlot.replace('_', ' ')}` : `Unowned · $${p.priceSC.toLocaleString()} Showroom`}</div>
         `;
         if (owned) {
           const pinBtn = document.createElement('button');
           pinBtn.type = 'button';
           pinBtn.className = pinned ? 'ws9-btn ws9-btn-peacock' : 'ws9-btn ws9-btn-cream';
-          pinBtn.style.cssText = 'min-height:34px;padding:4px 8px;font-size:11px;';
+          pinBtn.style.cssText = 'min-height:44px;padding:6px 10px;font-size:13px;';
           pinBtn.textContent = pinned ? '📌 PINNED ✓' : '📌 PIN TO DEN';
           pinBtn.addEventListener('click', () => {
             opts.onPlayTapSfx?.();
@@ -1061,7 +1062,7 @@ export async function openShowroomModalV9(
           const pinBtn = document.createElement('button');
           pinBtn.type = 'button';
           pinBtn.className = pinned ? 'ws9-btn ws9-btn-cerise' : 'ws9-btn ws9-btn-cream';
-          pinBtn.style.cssText = 'min-height:34px;padding:4px 8px;font-size:11px;';
+          pinBtn.style.cssText = 'min-height:44px;padding:6px 10px;font-size:13px;';
           pinBtn.textContent = pinned ? '📌 PINNED ✓' : '📌 PIN ZONK';
           pinBtn.addEventListener('click', () => {
             opts.onPlayTapSfx?.();
@@ -1404,8 +1405,8 @@ export async function openShowroomModalV9(
             actionBtn.className = canAfford ? 'ws9-btn ws9-btn-tangerine' : 'ws9-btn ws9-btn-cream';
             actionBtn.disabled = !canAfford;
             actionBtn.textContent = canAfford
-              ? `BUY & EQUIP · $${item.priceSC.toLocaleString()} SC`
-              : `NEED $${item.priceSC.toLocaleString()} SC`;
+              ? `BUY & EQUIP · $${item.priceSC.toLocaleString()} SHOWROOM`
+              : `NEED $${item.priceSC.toLocaleString()} SHOWROOM`;
           }
 
           actionBtn.addEventListener('click', () => {

@@ -875,3 +875,245 @@ export function subscribeOfflineStatus(cb: OfflineStatusListener): () => void {
     subscribers.delete(cb);
   };
 }
+
+// ============================================================================
+// Broadcast Build Update Check & Clean Cache Refresh (v10.1 Master Control)
+// ============================================================================
+
+export const BROADCAST_BUILD_VERSION = 'v10.1';
+
+export type BroadcastUpdateStatus =
+  | 'UP_TO_DATE'
+  | 'UPDATE_AVAILABLE'
+  | 'OFFLINE_OR_ERROR';
+
+export interface BroadcastUpdateCheckResult {
+  readonly status: BroadcastUpdateStatus;
+  readonly buildVersion: string;
+  readonly message: string;
+  readonly waitingServiceWorker: boolean;
+  readonly assetMismatch: boolean;
+  readonly localSignature: string;
+  readonly remoteSignature: string;
+}
+
+function normalizeAssetSignatureToken(rawUrl: string): string {
+  const cleaned = rawUrl.trim().split('#')[0].split('?')[0];
+  if (!cleaned) return '';
+  const parts = cleaned.split('/').filter(Boolean);
+  return parts[parts.length - 1] ?? cleaned;
+}
+
+function collectCurrentDocumentBundleTokens(): string[] {
+  if (typeof document === 'undefined') return [];
+  const tokens = new Set<string>();
+  const scripts = document.querySelectorAll<HTMLScriptElement>('script[src]');
+  for (const sc of scripts) {
+    const attr = sc.getAttribute('src') ?? sc.src;
+    const tok = normalizeAssetSignatureToken(attr);
+    if (tok && /\.(?:m?js)$/i.test(tok)) {
+      tokens.add(tok);
+    }
+  }
+  const links = document.querySelectorAll<HTMLLinkElement>('link[rel~="stylesheet"][href]');
+  for (const ln of links) {
+    const attr = ln.getAttribute('href') ?? ln.href;
+    const tok = normalizeAssetSignatureToken(attr);
+    if (tok && /\.css$/i.test(tok)) {
+      tokens.add(tok);
+    }
+  }
+  return Array.from(tokens).sort();
+}
+
+function parseRemoteHtmlBundleTokens(html: string): string[] {
+  const tokens = new Set<string>();
+  const scriptRe = /<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = scriptRe.exec(html)) !== null) {
+    const tok = normalizeAssetSignatureToken(m[1]);
+    if (tok && /\.(?:m?js)$/i.test(tok)) {
+      tokens.add(tok);
+    }
+  }
+  const linkTagRe = /<link\b[^>]*>/gi;
+  let lm: RegExpExecArray | null;
+  while ((lm = linkTagRe.exec(html)) !== null) {
+    const tag = lm[0];
+    if (!/\brel=["'][^"']*stylesheet[^"']*["']/i.test(tag)) continue;
+    const hrefMatch = /\bhref=["']([^"']+)["']/i.exec(tag);
+    if (hrefMatch) {
+      const tok = normalizeAssetSignatureToken(hrefMatch[1]);
+      if (tok && /\.css$/i.test(tok)) {
+        tokens.add(tok);
+      }
+    }
+  }
+  return Array.from(tokens).sort();
+}
+
+async function checkServiceWorkersWithTimeout(timeoutMs = 1500): Promise<{
+  waitingServiceWorker: boolean;
+}> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return { waitingServiceWorker: false };
+  }
+  try {
+    const regs = await Promise.race([
+      navigator.serviceWorker.getRegistrations(),
+      new Promise<readonly ServiceWorkerRegistration[]>((resolve) =>
+        setTimeout(() => resolve([]), timeoutMs),
+      ),
+    ]);
+    let waiting = false;
+    await Promise.all(
+      regs.map(async (reg) => {
+        if (reg.waiting || reg.installing) {
+          waiting = true;
+        }
+        try {
+          await Promise.race([
+            reg.update(),
+            new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+          ]);
+          if (reg.waiting || reg.installing) {
+            waiting = true;
+          }
+        } catch {
+          // Ignore individual registration update failure (e.g. offline/dev server)
+        }
+      }),
+    );
+    return { waitingServiceWorker: waiting };
+  } catch {
+    return { waitingServiceWorker: false };
+  }
+}
+
+/**
+ * Checks IBC Master Control (`./index.html` no-store fetch + active bundle hash diff +
+ * live ServiceWorker registration update) for a newer broadcast build.
+ */
+export async function checkForBroadcastUpdate(): Promise<BroadcastUpdateCheckResult> {
+  const localTokens = collectCurrentDocumentBundleTokens();
+  const localSignature = localTokens.join('|');
+  const swPromise = checkServiceWorkersWithTimeout(1500);
+
+  let htmlOk = false;
+  let remoteTokens: string[] = [];
+  if (typeof fetch === 'function') {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer =
+      typeof window !== 'undefined' && controller
+        ? window.setTimeout(() => controller.abort(), 4500)
+        : null;
+    try {
+      const bustUrl = `./index.html?_ws_chk=${Date.now()}`;
+      const res = await fetch(bustUrl, {
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache' },
+        signal: controller?.signal,
+      });
+      if (res.ok) {
+        const html = await res.text();
+        if (html && /<html|<head|<body|<script/i.test(html)) {
+          htmlOk = true;
+          remoteTokens = parseRemoteHtmlBundleTokens(html);
+        }
+      }
+    } catch {
+      htmlOk = false;
+    } finally {
+      if (timer !== null && typeof window !== 'undefined') {
+        window.clearTimeout(timer);
+      }
+    }
+  }
+
+  const swResult = await swPromise;
+  const remoteSignature = remoteTokens.join('|');
+  const localSet = new Set(localTokens);
+  const assetMismatch =
+    htmlOk &&
+    localTokens.length > 0 &&
+    remoteTokens.length > 0 &&
+    (remoteTokens.some((tok) => !localSet.has(tok)) || localSignature !== remoteSignature);
+
+  if (swResult.waitingServiceWorker || assetMismatch) {
+    return {
+      status: 'UPDATE_AVAILABLE',
+      buildVersion: BROADCAST_BUILD_VERSION,
+      message: 'New Broadcast Release Detected! Updating Studio 6A...',
+      waitingServiceWorker: swResult.waitingServiceWorker,
+      assetMismatch,
+      localSignature,
+      remoteSignature,
+    };
+  }
+
+  if (htmlOk) {
+    return {
+      status: 'UP_TO_DATE',
+      buildVersion: BROADCAST_BUILD_VERSION,
+      message: `Studio 6A is up to date — Build ${BROADCAST_BUILD_VERSION}!`,
+      waitingServiceWorker: false,
+      assetMismatch: false,
+      localSignature,
+      remoteSignature,
+    };
+  }
+
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  return {
+    status: 'OFFLINE_OR_ERROR',
+    buildVersion: BROADCAST_BUILD_VERSION,
+    message: offline
+      ? `Offline mode active — running cached Build ${BROADCAST_BUILD_VERSION}.`
+      : `Could not reach Master Control right now — running Build ${BROADCAST_BUILD_VERSION}.`,
+    waitingServiceWorker: false,
+    assetMismatch: false,
+    localSignature,
+    remoteSignature,
+  };
+}
+
+/**
+ * Activates any waiting Service Worker, flushes stale CacheStorage entries (without touching
+ * localStorage contestant saves), and reloads the current page cleanly.
+ */
+export async function applyBroadcastUpdateNow(): Promise<void> {
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    try {
+      const regs = await Promise.race([
+        navigator.serviceWorker.getRegistrations(),
+        new Promise<readonly ServiceWorkerRegistration[]>((resolve) =>
+          setTimeout(() => resolve([]), 1200),
+        ),
+      ]);
+      for (const reg of regs) {
+        if (reg.waiting) {
+          try {
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          } catch {
+            // Ignore postMessage errors
+          }
+        }
+      }
+    } catch {
+      // Ignore SW activation errors
+    }
+  }
+
+  if (typeof caches !== 'undefined') {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key)));
+    } catch {
+      // Ignore cache deletion errors
+    }
+  }
+
+  if (typeof window !== 'undefined' && window.location) {
+    window.location.reload();
+  }
+}
