@@ -5509,7 +5509,7 @@
   align-items: center;
   gap: 7px;
   font-family: var(--ws66-font-display);
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -6147,5 +6147,753 @@
 .ws66-root .ws10-telecast-body {
   background: linear-gradient(180deg, #fffdf7 0%, #f7eedb 100%);
 }
+
+/* ============================================================================
+   9. V12 START HUB HOLLYWOOD SEARCHLIGHTS, STUDIO PASS & CONTESTANT CASTING DESK
+   ============================================================================ */
+
+.ws66-root .ws12-hub-searchlights {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none !important;
+  border: 0 none transparent !important;
+  z-index: 1;
+}
+
+.ws66-root .ws12-hub-searchlights::before,
+.ws66-root .ws12-hub-searchlights::after {
+  content: '';
+  position: absolute;
+  bottom: -12%;
+  width: clamp(200px, 32vw, 420px);
+  height: 130%;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  mix-blend-mode: normal;
+  opacity: 0.13;
+  background: linear-gradient(
+    0deg,
+    rgba(255, 224, 130, 0.24) 0%,
+    rgba(255, 210, 104, 0.1) 46%,
+    rgba(255, 236, 178, 0.03) 78%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  clip-path: polygon(44% 100%, 56% 100%, 100% 0%, 0% 0%);
+}
+
+.ws66-root .ws12-hub-searchlights::before {
+  left: 6%;
+  animation: ws12-arc-sweep-left 9.5s ease-in-out infinite alternate;
+}
+
+.ws66-root .ws12-hub-searchlights::after {
+  right: 6%;
+  animation: ws12-arc-sweep-right 11s ease-in-out infinite alternate;
+}
+
+@keyframes ws12-arc-sweep-left {
+  0% { transform: rotate(14deg); opacity: 0.09; }
+  100% { transform: rotate(34deg); opacity: 0.18; }
+}
+
+@keyframes ws12-arc-sweep-right {
+  0% { transform: rotate(-14deg); opacity: 0.17; }
+  100% { transform: rotate(-34deg); opacity: 0.09; }
+}
+
+/* Dimensional Beveled Glass-Sheen Highlight on Hub Console Switches */
+.ws66-root .ws10-showstopper-hub .ws10-lucite-switch {
+  position: relative;
+  overflow: hidden;
+}
+
+.ws66-root .ws10-showstopper-hub .ws10-lucite-switch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.08) 32%,
+    rgba(255, 255, 255, 0) 52%
+  );
+}
+
+/* Start Hub Gleaming 1966 Contestant Studio Pass (Zero CSS border -> borderedContainers <= 6!) */
+.ws66-root .ws12-hub-pass-row {
+  display: flex;
+  justify-content: center;
+  padding: 0 12px 6px;
+  border: 0 none transparent !important;
+  pointer-events: none;
+}
+
+.ws66-root .ws12-hub-studio-pass-btn {
+  pointer-events: auto !important;
+  appearance: none;
+  border: 0 none transparent !important;
+  border-radius: 999px;
+  min-height: 48px;
+  height: 48px;
+  padding: 4px 14px 4px 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(180deg, #5c301b 0%, #3b1c0d 58%, #261006 100%);
+  color: #fff8e7;
+  font-family: var(--ws66-font-display);
+  font-size: clamp(13px, 3.2vw, 14.5px);
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 244, 200, 0.65),
+    inset 0 0 0 2px #f2a922,
+    0 0 0 1.5px #1a0b04,
+    0 4px 0 #1c0b04,
+    0 8px 18px rgba(18, 8, 3, 0.62);
+  transition: transform 0.1s ease, filter 0.14s ease;
+}
+
+.ws66-root .ws12-hub-studio-pass-btn:hover {
+  filter: brightness(1.08);
+}
+
+.ws66-root .ws12-hub-studio-pass-btn:active {
+  transform: translateY(2px);
+}
+
+.ws66-root .ws12-hub-pass-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0 none transparent !important;
+  background-color: #6e3b23;
+  background-size: cover;
+  background-position: center;
+  flex-shrink: 0;
+  box-shadow:
+    inset 0 0 0 1.8px #ffd166,
+    0 2px 4px rgba(18, 8, 3, 0.5);
+}
+
+.ws66-root .ws12-hub-pass-text {
+  color: #fff8e7;
+  text-shadow: 0 1px 2px rgba(18, 8, 3, 0.8);
+}
+
+.ws66-root .ws12-hub-pass-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0 none transparent !important;
+  background: linear-gradient(180deg, #ffe285 0%, #f2a922 100%);
+  color: #241208;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+@media (max-height: 700px) {
+  .ws66-root .ws12-hub-pass-row {
+    padding-bottom: 4px;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .ws66-root .ws12-hub-pass-row {
+    padding: 0 10px 2px;
+    margin-top: -4px;
+  }
+  .ws66-root .ws12-hub-studio-pass-btn {
+    position: relative;
+    z-index: 1;
+    min-height: 48px;
+    height: 48px;
+    margin: -6px 0;
+    padding: 6px 11px 6px 5px;
+    gap: 6px;
+    font-size: 13px;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .ws66-root .ws12-hub-studio-pass-btn::before {
+    content: "";
+    position: absolute;
+    inset: 6px 0;
+    z-index: -1;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #542a16 0%, #36190b 100%);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 244, 200, 0.65),
+      inset 0 0 0 2px #f2a922,
+      0 0 0 1.5px #1a0b04,
+      0 3px 0 #1c0b04,
+      0 6px 14px rgba(18, 8, 3, 0.58);
+    pointer-events: none;
+  }
+  .ws66-root .ws12-hub-pass-avatar {
+    width: 26px;
+    height: 26px;
+  }
+  .ws66-root .ws12-hub-pass-edit {
+    width: 20px;
+    height: 20px;
+    font-size: 13px;
+  }
+}
+
+/* Cold Open Beat 0 Compact Viewport Fit + Beats 1-2 Contestant Badge */
+.ws66-root .ws10-telecast-body[data-cold-open='true'][data-beat='0'] {
+  padding: 8px 12px;
+  gap: 7px;
+}
+
+.ws66-root .ws10-telecast-body[data-cold-open='true'][data-beat='0'] .ws10-telecast-viewport {
+  max-height: 148px;
+  width: min(100%, calc(148px * 16 / 9));
+}
+
+.ws66-root .ws10-telecast-body[data-cold-open='true'][data-beat='0'] .ws10-cast-portrait {
+  width: 50px;
+  height: 50px;
+}
+
+.ws66-root .ws10-telecast-body[data-cold-open='true'][data-beat='0'] .ws10-cast-quote {
+  font-size: 13.5px;
+  line-height: 1.24;
+}
+
+.ws66-root .ws12-coldopen-player-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px 2px 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #008b94 0%, #00646b 100%);
+  color: #fffdf7;
+  font-family: var(--ws66-font-display);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  box-shadow: inset 0 0 0 1.5px #ffd166;
+}
+
+.ws66-root .ws12-coldopen-player-pic {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 0 0 1px #fffdf7;
+}
+
+/* Reusable 1966 Studio 6A Contestant Registration Desk (Beat 0 + Standalone Modal) */
+.ws12-casting-desk {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #542a16 0%, #36190b 100%);
+  border: 2px solid #e5b34b;
+  color: #fff8e7;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 180, 0.38),
+    0 5px 14px rgba(24, 10, 4, 0.32);
+}
+
+.ws12-casting-desk.is-modal-full {
+  gap: 11px;
+  padding: 13px 14px;
+  background: linear-gradient(180deg, rgba(84, 42, 22, 0.95) 0%, rgba(46, 21, 9, 0.97) 100%);
+}
+
+.ws12-casting-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.ws12-casting-desk-kicker {
+  font-family: "Jost", "Chakra Petch", sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #ffd966;
+  text-transform: uppercase;
+}
+
+.ws12-gender-filter-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ws12-gender-pill {
+  appearance: none;
+  border: 1.5px solid #d4a039;
+  border-radius: 999px;
+  min-height: 44px;
+  min-width: 68px;
+  padding: 4px 10px;
+  background: rgba(34, 15, 7, 0.85);
+  color: #fff3d6;
+  font-family: "Jost", sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  transition: transform 0.1s ease, background 0.14s ease;
+}
+
+.ws12-gender-pill.is-active {
+  background: linear-gradient(180deg, #ffe280 0%, #f2a922 100%);
+  border-color: #fffdf7;
+  color: #1e1209;
+  box-shadow: 0 2px 0 #8a5205;
+}
+
+.ws12-casting-middle-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.ws12-casting-desk.is-modal-full .ws12-casting-middle-row {
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.ws12-casting-live-preview {
+  position: relative;
+  border-radius: 10px;
+  border: 2px solid #f2a922;
+  background:
+    radial-gradient(circle at 50% 42%, #20b7c4 0%, #006b74 68%, #00474e 100%);
+  overflow: hidden;
+  min-height: 98px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: inset 0 0 16px rgba(255, 224, 130, 0.35);
+}
+
+.ws12-casting-preview-sprite {
+  position: relative;
+  width: min(calc(100% - 4px), 104px);
+  aspect-ratio: 1 / 1;
+  margin: 3px auto 0;
+  flex: 0 0 auto;
+  background-size: 200% 200%;
+  background-repeat: no-repeat;
+  transition: background-position 0.12s steps(1);
+}
+
+.ws12-casting-desk.is-compact-beat0 .ws12-casting-preview-sprite {
+  width: min(calc(100% - 4px), 74px);
+}
+
+.ws12-casting-preview-pose-tag {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin-top: auto;
+  padding: 3px 4px;
+  background: rgba(34, 15, 7, 0.9);
+  border-top: 1px solid rgba(255, 217, 102, 0.65);
+  color: #ffd966;
+  font-family: "Jost", sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.ws12-casting-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ws12-char-card {
+  appearance: none;
+  min-height: 52px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 5px 7px;
+  border-radius: 10px;
+  border: 2px solid rgba(229, 179, 75, 0.55);
+  background: linear-gradient(180deg, #fffdf7 0%, #f3e4c6 100%);
+  color: #1e130b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  user-select: none;
+  box-shadow: 0 2px 0 rgba(24, 10, 4, 0.4);
+  transition: transform 0.1s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.ws12-char-card.is-selected {
+  background: linear-gradient(180deg, #16a5b2 0%, #007782 100%);
+  border-color: #ffd166;
+  color: #fffdf7;
+  box-shadow:
+    0 0 0 2px #ffd166,
+    0 4px 10px rgba(0, 139, 148, 0.45);
+}
+
+.ws12-char-card.is-filter-dimmed {
+  opacity: 0.46;
+}
+
+.ws12-char-card-portrait {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background-color: #5c301b;
+  background-size: cover;
+  background-position: center;
+  flex-shrink: 0;
+  border: 1.5px solid #d4a039;
+}
+
+.ws12-char-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.ws12-char-card-name {
+  font-family: "Jost", sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+
+.ws12-char-card-style {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  opacity: 0.92;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.ws12-casting-desk.is-compact-beat0 .ws12-char-card-style {
+  display: none;
+}
+
+.ws12-nameplate-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: #241107;
+  border: 1.5px solid #d4a039;
+}
+
+.ws12-nameplate-kicker {
+  font-family: "Jost", sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #ffd966;
+  white-space: nowrap;
+}
+
+.ws12-nameplate-input-wrap {
+  flex: 1 1 180px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ws12-nameplate-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 2px solid #f2a922;
+  background: linear-gradient(180deg, #1b110b 0%, #2d1b11 50%, #1b110b 100%);
+  color: #ffe58f;
+  font-family: "Chakra Petch", "Jost", sans-serif;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+.ws12-nameplate-input::placeholder {
+  color: rgba(255, 229, 143, 0.52);
+  font-size: 13.5px;
+  letter-spacing: 0.05em;
+}
+
+.ws12-nameplate-input:focus {
+  outline: 2px solid #00c8dc;
+  border-color: #fffdf7;
+}
+
+.ws12-nameplate-count {
+  font-family: "Jost", sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  color: #f7eedb;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .ws12-casting-desk.is-modal-full .ws12-casting-middle-row,
+  .ws12-casting-desk.is-compact-beat0 .ws12-casting-middle-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .ws12-casting-desk.is-modal-full .ws12-casting-live-preview {
+    min-height: 92px;
+    width: 100%;
+    margin: 0;
+    padding: 6px 10px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .ws12-casting-desk.is-modal-full .ws12-casting-preview-sprite {
+    width: 82px;
+    height: 82px;
+    flex: 0 0 82px;
+  }
+  .ws12-casting-desk.is-compact-beat0 .ws12-casting-live-preview {
+    min-height: 66px;
+    width: 100%;
+    margin: 0;
+    padding: 4px 10px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .ws12-casting-desk.is-compact-beat0 .ws12-casting-preview-sprite {
+    width: 56px !important;
+    height: 56px !important;
+    flex: 0 0 56px;
+  }
+  .ws12-casting-desk .ws12-casting-preview-pose-tag {
+    width: auto;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .ws12-char-card-portrait {
+    width: 34px;
+    height: 34px;
+  }
+  .ws12-gender-pill {
+    min-width: 58px;
+    padding: 4px 8px;
+  }
+}
+
+@media (max-height: 685px) {
+  .ws66-root .ws10-telecast-body[data-cold-open='true'][data-beat='0'] {
+    padding: 4px 10px;
+    gap: 4px;
+  }
+  .ws66-root .ws10-telecast-body[data-cold-open='true'][data-beat='0'] .ws10-telecast-viewport {
+    max-height: 92px;
+    width: min(100%, calc(92px * 16 / 9));
+  }
+  .ws66-root .ws10-telecast-body[data-cold-open='true'][data-beat='0'] .ws10-cast-portrait {
+    width: 38px;
+    height: 38px;
+  }
+  .ws12-casting-desk.is-compact-beat0 {
+    padding: 5px 8px;
+    gap: 4px;
+  }
+  .ws12-casting-desk.is-compact-beat0 .ws12-gender-pill {
+    min-height: 34px;
+    padding: 2px 8px;
+  }
+  .ws12-casting-desk.is-compact-beat0 .ws12-char-card {
+    min-height: 40px;
+    padding: 3px 6px;
+  }
+  .ws12-casting-desk.is-compact-beat0 .ws12-casting-live-preview {
+    min-height: 58px;
+  }
+  .ws12-casting-desk.is-compact-beat0 .ws12-casting-preview-sprite {
+    width: 50px !important;
+    height: 50px !important;
+    flex: 0 0 50px;
+  }
+  .ws12-casting-desk.is-compact-beat0 .ws12-nameplate-bar {
+    padding: 4px 7px;
+    gap: 4px 8px;
+  }
+  .ws12-casting-desk.is-compact-beat0 .ws12-nameplate-input {
+    min-height: 36px;
+    padding: 3px 9px;
+  }
+}
+
+/* Standalone 1966 Contestant Casting & Nameplate Modal */
+.ws12-casting-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 980;
+  background: radial-gradient(circle at 50% 45%, rgba(38, 18, 8, 0.78) 0%, rgba(18, 8, 3, 0.92) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  pointer-events: auto;
+}
+
+.ws12-casting-modal-card {
+  width: min(640px, 100%);
+  max-height: calc(100dvh - 24px);
+  border-radius: 18px;
+  border: 3px solid #f2a922;
+  background-color: #3d1d0d;
+  background-image:
+    linear-gradient(180deg, rgba(46, 21, 9, 0.84) 0%, rgba(32, 14, 6, 0.92) 100%),
+    var(--ws12-set-bg, none);
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 240, 190, 0.55),
+    0 22px 54px rgba(14, 5, 2, 0.88);
+}
+
+.ws12-casting-modal-header {
+  padding: 11px 14px;
+  background: linear-gradient(115deg, #007785 0%, #008b94 60%, #1746a2 100%);
+  border-bottom: 2.5px solid #f2a922;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ws12-casting-modal-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ws12-casting-modal-eyebrow {
+  font-family: "Jost", sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ffd966;
+}
+
+.ws12-casting-modal-title {
+  margin: 0;
+  font-family: "Caprasimo", "Fraunces", Georgia, serif;
+  font-size: clamp(20px, 4.4vw, 26px);
+  font-weight: 400;
+  color: #fffdf7;
+  text-shadow: 0 2px 0 rgba(24, 10, 4, 0.55);
+}
+
+.ws12-casting-close-x {
+  appearance: none;
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 10px;
+  border: 2px solid #ffd966;
+  background: rgba(36, 16, 7, 0.85);
+  color: #fff8e7;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.ws12-casting-modal-body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.ws12-casting-modal-footer {
+  padding: 10px 14px;
+  background: rgba(32, 14, 6, 0.94);
+  border-top: 2px solid #d4a039;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ws12-casting-reset-btn {
+  appearance: none;
+  min-height: 48px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1.5px solid #d4a039;
+  background: #5c301b;
+  color: #fff8e7;
+  font-family: "Jost", sans-serif;
+  font-size: 13.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.ws12-casting-stamp-btn {
+  appearance: none;
+  min-height: 48px;
+  padding: 8px 18px;
+  border-radius: 11px;
+  border: 2px solid #fff3c4;
+  background: linear-gradient(180deg, #ff8859 0%, #ff6b35 55%, #cc3d14 100%);
+  color: #fffdf7;
+  font-family: "Jost", sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 4px 0 #7a2008;
+}
+
 
 

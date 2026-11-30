@@ -243,14 +243,14 @@ export const TOY_CONTRAPTION_META_V7: Record<ToyIdV7, ToyContraptionMetaV7> = {
   },
   TOY_12_CONSPIRACY_LASSO: {
     toyId: 'TOY_12_CONSPIRACY_LASSO',
-    name: '3-Match Studio Lightboard',
-    verbCue: 'Tap the 3 connected Studio Cards!',
+    name: '3-Pin Red-Yarn Corkboard',
+    verbCue: 'Pin red yarn across the 3 connected Studio Cards!',
     isBlitzLegal: false,
   },
   TOY_13_CYANOTYPE_LOUPE: {
     toyId: 'TOY_13_CYANOTYPE_LOUPE',
-    name: '1966 TV Visual Monitor',
-    verbCue: 'Tap the matching Zone on the TV Monitor!',
+    name: 'Studio Clue Blueprint',
+    verbCue: 'Inspect Studio Clue Blueprint — tap Zone A–D!',
     isBlitzLegal: false,
   },
   TOY_14_FOUR_SHUTTER_REEL: {
@@ -1108,30 +1108,33 @@ function ensureTactileContraptionsStylesV7(): void {
       border: none;
       border-radius: 14px;
       background:
-        radial-gradient(circle at 10px 7px, rgba(212, 165, 68, 0.55) 1.4px, transparent 1.8px),
-        radial-gradient(circle at calc(100% - 7px) 7px, rgba(212, 165, 68, 0.55) 1.4px, transparent 1.8px),
-        radial-gradient(circle at 10px calc(100% - 7px), rgba(212, 165, 68, 0.55) 1.4px, transparent 1.8px),
-        radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), rgba(212, 165, 68, 0.55) 1.4px, transparent 1.8px),
-        repeating-linear-gradient(
-          0deg,
-          rgba(150, 114, 56, 0.025) 0px,
-          rgba(150, 114, 56, 0.025) 1px,
-          transparent 1px,
-          transparent 4px
-        ),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 46%),
-        linear-gradient(180deg, #FFFDF9 0%, #FFF6E3 66%, #EEDBB8 100%);
+        radial-gradient(circle at 10px 7px, rgba(217, 164, 65, 0.78) 1.6px, transparent 2.1px),
+        radial-gradient(circle at calc(100% - 7px) 7px, rgba(217, 164, 65, 0.78) 1.6px, transparent 2.1px),
+        radial-gradient(circle at 10px calc(100% - 7px), rgba(217, 164, 65, 0.78) 1.6px, transparent 2.1px),
+        radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), rgba(217, 164, 65, 0.78) 1.6px, transparent 2.1px),
+        linear-gradient(126deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.22) 32%, rgba(255, 255, 255, 0) 48%),
+        radial-gradient(ellipse 84% 95% at 52% 42%, #FFFFFF 0%, #FFF7E2 58%, #ECD6B0 100%),
+        linear-gradient(180deg, #FFFDF9 0%, #FFF5DC 64%, #EAD3A8 100%);
       box-shadow:
         inset 0 2px 0 #FFFFFF,
-        inset 0 -2px 0 rgba(176, 146, 94, 0.48),
-        inset 5.5px 0 0 var(--pad-accent),
-        0 4.5px 0 #BDA273,
-        0 6px 0 #7E6842,
-        0 10px 20px rgba(30, 20, 14, 0.36);
+        inset 0 -2px 0 rgba(168, 122, 48, 0.52),
+        inset 6px 0 0 var(--pad-accent),
+        0 0 0 1.5px rgba(217, 164, 65, 0.72),
+        0 4.5px 0 #8F5B1E,
+        0 10px 22px rgba(28, 16, 8, 0.42);
       color: #141B29;
       cursor: pointer;
       text-align: left;
       transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease, background 0.12s ease, opacity 0.14s ease;
+    }
+    .ws7-studio-pad::after {
+      content: '';
+      position: absolute;
+      inset: 1px 1px auto 6px;
+      height: 44%;
+      border-radius: 12px 12px 40% 40%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
     }
     .ws7-studio-pad[data-animated="true"] {
       animation: ws7PadSlideIn 0.22s cubic-bezier(0.2, 0.85, 0.3, 1) both;
@@ -1169,8 +1172,9 @@ function ensureTactileContraptionsStylesV7(): void {
       box-shadow:
         inset 0 2px 0 #FFFFFF,
         inset 6px 0 0 var(--pad-accent-top),
-        0 5px 0 #D8A948,
-        0 10px 24px rgba(30, 20, 14, 0.36);
+        0 0 0 1.5px #FFD166,
+        0 5px 0 #B87E1E,
+        0 10px 24px rgba(30, 20, 14, 0.42);
       outline: none;
     }
     .ws7-studio-pad:active:not(:disabled),
@@ -1184,19 +1188,22 @@ function ensureTactileContraptionsStylesV7(): void {
         0 0 0 3px #FFD166,
         0 0 30px rgba(255, 209, 102, 0.9);
     }
+    /* Spun-Brass Letter Badge Medallion (A / B / C / D) */
     .ws7-pad-medallion {
+      position: relative;
       flex: 0 0 40px;
       width: 40px;
       height: 40px;
       border-radius: 11px;
       background:
-        linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 48%, rgba(0, 0, 0, 0.14) 100%),
+        radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.46) 0%, transparent 48%),
         linear-gradient(180deg, var(--pad-accent-top) 0%, var(--pad-accent) 100%);
       color: var(--pad-medallion-ink);
+      border: 2px solid #F6D379;
       box-shadow:
-        inset 0 2px 0 rgba(255, 255, 255, 0.62),
-        inset 0 -1.5px 0 rgba(0, 0, 0, 0.22),
-        0 0 0 1.5px rgba(255, 255, 255, 0.72),
+        inset 0 2px 0 rgba(255, 255, 255, 0.72),
+        inset 0 -1.5px 0 rgba(0, 0, 0, 0.25),
+        0 0 0 1.5px #8A540C,
         0 3.5px 0 var(--pad-accent-lip);
       display: inline-flex;
       align-items: center;
@@ -1965,15 +1972,19 @@ function ensureTactileContraptionsStylesV7(): void {
       gap: 7px;
     }
     .ws7-dial-solari-plaque {
+      position: relative;
+      overflow: hidden;
       padding: 7px 10px;
       border-radius: 12px;
       background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 48%),
-        linear-gradient(180deg, #FFFDF8 0%, #FFF6E3 70%, #F0DFBF 100%);
+        linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.18) 38%, rgba(255, 255, 255, 0) 52%),
+        linear-gradient(180deg, #FFFDF8 0%, #FFF6E3 68%, #ECD8B2 100%);
+      border: 2px solid #D9A441;
       box-shadow:
         inset 0 2px 0 #FFFFFF,
-        0 3px 0 #C2AA7E,
-        0 5px 12px rgba(30, 20, 14, 0.28);
+        0 0 0 1.5px #5C301B,
+        0 4px 0 #8F5B1E,
+        0 6px 14px rgba(30, 20, 14, 0.34);
       color: #141B29;
       font-family: var(--ws7-toy-num);
       font-size: clamp(20px, 2.6vw, 25px);
@@ -3932,6 +3943,9 @@ export function mountTactileContraptionV7(
     if (resolved || locking || disposed) return;
     locking = true;
     opts.containerEl.classList.add('is-console-locked');
+    opts.containerEl.querySelectorAll<HTMLButtonElement>('button').forEach((btn) => {
+      btn.disabled = true;
+    });
 
     // Beat 1: Warm 2700K Amber Lock-In
     opts.chosenEl.classList.add('is-thrown', 'is-amber-lock');
@@ -4027,6 +4041,8 @@ export function mountTactileContraptionV7(
       root.prepend(ribbon);
     }
   };
+
+  const isInsideMonitorChassis = Boolean(container.closest('.ws7-question-chassis'));
 
   switch (toyId) {
     // ------------------------------------------------------------------------
@@ -4853,12 +4869,14 @@ export function mountTactileContraptionV7(
       const bal = resolveBalancePayload(clue);
       const isCuratedBalanceClue = Boolean(clue.balance);
       const unitStr = bal.unit ? ` ${bal.unit}` : '';
-      appendShowcasePromptBanner(
-        root,
-        isCuratedBalanceClue
-          ? `Tap 2 Weights summing to ${bal.targetSum}${unitStr}, then tap LOCK IN!`
-          : `Pair True Answer (60 G) + Counterweight (40 G) for 100 G, then LOCK IN!`,
-      );
+      if (!isInsideMonitorChassis) {
+        appendShowcasePromptBanner(
+          root,
+          isCuratedBalanceClue
+            ? `Tap 2 Weights summing to ${bal.targetSum}${unitStr}, then tap LOCK IN!`
+            : `Pair True Answer (60 G) + Counterweight (40 G) for 100 G, then LOCK IN!`,
+        );
+      }
 
       const selected: number[] = [];
       const cutWeights = new Set<number>();
@@ -4869,36 +4887,66 @@ export function mountTactileContraptionV7(
       wrapper.className = 'ws7-scale-stage';
 
       stage.innerHTML = `
-        <svg viewBox="0 0 420 120" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
-          <path d="M180,25 A36,36 0 0,1 240,25" fill="none" stroke="#FFF6E3" stroke-width="2" stroke-opacity="0.55"/>
-          <path d="M204,12 A36,36 0 0,1 216,12" fill="none" stroke="#2ECC71" stroke-width="4.5" stroke-linecap="round"/>
-          <line x1="187" y1="21" x2="191" y2="25" stroke="#FFD166" stroke-width="1.6"/>
-          <line x1="196" y1="15" x2="199" y2="20" stroke="#FFD166" stroke-width="1.6"/>
-          <line x1="210" y1="7" x2="210" y2="14" stroke="#7EF2AD" stroke-width="2.2"/>
-          <line x1="224" y1="15" x2="221" y2="20" stroke="#FFD166" stroke-width="1.6"/>
-          <line x1="233" y1="21" x2="229" y2="25" stroke="#FFD166" stroke-width="1.6"/>
-          <polygon points="198,108 222,108 214,34 206,34" fill="#F4A91F" stroke="#FFFDF7" stroke-width="1.4"/>
-          <rect x="176" y="104" width="68" height="6" rx="3" fill="#FFD166" stroke="#9E6300" stroke-width="1.2"/>
-          <rect x="160" y="109" width="100" height="8.5" rx="4" fill="#00B2C4" stroke="#FFFDF7" stroke-width="1.2"/>
+        <svg viewBox="0 0 420 124" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="ws12ScaleBrassPost" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#B8760E"/>
+              <stop offset="35%" stop-color="#FFE48F"/>
+              <stop offset="68%" stop-color="#F2A922"/>
+              <stop offset="100%" stop-color="#8F5605"/>
+            </linearGradient>
+            <linearGradient id="ws12ScaleBrassBeam" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FFF5C8"/>
+              <stop offset="48%" stop-color="#F4A91F"/>
+              <stop offset="100%" stop-color="#9A5D06"/>
+            </linearGradient>
+            <linearGradient id="ws12ScaleBrassPan" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FFF2BD"/>
+              <stop offset="52%" stop-color="#E89D19"/>
+              <stop offset="100%" stop-color="#8A4E04"/>
+            </linearGradient>
+          </defs>
+          <path d="M178,26 A38,38 0 0,1 242,26" fill="none" stroke="#FFF6E3" stroke-width="2.2" stroke-opacity="0.65"/>
+          <path d="M203,11 A38,38 0 0,1 217,11" fill="none" stroke="#2ECC71" stroke-width="4.8" stroke-linecap="round"/>
+          <line x1="186" y1="21" x2="190" y2="25" stroke="#FFD166" stroke-width="1.6"/>
+          <line x1="195" y1="15" x2="198" y2="20" stroke="#FFD166" stroke-width="1.6"/>
+          <line x1="210" y1="6" x2="210" y2="14" stroke="#7EF2AD" stroke-width="2.4"/>
+          <line x1="225" y1="15" x2="222" y2="20" stroke="#FFD166" stroke-width="1.6"/>
+          <line x1="234" y1="21" x2="230" y2="25" stroke="#FFD166" stroke-width="1.6"/>
+          <!-- Turned 24K Brass Pillar & Stepped Pedestal Base -->
+          <polygon points="196,104 224,104 215,34 205,34" fill="url(#ws12ScaleBrassPost)" stroke="#5C301B" stroke-width="1.3"/>
+          <ellipse cx="210" cy="64" rx="8.5" ry="3" fill="#FFF3C4" stroke="#8F5605" stroke-width="1"/>
+          <rect x="172" y="102" width="76" height="6.5" rx="3.2" fill="url(#ws12ScaleBrassBeam)" stroke="#5C301B" stroke-width="1.2"/>
+          <rect x="154" y="108" width="112" height="9" rx="4.5" fill="#5C301B" stroke="#FFD166" stroke-width="1.4"/>
+          <rect x="164" y="110" width="92" height="4" rx="2" fill="#0096A6" opacity="0.88"/>
+          <!-- Sculpted Brass Balance Beam, Hanging Chains & Dished Brass Pans -->
           <g class="ws7-scale-beam" transform="rotate(-12 210 38)">
-            <rect x="64" y="35" width="292" height="6.5" rx="3.2" fill="#FFD166" stroke="#FFFDF7" stroke-width="1.2"/>
-            <line x1="72" y1="36.8" x2="348" y2="36.8" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.2"/>
-            <polygon class="ws7-scale-needle" points="210,11 206,36 214,36" fill="#FF6738"/>
-            <circle cx="210" cy="38" r="5.5" fill="#3E2012" stroke="#FFFDF7" stroke-width="1.6"/>
-            <circle class="ws7-scale-eq-halo" cx="210" cy="38" r="13" fill="none" stroke="#22C55E" stroke-width="3" stroke-opacity="0"/>
+            <path d="M62,38 Q136,30 210,35 Q284,30 358,38 L354,43 Q284,37 210,41 Q136,37 66,43 Z" fill="url(#ws12ScaleBrassBeam)" stroke="#5C301B" stroke-width="1.2"/>
+            <circle cx="84" cy="39" r="4.2" fill="#FFF3C4" stroke="#5C301B" stroke-width="1.2"/>
+            <circle cx="336" cy="39" r="4.2" fill="#FFF3C4" stroke="#5C301B" stroke-width="1.2"/>
+            <polygon class="ws7-scale-needle" points="210,10 205.5,36 214.5,36" fill="#FF6738" stroke="#FFFDF7" stroke-width="0.9"/>
+            <circle cx="210" cy="38" r="6.8" fill="url(#ws12ScaleBrassPan)" stroke="#3E2012" stroke-width="1.6"/>
+            <circle cx="210" cy="38" r="2.6" fill="#0096A6"/>
+            <circle class="ws7-scale-eq-halo" cx="210" cy="38" r="13.5" fill="none" stroke="#22C55E" stroke-width="3" stroke-opacity="0"/>
             <g class="ws7-left-pan-plumb" transform="rotate(12 84 38)">
-              <line x1="84" y1="38" x2="62" y2="80" stroke="#FFF6E3" stroke-width="1.8"/>
-              <line x1="84" y1="38" x2="106" y2="80" stroke="#FFF6E3" stroke-width="1.8"/>
-              <path d="M44,80 Q84,92 124,80 Z" fill="#F4A91F" stroke="#FFFDF7" stroke-width="1.4"/>
-              <rect x="34" y="52" width="100" height="28" rx="8" fill="#FF6738"/>
-              <text x="84" y="71" text-anchor="middle" fill="#FFFDF7" font-family="Jost, sans-serif" font-size="15" font-weight="900">GOAL ${bal.targetSum}</text>
+              <circle cx="84" cy="43" r="2.6" fill="none" stroke="#FFE48F" stroke-width="1.5"/>
+              <line x1="83" y1="45" x2="52" y2="83" stroke="#FFE48F" stroke-width="2.1" stroke-dasharray="3.2 1.6" stroke-linecap="round"/>
+              <line x1="85" y1="45" x2="116" y2="83" stroke="#FFE48F" stroke-width="2.1" stroke-dasharray="3.2 1.6" stroke-linecap="round"/>
+              <line x1="84" y1="45" x2="84" y2="83" stroke="#D99018" stroke-width="1.3" stroke-dasharray="2.6 2"/>
+              <rect x="36" y="54" width="96" height="26" rx="7" fill="#FF6738" stroke="#FFFDF7" stroke-width="1.3"/>
+              <text x="84" y="72" text-anchor="middle" fill="#FFFDF7" font-family="Jost, sans-serif" font-size="14.5" font-weight="900">GOAL ${bal.targetSum}</text>
+              <path d="M38,82 Q84,96 130,82 L124,79 Q84,89 44,79 Z" fill="url(#ws12ScaleBrassPan)" stroke="#5C301B" stroke-width="1.2"/>
+              <ellipse cx="84" cy="81" rx="44" ry="3.2" fill="none" stroke="#FFF6D6" stroke-width="1.1"/>
             </g>
             <g class="ws7-right-pan-plumb" transform="rotate(12 336 38)">
-              <line x1="336" y1="38" x2="314" y2="80" stroke="#FFF6E3" stroke-width="1.8"/>
-              <line x1="336" y1="38" x2="358" y2="80" stroke="#FFF6E3" stroke-width="1.8"/>
-              <path d="M296,80 Q336,92 376,80 Z" fill="#F4A91F" stroke="#FFFDF7" stroke-width="1.4"/>
-              <rect class="ws7-right-pan-badge" x="286" y="52" width="100" height="28" rx="8" fill="#0096A6"/>
-              <text class="ws7-right-pan-sum" x="336" y="71" text-anchor="middle" fill="#FFFDF7" font-family="Jost, sans-serif" font-size="15" font-weight="900">SUM 0</text>
+              <circle cx="336" cy="43" r="2.6" fill="none" stroke="#FFE48F" stroke-width="1.5"/>
+              <line x1="335" y1="45" x2="304" y2="83" stroke="#FFE48F" stroke-width="2.1" stroke-dasharray="3.2 1.6" stroke-linecap="round"/>
+              <line x1="337" y1="45" x2="368" y2="83" stroke="#FFE48F" stroke-width="2.1" stroke-dasharray="3.2 1.6" stroke-linecap="round"/>
+              <line x1="336" y1="45" x2="336" y2="83" stroke="#D99018" stroke-width="1.3" stroke-dasharray="2.6 2"/>
+              <rect class="ws7-right-pan-badge" x="288" y="54" width="96" height="26" rx="7" fill="#0096A6" stroke="#FFFDF7" stroke-width="1.3"/>
+              <text class="ws7-right-pan-sum" x="336" y="72" text-anchor="middle" fill="#FFFDF7" font-family="Jost, sans-serif" font-size="14.5" font-weight="900">SUM 0</text>
+              <path d="M290,82 Q336,96 382,82 L376,79 Q336,89 296,79 Z" fill="url(#ws12ScaleBrassPan)" stroke="#5C301B" stroke-width="1.2"/>
+              <ellipse cx="336" cy="81" rx="44" ry="3.2" fill="none" stroke="#FFF6D6" stroke-width="1.1"/>
             </g>
           </g>
         </svg>
@@ -5281,34 +5329,64 @@ export function mountTactileContraptionV7(
         const wireHex = wireColors[idx % wireColors.length];
 
         const renderWireGraphic = (cut: boolean, spark = false): string => {
-          const leftPost = `<circle cx="6" cy="12" r="5" fill="#F4A91F" stroke="#141B29" stroke-width="1.3"/><line x1="3.5" y1="9.5" x2="8.5" y2="14.5" stroke="#141B29" stroke-width="1.3"/>`;
-          const rightPost = `<circle cx="38" cy="12" r="5" fill="#F4A91F" stroke="#141B29" stroke-width="1.3"/><line x1="35.5" y1="14.5" x2="40.5" y2="9.5" stroke="#141B29" stroke-width="1.3"/>`;
-          return cut
-            ? `<svg width="44" height="24" viewBox="0 0 44 24" style="overflow:visible;" aria-hidden="true">
+          const leftPost = `
+            <rect x="1" y="6" width="10" height="16" rx="2.5" fill="#5C301B" stroke="#D99B26" stroke-width="1"/>
+            <circle cx="6" cy="14" r="4.8" fill="#F4A91F" stroke="#1E140E" stroke-width="1.2"/>
+            <line x1="3.6" y1="11.6" x2="8.4" y2="16.4" stroke="#1E140E" stroke-width="1.3"/>
+            <rect x="10.5" y="10" width="4" height="8" rx="1" fill="#FFE082" stroke="#5C301B" stroke-width="0.9"/>
+          `;
+          const rightPost = `
+            <rect x="47.5" y="10" width="4" height="8" rx="1" fill="#FFE082" stroke="#5C301B" stroke-width="0.9"/>
+            <rect x="51" y="6" width="10" height="16" rx="2.5" fill="#5C301B" stroke="#D99B26" stroke-width="1"/>
+            <circle cx="56" cy="14" r="4.8" fill="#F4A91F" stroke="#1E140E" stroke-width="1.2"/>
+            <line x1="53.6" y1="16.4" x2="58.4" y2="11.6" stroke="#1E140E" stroke-width="1.3"/>
+          `;
+          if (cut) {
+            return `<svg width="62" height="28" viewBox="0 0 62 28" style="overflow:visible;" aria-hidden="true">
                 ${leftPost}
-                <path d="M11,12 Q15,5 18,16" fill="none" stroke="${wireHex}" stroke-width="4.5" stroke-linecap="round"/>
-                <path d="M33,12 Q29,19 26,8" fill="none" stroke="${wireHex}" stroke-width="4.5" stroke-linecap="round"/>
-                <circle cx="22" cy="12" r="2.8" fill="#FFD166"/>
+                <!-- Parted braided cloth jacket + splayed copper conductor strands -->
+                <path d="M14,14 Q19,6 24,18" fill="none" stroke="#1E140E" stroke-width="7.2" stroke-linecap="round"/>
+                <path d="M14,14 Q19,6 24,18" fill="none" stroke="${wireHex}" stroke-width="5.2" stroke-linecap="round"/>
+                <path d="M14,14 Q19,6 24,18" fill="none" stroke="#FFF6E3" stroke-opacity="0.58" stroke-width="1.6" stroke-dasharray="2.4 2.4" stroke-linecap="round"/>
+                <line x1="24" y1="18" x2="27.5" y2="21.5" stroke="#FFB347" stroke-width="1.6" stroke-linecap="round"/>
+                <line x1="24" y1="18" x2="28" y2="17" stroke="#FFD166" stroke-width="1.4" stroke-linecap="round"/>
+
+                <path d="M48,14 Q43,22 38,10" fill="none" stroke="#1E140E" stroke-width="7.2" stroke-linecap="round"/>
+                <path d="M48,14 Q43,22 38,10" fill="none" stroke="${wireHex}" stroke-width="5.2" stroke-linecap="round"/>
+                <path d="M48,14 Q43,22 38,10" fill="none" stroke="#FFF6E3" stroke-opacity="0.58" stroke-width="1.6" stroke-dasharray="2.4 2.4" stroke-linecap="round"/>
+                <line x1="38" y1="10" x2="34.5" y2="6.5" stroke="#FFB347" stroke-width="1.6" stroke-linecap="round"/>
+                <line x1="38" y1="10" x2="34" y2="11" stroke="#FFD166" stroke-width="1.4" stroke-linecap="round"/>
+                <circle cx="31" cy="14" r="2.6" fill="#FFD166"/>
                 ${
                   spark && !context.reducedMotion
                     ? `<g class="ws7-wire-spark-burst">
-                        <line x1="22" y1="2" x2="22" y2="7" stroke="#FFD166" stroke-width="2.2" stroke-linecap="round"/>
-                        <line x1="22" y1="17" x2="22" y2="22" stroke="#FFD166" stroke-width="2.2" stroke-linecap="round"/>
-                        <line x1="13" y1="6" x2="17" y2="9" stroke="#00E5FF" stroke-width="2" stroke-linecap="round"/>
-                        <line x1="27" y1="15" x2="31" y2="18" stroke="#00E5FF" stroke-width="2" stroke-linecap="round"/>
-                        <line x1="31" y1="6" x2="27" y2="9" stroke="#FFFDF7" stroke-width="2" stroke-linecap="round"/>
-                        <line x1="17" y1="15" x2="13" y2="18" stroke="#FFFDF7" stroke-width="2" stroke-linecap="round"/>
-                        <circle cx="22" cy="12" r="5.2" fill="#FFFDF7" fill-opacity="0.85"/>
+                        <polyline points="26,18 29,11 33,17 36,10" fill="none" stroke="#00E5FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+                        <line x1="31" y1="2" x2="31" y2="8" stroke="#FFD166" stroke-width="2.2" stroke-linecap="round"/>
+                        <line x1="31" y1="20" x2="31" y2="26" stroke="#FFD166" stroke-width="2.2" stroke-linecap="round"/>
+                        <line x1="21" y1="6" x2="26" y2="10" stroke="#FF6B35" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="36" y1="18" x2="41" y2="22" stroke="#FF6B35" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="41" y1="6" x2="36" y2="10" stroke="#FFFDF7" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="26" y1="18" x2="21" y2="22" stroke="#FFFDF7" stroke-width="2" stroke-linecap="round"/>
+                        <circle cx="31" cy="14" r="5.6" fill="#FFFDF7" fill-opacity="0.88"/>
                       </g>`
                     : ''
                 }
                 ${rightPost}
-              </svg>`
-            : `<svg width="44" height="24" viewBox="0 0 44 24" aria-hidden="true">${leftPost}<line x1="11" y1="12" x2="33" y2="12" stroke="${wireHex}" stroke-width="5.2" stroke-linecap="round"/><line x1="12" y1="10.8" x2="32" y2="10.8" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="1.2"/>${rightPost}</svg>`;
+              </svg>`;
+          }
+          return `<svg width="62" height="28" viewBox="0 0 62 28" aria-hidden="true">
+            ${leftPost}
+            <!-- Intact braided cloth-insulated studio cable -->
+            <line x1="14" y1="14" x2="48" y2="14" stroke="#1E140E" stroke-width="7.8" stroke-linecap="round"/>
+            <line x1="14" y1="14" x2="48" y2="14" stroke="${wireHex}" stroke-width="5.8" stroke-linecap="round"/>
+            <line x1="15" y1="14" x2="47" y2="14" stroke="#FFF6E3" stroke-opacity="0.52" stroke-width="3.8" stroke-dasharray="2.2 3.2"/>
+            <line x1="15" y1="12.1" x2="47" y2="12.1" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.2" stroke-linecap="round"/>
+            ${rightPost}
+          </svg>`;
         };
 
         wireBtn.innerHTML = `
-          <div class="ws7-wire-svg-host" style="flex:0 0 44px;display:flex;align-items:center;">${renderWireGraphic(false)}</div>
+          <div class="ws7-wire-svg-host" style="flex:0 0 62px;display:flex;align-items:center;">${renderWireGraphic(false)}</div>
           <div class="ws7-pad-body" style="flex:1 1 auto;min-width:0;">
             <div class="ws7-choice-copy">${escHtml(choiceText)}</div>
             ${renderDiegeticChoiceOverlaysHtml(clue, idx, context)}
@@ -5476,7 +5554,9 @@ export function mountTactileContraptionV7(
     // 7. TOY_07_MAIL_SORTER: 1966 Studio Mailbag Twin-Chute Sorter
     // ------------------------------------------------------------------------
     case 'TOY_07_MAIL_SORTER': {
-      appendShowcasePromptBanner(root, 'Tap Left or Right Chute (or swipe card) to sort all 4!');
+      if (!isInsideMonitorChassis) {
+        appendShowcasePromptBanner(root, 'Tap Left or Right Chute (or swipe card) to sort all 4!');
+      }
 
       const sorter = resolveSorterPayload(clue);
       const cards = sorter.items.slice(0, 4);
@@ -5655,7 +5735,9 @@ export function mountTactileContraptionV7(
     // 8. TOY_08_CHRONOLOGY_RAIL: 1966 Time-Tunnel Broadcast Timeline
     // ------------------------------------------------------------------------
     case 'TOY_08_CHRONOLOGY_RAIL': {
-      appendShowcasePromptBanner(root, 'Tap the plaques in order from EARLIEST to LATEST!');
+      if (!isInsideMonitorChassis) {
+        appendShowcasePromptBanner(root, 'Tap the plaques in order from EARLIEST to LATEST!');
+      }
 
       const chrono = resolveChronologyPayload(clue);
       const count = Math.min(4, Math.max(3, chrono.events.length));
@@ -5863,7 +5945,9 @@ export function mountTactileContraptionV7(
     // 9. TOY_09_SWITCHBOARD_PATCHBAY: 1966 Network Control Patchboard
     // ------------------------------------------------------------------------
     case 'TOY_09_SWITCHBOARD_PATCHBAY': {
-      appendShowcasePromptBanner(root, 'Match each Left Line to its Right Studio Jack!');
+      if (!isInsideMonitorChassis) {
+        appendShowcasePromptBanner(root, 'Match each Left Line to its Right Studio Jack!');
+      }
 
       const patch = resolvePatchbayPayload(clue);
       const connections: Array<number | null> = [null, null, null];
@@ -6156,7 +6240,7 @@ export function mountTactileContraptionV7(
       const pInner0 = slopePt(tolInnerLow);
       const pInner1 = slopePt(tolInnerHigh);
       const pExact = slopePt(truthNorm);
-      const exactLabelX = Math.max(54, Math.min(350, pExact.x));
+      const exactLabelX = Math.max(54, Math.min(312, pExact.x));
 
       const layout = document.createElement('div');
       layout.className = 'ws7-cliff-layout';
@@ -6180,21 +6264,50 @@ export function mountTactileContraptionV7(
           <span class="ws7-cliff-readout" style="font-family:var(--ws7-toy-num);font-size:16px;color:#FFFDF7;"></span>
           <span style="color:#FFD166;">${escHtml(formatNumericRangeWithUnitV7(num.min, num.max, num.unit ?? '', '–'))}</span>
         </div>
-        <svg viewBox="0 0 420 104" width="100%" height="80%" preserveAspectRatio="xMidYMid meet" style="overflow:visible;">
+        <svg viewBox="0 0 364 104" width="100%" height="80%" preserveAspectRatio="xMidYMid meet" style="overflow:visible;">
           <defs>
             <filter id="ws7CliffGoldGlow" x="-40%" y="-40%" width="180%" height="180%">
               <feDropShadow dx="0" dy="0" stdDeviation="2.8" flood-color="#FFD166" flood-opacity="0.95"/>
             </filter>
+            <linearGradient id="ws12AlpineSky" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FFE69A" stop-opacity="0.38"/>
+              <stop offset="55%" stop-color="#22B9C7" stop-opacity="0.24"/>
+              <stop offset="100%" stop-color="#005A63" stop-opacity="0.08"/>
+            </linearGradient>
+            <linearGradient id="ws12RidgeSlope" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#007E8A"/>
+              <stop offset="65%" stop-color="#14A3B3"/>
+              <stop offset="100%" stop-color="#25BFD0"/>
+            </linearGradient>
           </defs>
-          <!-- Charley Harper Layered Mid-Century Alpine Peaks & Living Color Ridge -->
-          <polygon points="8,98 118,38 228,98" fill="#005A63" opacity="0.72"/>
-          <polygon points="154,98 258,28 360,98" fill="#006B74" opacity="0.68"/>
-          <polygon points="24,98 320,24 320,98" fill="#0096A6" stroke="#FFF6E3" stroke-width="2.5"/>
-          <polygon points="238,44 320,24 320,56 268,58" fill="#FFF6E3" fill-opacity="0.92"/>
-          <polygon points="274,35 320,24 320,40 294,42" fill="#E0F4FF" fill-opacity="0.7"/>
+          <!-- 1966 Price-Is-Right Sunlit Bavarian Alpine Backdrop, Snow Peaks & Chalet -->
+          <rect x="4" y="4" width="356" height="94" rx="10" fill="url(#ws12AlpineSky)"/>
+          <circle cx="82" cy="23" r="13" fill="#FFE27A" fill-opacity="0.48"/>
+          <polygon points="8,98 106,30 206,98" fill="#00646E" opacity="0.78"/>
+          <polygon points="87,42 106,30 125,42 115,44 106,39 97,45" fill="#FFF8E7" opacity="0.9"/>
+          <polygon points="146,98 232,22 320,98" fill="#007580" opacity="0.74"/>
+          <polygon points="212,36 232,22 252,36 242,39 232,33 222,39" fill="#FFF8E7" opacity="0.9"/>
+          <!-- Valley Pine Trees -->
+          <polygon points="44,98 50,82 56,98" fill="#136F46"/>
+          <polygon points="60,98 67,79 74,98" fill="#198253"/>
+          <polygon points="132,98 138,84 144,98" fill="#136F46"/>
+          <!-- Main Painted Alpine Ridge (x=24,y=98 -> x=320,y=24) & Sheer Cliff Drop-Off -->
+          <polygon points="24,98 320,24 320,98" fill="url(#ws12RidgeSlope)" stroke="#FFF6E3" stroke-width="2.5"/>
+          <polygon points="320,24 331,34 328,98 320,98" fill="#4E2714" opacity="0.92"/>
+          <rect x="331" y="92" width="24" height="6" rx="3" fill="#D9820B" stroke="#FFD166" stroke-width="0.9"/>
+          <polygon points="236,45 320,24 320,54 268,57" fill="#FFF8E7" fill-opacity="0.94"/>
+          <polygon points="274,35 320,24 320,40 294,42" fill="#D9F5FF" fill-opacity="0.75"/>
+          <!-- Cozy Wooden Bavarian Chalet Near Summit + Red-and-Gold Cliff Flag -->
+          <g transform="translate(286, 15)">
+            <rect x="2" y="8" width="18" height="11" rx="1" fill="#8B4E2E" stroke="#3E1E0E" stroke-width="1"/>
+            <polygon points="-1,9 11,1 23,9" fill="#D93829" stroke="#FFF8E7" stroke-width="1.2"/>
+            <rect x="6" y="11" width="4" height="4" fill="#FFD166"/>
+            <rect x="12" y="11" width="4" height="4" fill="#FFD166"/>
+          </g>
           ${stepTicksSvg.join('')}
-          <line x1="320" y1="6" x2="320" y2="98" stroke="#FF6738" stroke-width="3" stroke-dasharray="5 3"/>
-          <polygon points="320,6 344,13 320,20" fill="#FF6738"/>
+          <line x1="320" y1="5" x2="320" y2="98" stroke="#FF6738" stroke-width="2.8" stroke-dasharray="5 3"/>
+          <polygon points="320,5 348,12.5 320,20" fill="#FF6738" stroke="#FFFDF7" stroke-width="1"/>
+          <circle cx="320" cy="5" r="2.5" fill="#FFD166"/>
           <!-- 50/50 Narrowed Ridge Bracket (hidden until lifeline triggered) -->
           <line class="ws7-cliff-fifty-band" x1="24" y1="98" x2="24" y2="98" stroke="#00E5FF" stroke-width="8" stroke-opacity="0" stroke-linecap="round"/>
           <!-- Price-Is-Right Range Game Reveal: Green Tolerance Band + Glowing Gold Exact Marker on Mountain Slope! -->
@@ -6208,11 +6321,28 @@ export function mountTactileContraptionV7(
               <text x="${exactLabelX.toFixed(1)}" y="${(Math.max(2, pExact.y - 46) + 16).toFixed(1)}" text-anchor="middle" fill="#FFD166" font-family="Jost, sans-serif" font-size="14.5" font-weight="900">★ ${escHtml(String(num.target))}</text>
             </g>
           </g>
-          <!-- Studio Mountain Climber Token -->
-          <g class="ws7-mountaineer" transform="translate(24,84)">
-            <circle cx="0" cy="-15" r="6.5" fill="#FFFDF7" stroke="#1E140E" stroke-width="1.6"/>
-            <path d="M-8,0 L0,-10 L8,0 Z" fill="#FF6738" stroke="#FFFDF7" stroke-width="1.4"/>
-            <line x1="7" y1="-14" x2="12" y2="2" stroke="#FFD166" stroke-width="2.2"/>
+          <!-- Die-Cut 1966 Tyrolean Yodeler Standee (Glides Live With Slider!) -->
+          <g class="ws7-mountaineer" transform="translate(172,61)">
+            <!-- White die-cut standee backing halo -->
+            <ellipse cx="0" cy="-12" rx="11.5" ry="15" fill="#FFFDF7" fill-opacity="0.24"/>
+            <!-- Hiking boots & calves -->
+            <line x1="-3.5" y1="-6" x2="-5" y2="0" stroke="#FAF2DF" stroke-width="2.6" stroke-linecap="round"/>
+            <line x1="3.5" y1="-6" x2="5" y2="0" stroke="#FAF2DF" stroke-width="2.6" stroke-linecap="round"/>
+            <ellipse cx="-5.5" cy="0.5" rx="3.4" ry="1.8" fill="#4E2714"/>
+            <ellipse cx="5.8" cy="0.5" rx="3.4" ry="1.8" fill="#4E2714"/>
+            <!-- Cream shirt + Lederhosen + Gold suspenders -->
+            <path d="M-7.5,-6 L-6,-17 L6,-17 L7.5,-6 Z" fill="#FFF8E7" stroke="#231207" stroke-width="1.2"/>
+            <rect x="-6.5" y="-11.5" width="13" height="6" rx="1.6" fill="#6E3B23" stroke="#231207" stroke-width="1"/>
+            <line x1="-3.5" y1="-17" x2="-3.5" y2="-11" stroke="#F2A922" stroke-width="1.6"/>
+            <line x1="3.5" y1="-17" x2="3.5" y2="-11" stroke="#F2A922" stroke-width="1.6"/>
+            <!-- Rosy head + Alpine green Tyrolean hat + red feather -->
+            <circle cx="0" cy="-22" r="5.6" fill="#F6C9A0" stroke="#231207" stroke-width="1.3"/>
+            <polygon points="-8,-25.5 8,-25.5 4.2,-33 -3.5,-32" fill="#198253" stroke="#FFFDF7" stroke-width="1.1"/>
+            <line x1="-8.5" y1="-25.5" x2="8.5" y2="-25.5" stroke="#FFD166" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M4.5,-30 Q9.5,-35 11,-29" fill="none" stroke="#FF4D3D" stroke-width="2.2" stroke-linecap="round"/>
+            <!-- Brass-tipped Alpenstock -->
+            <line x1="7.5" y1="-22" x2="12.5" y2="1" stroke="#D9A441" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="7.5" cy="-22" r="1.8" fill="#FFFDF7"/>
           </g>
         </svg>
       `;
@@ -6260,6 +6390,14 @@ export function mountTactileContraptionV7(
       const applySliderVisual = (pct: number): void => {
         fillEl.style.width = `${pct.toFixed(2)}%`;
         knobEl.style.left = `${pct.toFixed(2)}%`;
+        if (!locking && !resolved) {
+          const p = slopePt(pct);
+          const stepTilt = context.reducedMotion ? 0 : Math.sin(pct * 0.45) * 3.2 - 5;
+          mountaineerEl.setAttribute(
+            'transform',
+            `translate(${p.x.toFixed(2)},${(p.y - 1.5).toFixed(2)}) rotate(${stepTilt.toFixed(1)})`,
+          );
+        }
       };
 
       const stepSliderSpring = (now: number): void => {
@@ -6341,12 +6479,13 @@ export function mountTactileContraptionV7(
           ? 'none'
           : 'transform 0.36s cubic-bezier(0.22, 1.18, 0.36, 1)';
         if (staysOnCliff) {
-          const t = deltaTicks / 15;
-          const mx = 24 + t * 290;
-          const my = 84 - t * 60;
-          mountaineerEl.setAttribute('transform', `translate(${mx.toFixed(1)},${my.toFixed(1)})`);
+          const pGuess = slopePt(guessNorm);
+          mountaineerEl.setAttribute(
+            'transform',
+            `translate(${pGuess.x.toFixed(1)},${(pGuess.y - 1.5).toFixed(1)}) rotate(0)`,
+          );
         } else {
-          mountaineerEl.setAttribute('transform', 'translate(358,94) rotate(68)');
+          mountaineerEl.setAttribute('transform', 'translate(343,91) rotate(68)');
         }
 
         const accuracyRatio = deltaTicks <= 8 ? 1.0 : staysOnCliff ? 0.75 : 0.0;
@@ -6448,7 +6587,9 @@ export function mountTactileContraptionV7(
     // 11. TOY_11_MISSING_VOWELS_WHEEL: *Concentration / Wheel* Letter Board
     // ------------------------------------------------------------------------
     case 'TOY_11_MISSING_VOWELS_WHEEL': {
-      appendShowcasePromptBanner(root, 'Tap the Vowel Strip that solves the Puzzle Board!');
+      if (!isInsideMonitorChassis) {
+        appendShowcasePromptBanner(root, 'Tap the Vowel Strip that solves the Puzzle Board!');
+      }
 
       const vow = resolveMissingVowelsPayload(clue);
       const cutDrums = new Set<number>();
@@ -6636,10 +6777,11 @@ export function mountTactileContraptionV7(
     // ------------------------------------------------------------------------
     case 'TOY_12_CONSPIRACY_LASSO': {
       const lasso = resolveLassoPayload(clue);
-      const lassoBanner = appendShowcasePromptBanner(
-        root,
-        lasso.connectionPrompt || 'Tap or drag across the 3 matching Studio Cards!',
-      );
+      const lassoPromptText =
+        !isInsideMonitorChassis && clue.lasso
+          ? `${lasso.connectionPrompt} · Pin 3 Cards with Red Yarn!`
+          : 'Pin Red Yarn Across All 3 Connected Studio Cards!';
+      const lassoBanner = appendShowcasePromptBanner(root, lassoPromptText);
       const lassoCountChip = document.createElement('span');
       lassoCountChip.style.cssText =
         'padding:1px 8px;border-radius:999px;background:#5C301B;color:#FFD166;box-shadow:inset 0 0 0 1.5px #FFD166;font-size:14.5px;font-weight:900;';
@@ -6832,7 +6974,7 @@ export function mountTactileContraptionV7(
 
       appendShowcasePromptBanner(
         root,
-        'Tap Zone A–D on the TV Monitor or tap its Answer Pad!',
+        'Inspect Studio Clue Blueprint — tap Zone A–D or its Answer Pad!',
       );
 
       const outerLayout = document.createElement('div');

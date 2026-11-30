@@ -19,6 +19,7 @@ import type {
   StageWorldIdV7,
   StageWorldSpecV7,
 } from '../contracts_v7';
+import { resolveContestantProfileV12 } from '../../v12/ContestantProfileV12';
 import {
   type AntiMoireFloorKindV7,
   create24KGoldMaterial,
@@ -680,8 +681,11 @@ export interface StandeeDiagnosticsV11 {
     readonly pose: ChallengerStandeePoseV11;
     readonly aspectRatio: number;
     readonly offset: readonly [number, number];
+    readonly header?: string;
     readonly readout: string;
     readonly tallyLit: boolean;
+    readonly textureUrl?: string;
+    readonly characterId?: string;
   };
   readonly champion: {
     readonly mounted: boolean;
@@ -736,6 +740,7 @@ export interface BuiltStageWorldV7 {
   ): void;
   triggerStageCelebrationWave?(durationSec?: number): void;
   getStandeeDiagnosticsV11?(): StandeeDiagnosticsV11;
+  refreshContestantProfileV12?(): void;
   spinLeftWingWheel?(boostRadPerSec?: number): void;
   setMarqueeCrownY?(yMeters: number): void;
   setPortraitFraming?(isPortrait: boolean, aspect?: number, viewportHeight?: number): void;
@@ -1309,14 +1314,16 @@ function buildRowCAcousticRisers(
       emissiveIntensity: 0.55,
       roughness: 0.18,
     });
+    const cueShoe = createFloorShoe(0.16, 0.16, 0.045, brassMat, brassMat);
+    cueShoe.position.set(1.46, 0, -6.72);
     const cueStanchion = createFilletedShaft({
       radius: 0.018,
-      height: 0.88,
+      height: 0.85,
       anglageBevel: 0.004,
       radialSegments: 14,
       material: brassMat,
     });
-    cueStanchion.position.set(1.46, 0, -6.72);
+    cueStanchion.position.set(1.46, 0.04, -6.72);
     const cueBulb = createTurnedOrb({
       radius: 0.028,
       radialSegments: 12,
@@ -1324,7 +1331,7 @@ function buildRowCAcousticRisers(
       castShadow: false,
     });
     cueBulb.position.set(1.46, 0.89, -6.72);
-    group.add(cueStanchion, cueBulb);
+    group.add(cueShoe, cueStanchion, cueBulb);
   }
 
   const glintAnchor = new THREE.Group();
@@ -4315,8 +4322,8 @@ export function buildStageWorldV7(
   // --------------------------------------------------------------------------
   const cycTex = createCycloramaGradientTexture(stageId, palette, seasonOverride);
   const cycGeom = new THREE.CylinderGeometry(
-    16.8,
-    16.8,
+    15.8,
+    15.8,
     14.5,
     64,
     1,
@@ -4335,7 +4342,7 @@ export function buildStageWorldV7(
     side: THREE.BackSide,
   });
   const cycMesh = new THREE.Mesh(cycGeom, cycMat);
-  cycMesh.position.set(0, 6.8, 1.8);
+  cycMesh.position.set(0, 6.8, 1.2);
   cycMesh.name = 'CurvedHardCyclorama';
   root.add(cycMesh);
 
@@ -4356,12 +4363,12 @@ export function buildStageWorldV7(
     vertexColors: true,
     side: THREE.BackSide,
     transparent: true,
-    opacity: 0.97,
+    opacity: 1.0,
     toneMapped: false,
     depthWrite: false,
   });
   const cycRadius = 13.8;
-  const cycThetaLen = Math.PI * 0.66;
+  const cycThetaLen = Math.PI * 0.78;
   const cycHeight = 13.2;
   const wrapCycGeom = new THREE.CylinderGeometry(
     cycRadius,
@@ -4370,17 +4377,17 @@ export function buildStageWorldV7(
     72,
     1,
     true,
-    Math.PI * (1.0 - 0.66 * 0.5),
+    Math.PI * (1.0 - 0.78 * 0.5),
     cycThetaLen,
   );
-  // Flip horizontal UVs on BackSide cylinder so left-to-right reads naturally + feather outer 9% into 3D velour drapes!
+  // Flip horizontal UVs on BackSide cylinder so left-to-right reads naturally + feather outer 6.5% into 3D velour drapes!
   const wrapUv = wrapCycGeom.getAttribute('uv') as THREE.BufferAttribute;
   const rgbaColors = new Float32Array(wrapUv.count * 4);
   for (let u = 0; u < wrapUv.count; u++) {
     const ux = 1.0 - wrapUv.getX(u);
     wrapUv.setX(u, ux);
     const edgeDist = Math.min(ux, 1.0 - ux);
-    const edgeFade = THREE.MathUtils.smoothstep(edgeDist, 0.0, 0.09);
+    const edgeFade = THREE.MathUtils.smoothstep(edgeDist, 0.0, 0.065);
     rgbaColors[u * 4 + 0] = 1.0;
     rgbaColors[u * 4 + 1] = 1.0;
     rgbaColors[u * 4 + 2] = 1.0;
@@ -4391,6 +4398,7 @@ export function buildStageWorldV7(
   paintedCycMesh = new THREE.Mesh(wrapCycGeom, paintedStage1Mat);
   paintedCycMesh.name = 'PaintedStageWraparoundCyc';
   paintedCycMesh.position.set(0, 5.05, 1.2);
+  paintedCycMesh.renderOrder = 1;
   paintedCycMesh.visible = false;
   root.add(paintedCycMesh);
 
@@ -4398,7 +4406,8 @@ export function buildStageWorldV7(
   const unifiedStudioGroup = new THREE.Group();
   unifiedStudioGroup.name = 'Unified1966WraparoundStudioSet';
 
-  const curtainVelourMat = createTheaterVelvetMaterial(0x4a1f16, envMap);
+  const curtainVelourMat = createTheaterVelvetMaterial(0x5c2e14, envMap);
+  curtainVelourMat.envMapIntensity = 0.18;
   const pleatCount = 116;
   const pleatGeom = new THREE.CylinderGeometry(0.24, 0.27, 10.8, 12);
   const pleatInst = new THREE.InstancedMesh(pleatGeom, curtainVelourMat, pleatCount);
@@ -4488,8 +4497,8 @@ export function buildStageWorldV7(
   auditoriumRiserRef = auditoriumRiserGroup;
   auditoriumRiserGroup.name = 'StudioAuditoriumSeatingGallery';
   const velvetSeatMat = new THREE.MeshStandardMaterial({
-    color: 0x6b222a,
-    emissive: 0x24090c,
+    color: 0x6e361c,
+    emissive: 0x241006,
     emissiveIntensity: 0.22,
     roughness: 0.68,
     metalness: 0.08,
@@ -4663,7 +4672,7 @@ export function buildStageWorldV7(
     buildOverheadFresnelUnit(-5.6, 4.85, 0.35, 0.46, -0.32, 0x38d9e8),
     buildOverheadFresnelUnit(-4.4, 4.95, -0.25, 0.44, 0.22, 0xffb84d),
     buildOverheadFresnelUnit(5.6, 4.85, 0.35, 0.46, 0.32, 0xffd166),
-    buildOverheadFresnelUnit(4.4, 4.95, -0.25, 0.44, -0.22, 0xff6da3),
+    buildOverheadFresnelUnit(4.4, 4.95, -0.25, 0.44, -0.22, 0xffbe55),
   );
   unifiedStudioGroup.add(overheadGridGroup);
 
@@ -4795,7 +4804,7 @@ export function buildStageWorldV7(
     group: THREE.Group;
     repaint: (headerText: string, readoutText: string, tallyLit?: boolean) => void;
     setTallyActive: (active: boolean) => void;
-    getState: () => { readonly readout: string; readonly tallyLit: boolean };
+    getState: () => { readonly header: string; readonly readout: string; readonly tallyLit: boolean };
     tex: THREE.CanvasTexture | null;
   } => {
     const pg = new THREE.Group();
@@ -4912,7 +4921,8 @@ export function buildStageWorldV7(
         pctx.stroke();
       }
       pctx.fillStyle = '#FFFDF7';
-      pctx.font = '900 36px "Jost", Arial, sans-serif';
+      const headerFontPx = headerText.length > 10 ? 27 : headerText.length > 8 ? 31 : 36;
+      pctx.font = `900 ${headerFontPx}px "Jost", Arial, sans-serif`;
       pctx.textAlign = 'center';
       pctx.textBaseline = 'middle';
       pctx.fillText(headerText, cw * 0.5 + (tallyLit ? 12 : 0), 55, cw - 92);
@@ -4975,12 +4985,14 @@ export function buildStageWorldV7(
           curX += cardW + slotGap;
         }
       } else {
-        // Hub Callsign Mode ('YOU' / 'DELGADO') in bright backlit split-flap style
+        // Hub Callsign Mode ('YOU' / Custom Name / 'DELGADO') in bright backlit split-flap style
         const midY = drumY + Math.floor(drumH * 0.5);
         pctx.fillStyle = '#2A1F17';
         pctx.fillRect(drumX + 12, drumY + 12, drumW - 24, drumH - 24);
         pctx.fillStyle = '#FFE082';
-        pctx.font = '900 70px "Jost", Arial, sans-serif';
+        const callFontPx =
+          readoutText.length > 10 ? 44 : readoutText.length > 8 ? 52 : readoutText.length > 6 ? 60 : 70;
+        pctx.font = `900 ${callFontPx}px "Jost", Arial, sans-serif`;
         pctx.fillText(readoutText, cw * 0.5, midY + 3, drumW - 44);
         pctx.fillStyle = '#120C08';
         pctx.fillRect(drumX + 12, midY - 2, drumW - 24, 4);
@@ -5026,12 +5038,19 @@ export function buildStageWorldV7(
       group: pg,
       repaint: paintFace,
       setTallyActive,
-      getState: () => ({ readout: lastReadout, tallyLit: isTallyLit }),
+      getState: () => ({ header: lastHeader, readout: lastReadout, tallyLit: isTallyLit }),
       tex: pTex,
     };
   };
 
-  const challengerRig = buildContestantPodium1966('CHALLENGER', 'YOU', 0x0f8a96, '#0F8A96', 0x22d3ee);
+  const initialPlayerMeta = resolveContestantProfileV12();
+  const challengerRig = buildContestantPodium1966(
+    'CHALLENGER',
+    initialPlayerMeta.displayName,
+    0x0f8a96,
+    '#0F8A96',
+    0x22d3ee,
+  );
   const challengerPodium = challengerRig.group;
   challengerPodium.name = 'ChallengerPodium_1v1';
   challengerPodium.position.set(-3.44, 0, -0.22);
@@ -5205,21 +5224,25 @@ export function buildStageWorldV7(
   let grantStandeeRig: ReturnType<typeof createWaistUpStandeeRig1966> | null = null;
   let championStandeeRig: ReturnType<typeof createWaistUpStandeeRig1966> | null = null;
 
+  const STANDEE_UV_INSET_V12 = 0.003;
   const applyGrantPoseUv = (): void => {
     if (!hostPortraitTex) return;
     const uv = GRANT_POSE_UV_V11[activeGrantPose];
-    hostPortraitTex.offset.set(uv[0], uv[1]);
+    hostPortraitTex.offset.set(uv[0] + STANDEE_UV_INSET_V12, uv[1] + STANDEE_UV_INSET_V12);
   };
   const applyChallengerPoseUv = (): void => {
     if (!challengerPortraitTex) return;
     const uv = CHALLENGER_POSE_UV_V11[activeChallengerPose];
-    challengerPortraitTex.offset.set(uv[0], uv[1]);
+    challengerPortraitTex.offset.set(uv[0] + STANDEE_UV_INSET_V12, uv[1] + STANDEE_UV_INSET_V12);
   };
   const applyChampionSlotTextureAndUv = (): void => {
     if (!championStandeeRig) return;
     const targetTex = activeChampSlot.pack === 'B' ? rivalsPackBTex : rivalsPackATex;
     if (targetTex) {
-      targetTex.offset.set(activeChampSlot.uv[0], activeChampSlot.uv[1]);
+      targetTex.offset.set(
+        activeChampSlot.uv[0] + STANDEE_UV_INSET_V12,
+        activeChampSlot.uv[1] + STANDEE_UV_INSET_V12,
+      );
       if (championStandeeRig.faceMaterial.map !== targetTex) {
         championStandeeRig.faceMaterial.map = targetTex;
         championStandeeRig.faceMaterial.needsUpdate = true;
@@ -5228,6 +5251,9 @@ export function buildStageWorldV7(
   };
 
   let ensureRivalsPackBLoaded = (): void => {};
+  let reloadChallengerStandeeTexture = (): void => {};
+  let activeChallengerTexUrl = '';
+  let challengerLoadSeq = 0;
   const deferredPortraitLoaders: Array<() => void> = [];
   if (typeof window !== 'undefined') {
     const standeeBaseUrl = (
@@ -5235,7 +5261,30 @@ export function buildStageWorldV7(
     ).replace(/\/?$/, '/');
     const pLoader = new THREE.TextureLoader();
 
-    const buildTransparentSilhouetteTex = (coatHex: string, lapelHex: string): THREE.CanvasTexture => {
+    const resolveChallengerSilhouettePalette = (): {
+      readonly coatHex: string;
+      readonly lapelHex: string;
+      readonly skinHex: string;
+    } => {
+      const charId = resolveContestantProfileV12().characterId;
+      switch (charId) {
+        case 'female_a':
+          return { coatHex: '#008B94', lapelHex: '#FFF6E3', skinHex: '#F5C9A6' };
+        case 'female_b':
+          return { coatHex: '#D89620', lapelHex: '#C8386B', skinHex: '#F3C39B' };
+        case 'male_b':
+          return { coatHex: '#1746A2', lapelHex: '#D9820B', skinHex: '#8D5838' };
+        case 'male_a':
+        default:
+          return { coatHex: '#C49358', lapelHex: '#1746A2', skinHex: '#F2C59B' };
+      }
+    };
+
+    const buildTransparentSilhouetteTex = (
+      coatHex: string,
+      lapelHex: string,
+      skinHex = '#F2C59B',
+    ): THREE.CanvasTexture => {
       const c = document.createElement('canvas');
       c.width = 128;
       c.height = 128;
@@ -5251,7 +5300,7 @@ export function buildStageWorldV7(
         ctx.quadraticCurveTo(104, 76, 106, 128);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = '#F2C59B';
+        ctx.fillStyle = skinHex;
         ctx.beginPath();
         ctx.arc(64, 42, 20, 0, Math.PI * 2);
         ctx.fill();
@@ -5275,12 +5324,17 @@ export function buildStageWorldV7(
       tex.minFilter = THREE.LinearFilter;
       tex.magFilter = THREE.LinearFilter;
       tex.generateMipmaps = false;
-      tex.repeat.set(0.5, 0.5);
-      tex.offset.set(uv[0], uv[1]);
+      tex.repeat.set(0.494, 0.494);
+      tex.offset.set(uv[0] + STANDEE_UV_INSET_V12, uv[1] + STANDEE_UV_INSET_V12);
       tex.needsUpdate = true;
     };
 
-    challengerStandinTex = buildTransparentSilhouetteTex('#C49358', '#1746A2');
+    const initChallPal = resolveChallengerSilhouettePalette();
+    challengerStandinTex = buildTransparentSilhouetteTex(
+      initChallPal.coatHex,
+      initChallPal.lapelHex,
+      initChallPal.skinHex,
+    );
     hostStandinTex = buildTransparentSilhouetteTex('#1C1F26', '#FFF7E6');
     champStandinTex = buildTransparentSilhouetteTex('#F4EFE6', '#E0533C');
 
@@ -5334,23 +5388,50 @@ export function buildStageWorldV7(
       );
     };
 
-    deferredPortraitLoaders.push(() => {
+    reloadChallengerStandeeTexture = (): void => {
+      if (isDisposed || !challengerStandeeRig) return;
+      const meta = resolveContestantProfileV12();
+      const cleanRel = meta.standeeSheetUrl.replace(/^\.?\//, '');
+      const fullUrl = `${standeeBaseUrl}${cleanRel}`;
+      if (fullUrl === activeChallengerTexUrl && challengerPortraitTex) {
+        applyChallengerPoseUv();
+        return;
+      }
+      activeChallengerTexUrl = fullUrl;
+      if (!challengerPortraitTex) {
+        const pal = resolveChallengerSilhouettePalette();
+        const nextStandin = buildTransparentSilhouetteTex(pal.coatHex, pal.lapelHex, pal.skinHex);
+        const oldStandin = challengerStandinTex;
+        challengerStandinTex = nextStandin;
+        challengerStandeeRig.faceMaterial.map = nextStandin;
+        challengerStandeeRig.faceMaterial.needsUpdate = true;
+        oldStandin?.dispose();
+      }
+      const seq = ++challengerLoadSeq;
       pLoader.load(
-        `${standeeBaseUrl}assets/v10/standees/standee_you_4pose.webp`,
+        fullUrl,
         (tex) => {
-          if (isDisposed || !challengerStandeeRig) {
+          if (isDisposed || !challengerStandeeRig || seq !== challengerLoadSeq) {
             tex.dispose();
             return;
           }
           configure2x2StandeeTex(tex, CHALLENGER_POSE_UV_V11[activeChallengerPose]);
+          const prevTex = challengerPortraitTex;
           challengerPortraitTex = tex;
           challengerStandeeRig.faceMaterial.map = tex;
           challengerStandeeRig.faceMaterial.needsUpdate = true;
+          if (prevTex && prevTex !== tex) {
+            prevTex.dispose();
+          }
           onAsyncAssetLoaded?.();
         },
         undefined,
         () => {},
       );
+    };
+
+    deferredPortraitLoaders.push(() => {
+      reloadChallengerStandeeTexture();
 
       pLoader.load(
         `${standeeBaseUrl}assets/v10/standees/standee_grant_4pose.webp`,
@@ -5627,12 +5708,14 @@ export function buildStageWorldV7(
 
         wctx.save();
         wctx.translate(256, 256);
-        wctx.rotate(aMid);
+        const normAngle = ((aMid % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const isLeftHalf = normAngle > Math.PI * 0.5 && normAngle < Math.PI * 1.5;
+        wctx.rotate(isLeftHalf ? aMid + Math.PI : aMid);
         wctx.fillStyle = labels[w] === '$1,000' ? '#241205' : '#FFFDF7';
         wctx.font = '900 20px "Jost", Arial, sans-serif';
-        wctx.textAlign = 'right';
+        wctx.textAlign = isLeftHalf ? 'left' : 'right';
         wctx.textBaseline = 'middle';
-        wctx.fillText(labels[w], 228, 0);
+        wctx.fillText(labels[w], isLeftHalf ? -228 : 228, 0);
         wctx.restore();
       }
       wctx.beginPath();
@@ -7638,6 +7721,7 @@ export function buildStageWorldV7(
     | 'BARGAIN'
     | 'SHOWROOM' = 'NONE';
   let lastFramingState = { isPortrait: false, aspect: 1.6, viewportHeight: 900 };
+  let rowCGlintActive = false;
 
   const syncUnifiedStudioVisibility = (): void => {
     bespokeSet.group.visible = !isStage1Painted && !isStudioHubMode;
@@ -7668,7 +7752,10 @@ export function buildStageWorldV7(
     stageRightWing.visible = !hideWingsOnPortraitHub;
     leftWingTruss.visible = activeCameraZone !== 'LEFT_APPARATUS';
     rightWingTruss.visible = activeCameraZone !== 'RIGHT_SHOWCASE';
-    rowC.group.visible = activeCameraZone !== 'LEFT_APPARATUS';
+    rowC.group.visible =
+      activeCameraZone !== 'LEFT_APPARATUS' &&
+      !isStudioHubMode &&
+      (activeCameraZone !== 'CENTER_TOTE' || rowCGlintActive);
     for (let i = 0; i < studioCameraGroups.length; i++) {
       studioCameraGroups[i].visible = isStudioHubMode;
     }
@@ -7710,7 +7797,7 @@ export function buildStageWorldV7(
     { pos: [-5.15, 2.68, -1.05], rot: [-0.12, 0, 0.24], topR: 0.19, botR: 1.85, h: 4.75, hex: 0x19d3e6, opacity: 0.2, sweepAmp: 0.055 },
     { pos: [-3.95, 2.74, -0.85], rot: [-0.1, 0, -0.18], topR: 0.17, botR: 1.65, h: 4.65, hex: 0xff9f45, opacity: 0.16, sweepAmp: 0.045 },
     { pos: [5.15, 2.68, -1.05], rot: [-0.12, 0, -0.24], topR: 0.19, botR: 1.85, h: 4.75, hex: 0xffcb5c, opacity: 0.2, sweepAmp: 0.055 },
-    { pos: [3.95, 2.74, -0.85], rot: [-0.1, 0, 0.18], topR: 0.17, botR: 1.65, h: 4.65, hex: 0xf0568e, opacity: 0.16, sweepAmp: 0.045 },
+    { pos: [3.95, 2.74, -0.85], rot: [-0.1, 0, 0.18], topR: 0.17, botR: 1.65, h: 4.65, hex: 0xffbe55, opacity: 0.16, sweepAmp: 0.045 },
   ];
 
   for (let i = 0; i < coneSpecs.length; i++) {
@@ -7788,19 +7875,20 @@ export function buildStageWorldV7(
     topRadius: 0.35,
     bottomRadius: 2.45,
     height: 5.8,
-    colorHex: 0xb388ff,
-    opacity: 0.12,
+    colorHex: 0xffc857,
+    opacity: 0.11,
   });
   bellamySpot.mesh.position.set(0, 2.9, -0.4);
   bellamyGroup.add(bellamySpot.mesh);
 
   const uhfScanBars: THREE.Mesh[] = [];
   const uhfBarMat = new THREE.MeshStandardMaterial({
-    color: 0x9d6bff,
-    emissive: 0x7c4dff,
-    emissiveIntensity: 1.45,
+    color: 0xf2a922,
+    emissive: 0xd98a12,
+    emissiveIntensity: 1.05,
     transparent: true,
-    opacity: 0.65,
+    opacity: 0.34,
+    depthWrite: false,
   });
   for (let s = 0; s < 5; s++) {
     const bar = createChamferedBox({
@@ -7810,6 +7898,7 @@ export function buildStageWorldV7(
       material: uhfBarMat,
       castShadow: false,
     });
+    bar.renderOrder = 3;
     bar.position.set(0, 0.65 + s * 0.58, -11.4);
     bellamyGroup.add(bar);
     uhfScanBars.push(bar);
@@ -7869,7 +7958,6 @@ export function buildStageWorldV7(
   // --------------------------------------------------------------------------
   let activeRegime: CoupRegimeIdV7 = 'NONE';
   let apertureDimFactor = 1.0;
-  let rowCGlintActive = false;
 
   let fresnelTimerSec = -1;
   let fresnelPeakHdr = 3.0;
@@ -7946,6 +8034,7 @@ export function buildStageWorldV7(
       rowC.rolledProgram.visible = active;
       rowC.brassBand.visible = active;
       rowC.glintGroup.visible = active;
+      syncUnifiedStudioVisibility();
       if (!active) {
         rowC.programMat.emissiveIntensity = 0.14;
         rowC.glintFlareMat.emissiveIntensity = 0.0;
@@ -8028,26 +8117,27 @@ export function buildStageWorldV7(
     },
 
     setCoupRegime(regime: CoupRegimeIdV7): void {
-      activeRegime = regime;
-      rozGroup.visible = regime === 'REGIME_A_ROZ_PHARMA';
-      bellamyGroup.visible = regime === 'REGIME_B_BELLAMY_UHF';
-      veraGroup.visible = regime === 'REGIME_C_VERA_FORENSIC';
+      const effectiveRegime: CoupRegimeIdV7 = isStudioHubMode ? 'NONE' : regime;
+      activeRegime = effectiveRegime;
+      rozGroup.visible = effectiveRegime === 'REGIME_A_ROZ_PHARMA';
+      bellamyGroup.visible = effectiveRegime === 'REGIME_B_BELLAMY_UHF';
+      veraGroup.visible = effectiveRegime === 'REGIME_C_VERA_FORENSIC';
 
-      if (regime === 'REGIME_A_ROZ_PHARMA') {
+      if (effectiveRegime === 'REGIME_A_ROZ_PHARMA') {
         cycMat.color.setHex(0x66f0ff);
         cycMat.emissive.setHex(0x00e5ff);
         coveBarMat.color.setHex(0x00e5ff);
         coveBarMat.emissive.setHex(0x00e5ff);
         baseCycEmissive = 0.62;
         baseCoveEmissive = 1.35;
-      } else if (regime === 'REGIME_B_BELLAMY_UHF') {
+      } else if (effectiveRegime === 'REGIME_B_BELLAMY_UHF') {
         cycMat.color.setHex(0x9a7eff);
         cycMat.emissive.setHex(0x6540b8);
         coveBarMat.color.setHex(0x7c4dff);
         coveBarMat.emissive.setHex(0x7c4dff);
         baseCycEmissive = 0.48;
         baseCoveEmissive = 1.2;
-      } else if (regime === 'REGIME_C_VERA_FORENSIC') {
+      } else if (effectiveRegime === 'REGIME_C_VERA_FORENSIC') {
         cycMat.color.setHex(0xc4d0dc);
         cycMat.emissive.setHex(0xffeacc);
         coveBarMat.color.setHex(0xfff1d6);
@@ -8136,17 +8226,18 @@ export function buildStageWorldV7(
       hubMode = isStudioHubMode,
       activeTurnSide: 'PLAYER' | 'RIVAL' | 'BOTH' = hubMode ? 'BOTH' : 'PLAYER',
     ): void {
+      const playerDisplay = resolveContestantProfileV12().displayName;
       const shortChamp = rivalName.trim().split(/\s+/).slice(-1)[0]?.toUpperCase() || 'CHAMP';
       const playerTally = activeTurnSide === 'PLAYER' || activeTurnSide === 'BOTH';
       const rivalTally = activeTurnSide === 'RIVAL' || activeTurnSide === 'BOTH';
       challengerRig.setTallyActive(playerTally);
       championRig.setTallyActive(rivalTally);
       if (hubMode) {
-        challengerRig.repaint('CHALLENGER', 'YOU', playerTally);
+        challengerRig.repaint('CHALLENGER', playerDisplay, playerTally);
         championRig.repaint('CHAMPION', shortChamp, rivalTally);
       } else {
         challengerRig.repaint(
-          'YOU',
+          playerDisplay,
           `$${Math.max(0, Math.round(playerCash)).toLocaleString()}`,
           playerTally,
         );
@@ -8163,6 +8254,18 @@ export function buildStageWorldV7(
           ensureRivalsPackBLoaded();
         }
         applyChampionSlotTextureAndUv();
+      }
+    },
+
+    refreshContestantProfileV12(): void {
+      ensureStagePortraitsLoaded();
+      reloadChallengerStandeeTexture();
+      const playerDisplay = resolveContestantProfileV12().displayName;
+      const challState = challengerRig.getState();
+      if (challState.readout.startsWith('$')) {
+        challengerRig.repaint(playerDisplay, challState.readout, challState.tallyLit);
+      } else {
+        challengerRig.repaint('CHALLENGER', playerDisplay, challState.tallyLit);
       }
     },
 
@@ -8187,6 +8290,7 @@ export function buildStageWorldV7(
       const challUv = CHALLENGER_POSE_UV_V11[activeChallengerPose];
       const challState = challengerRig.getState();
       const champState = championRig.getState();
+      const playerMeta = resolveContestantProfileV12();
       return {
         grant: {
           mounted: Boolean(grantStandeeRig && grantStandeeRig.planeMesh.parent),
@@ -8201,8 +8305,11 @@ export function buildStageWorldV7(
           pose: activeChallengerPose,
           aspectRatio: 1,
           offset: [challUv[0], challUv[1]],
+          header: challState.header,
           readout: challState.readout,
           tallyLit: challState.tallyLit,
+          textureUrl: activeChallengerTexUrl || playerMeta.standeeSheetUrl,
+          characterId: playerMeta.characterId,
         },
         champion: {
           mounted: Boolean(championStandeeRig && championStandeeRig.planeMesh.parent),
@@ -8324,10 +8431,10 @@ export function buildStageWorldV7(
             activeCameraZone === 'CENTER_TOTE');
         const stage1AudienceYaw = isStage1HubOrCenter
           ? aspect < 0.85
-            ? -0.45
+            ? -0.22
             : aspect < 1.15
-              ? -0.32
-              : -0.18
+              ? -0.16
+              : -0.1
           : 0;
         const parallaxYaw = reducedMotionMode ? 0 : -camPos.x * 0.012;
         paintedCycMesh.rotation.y = stage1AudienceYaw + parallaxYaw;

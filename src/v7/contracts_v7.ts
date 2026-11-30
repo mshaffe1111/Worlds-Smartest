@@ -1861,4 +1861,21 @@ export interface WindowWsDiagnosticsV7 {
   getStudioSignStates?: () => Partial<Record<ReactiveSignIdV9, boolean>>;
   getCrowdMood?: () => CrowdMoodV9;
   openView?: (viewName: DiagnosticOpenViewNameV9) => void;
+  getContestantProfile?: () => {
+    readonly characterId: 'female_a' | 'female_b' | 'male_a' | 'male_b';
+    readonly gender: 'FEMALE' | 'MALE';
+    readonly customName: string;
+    readonly hasCustomized: boolean;
+    readonly displayName: string;
+    readonly standeeSheetUrl: string;
+    readonly portraitUrl: string;
+    readonly genderLabel: string;
+    readonly styleTitle: string;
+  };
+  setContestantProfile?: (patch: {
+    readonly characterId?: 'female_a' | 'female_b' | 'male_a' | 'male_b';
+    readonly gender?: 'FEMALE' | 'MALE';
+    readonly customName?: string;
+    readonly hasCustomized?: boolean;
+  }) => unknown;
 }

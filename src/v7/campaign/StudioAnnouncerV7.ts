@@ -107,7 +107,7 @@ export interface ChampionTvGuideCloseUpV7 {
 
 export type EmceeMoodV7 = 'POISED' | 'WINK' | 'GASP' | 'INTENSE';
 
-export const EMCEE_MEDALLION_ASSET_V7 = './assets/v7/portraits/grant_bellamy.jpg';
+export const EMCEE_MEDALLION_ASSET_V7 = './assets/v10/standees/standee_grant_4pose.webp';
 
 export const EMCEE_SPRITE_POSITIONS_V7: Record<EmceeMoodV7, string> = {
   POISED: '0% 0%',

@@ -24,6 +24,7 @@ import type {
   MysteryCurtainOutcomeV7,
 } from '../boards/BoardTwistsEngineV7';
 import {
+  GREMLIN_SKIT_ARTWORK_PATHS_V8,
   playGremlinCartoonSkitV8,
   renderPodiumGremlinMarkersHTMLV8,
 } from './GremlinCartoonTheaterV8';
@@ -560,41 +561,58 @@ function buildBigWheelDiscSvg(): string {
         ? ' stroke="rgba(255,247,230,0.45)" stroke-width="1.2" paint-order="stroke"'
         : ' stroke="rgba(36,19,9,0.62)" stroke-width="2" paint-order="stroke"';
 
+    const normBaseDeg = ((centerDeg % 360) + 360) % 360;
+    const flipInitial = normBaseDeg > 90 && normBaseDeg < 270;
+    const textTransform = flipInitial
+      ? `rotate(${centerDeg.toFixed(1)} 230 230) rotate(180 352 230)`
+      : `rotate(${centerDeg.toFixed(1)} 230 230)`;
+
     wedgesMarkup.push(`
       <g class="wst7-wheel-wedge" data-wedge-idx="${wedge.index}" data-kind="${wedge.kind}">
         <path d="M ${xi1} ${yi1} L ${x1} ${y1} A ${rOuter} ${rOuter} 0 0 1 ${x2} ${y2} L ${xi2} ${yi2} A ${rInner} ${rInner} 0 0 0 ${xi1} ${yi1} Z"
               fill="${fillPaint}" stroke="#D99018" stroke-width="1.7"/>
         <path d="M ${xb1} ${yb1} L ${x1} ${y1} A ${rOuter} ${rOuter} 0 0 1 ${x2} ${y2} L ${xb2} ${yb2} A ${rBand} ${rBand} 0 0 0 ${xb1} ${yb1} Z"
               fill="${wedge.accentHex}" fill-opacity="${wedge.kind === 'GREMLIN' ? '0.32' : '0.24'}"/>
-        <text x="352" y="230" text-anchor="middle" dominant-baseline="central"
-              transform="rotate(${centerDeg.toFixed(1)} 230 230)"
+        <text class="wst7-wheel-wedge-txt" data-base-deg="${centerDeg.toFixed(1)}" x="352" y="230" text-anchor="middle" dominant-baseline="central"
+              transform="${textTransform}"
               font-family="Jost, Plus Jakarta Sans, sans-serif" font-weight="900"
               font-size="${fontSize}" letter-spacing="0.015em"${textLenAttr}${textStroke}
               fill="${wedge.textHex}">${wedge.wheelText}</text>
       </g>
     `);
 
-    // 3D Sculpted Brass Rim Pegs with directional cast shadow + bronze collar + specular glint!
+    // 3D Metallic Brass Wedge Divider Ribs + Sculpted Brass Rim Pegs!
     const px = cx + Math.cos(startRad) * pegR;
     const py = cy + Math.sin(startRad) * pegR;
     pegsMarkup.push(`
-      <circle cx="${(px + 2.2).toFixed(2)}" cy="${(py + 2.8).toFixed(2)}" r="5.6" fill="#1E140E" fill-opacity="0.7"/>
-      <circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="5.3" fill="url(#wst7BrassPegBase)" stroke="#4C2B02" stroke-width="0.9"/>
-      <circle cx="${(px - 0.5).toFixed(2)}" cy="${(py - 0.5).toFixed(2)}" r="3.8" fill="url(#wst7BrassPegCap)"/>
-      <circle cx="${(px - 1.5).toFixed(2)}" cy="${(py - 1.6).toFixed(2)}" r="1.35" fill="#FFFDF4"/>
+      <line x1="${xi1}" y1="${yi1}" x2="${x1}" y2="${y1}" stroke="#241309" stroke-opacity="0.65" stroke-width="3.6" stroke-linecap="round"/>
+      <line x1="${xi1}" y1="${yi1}" x2="${x1}" y2="${y1}" stroke="url(#wst7SpokeBrass)" stroke-width="2.1" stroke-linecap="round"/>
+      <circle cx="${(px + 2.2).toFixed(2)}" cy="${(py + 2.8).toFixed(2)}" r="5.8" fill="#1E140E" fill-opacity="0.74"/>
+      <circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="5.5" fill="url(#wst7BrassPegBase)" stroke="#4C2B02" stroke-width="0.9"/>
+      <circle cx="${(px - 0.5).toFixed(2)}" cy="${(py - 0.5).toFixed(2)}" r="4.0" fill="url(#wst7BrassPegCap)"/>
+      <circle cx="${(px - 1.5).toFixed(2)}" cy="${(py - 1.6).toFixed(2)}" r="1.4" fill="#FFFDF4"/>
     `);
   }
 
-  // 6 Recessed Brass Hex Lug Bolts on the Spun-Aluminum Hub Flange
+  // 8 Recessed Brass Hex Lug Bolts + 16-Ray Spun-Gold Starburst Hubcap
   const hubBolts: string[] = [];
-  for (let i = 0; i < 6; i += 1) {
-    const a = ((i * 60 + 30) * Math.PI) / 180;
-    const bx = (cx + Math.cos(a) * 41.5).toFixed(1);
-    const by = (cy + Math.sin(a) * 41.5).toFixed(1);
+  for (let i = 0; i < 8; i += 1) {
+    const a = ((i * 45 + 22.5) * Math.PI) / 180;
+    const bx = (cx + Math.cos(a) * 43).toFixed(1);
+    const by = (cy + Math.sin(a) * 43).toFixed(1);
     hubBolts.push(
-      `<circle cx="${bx}" cy="${by}" r="3.4" fill="#4C2B02"/>`,
-      `<circle cx="${bx}" cy="${by}" r="2.4" fill="#FFD966"/>`,
-      `<circle cx="${(Number(bx) - 0.6).toFixed(1)}" cy="${(Number(by) - 0.6).toFixed(1)}" r="0.8" fill="#FFFDF4"/>`,
+      `<circle cx="${bx}" cy="${by}" r="3.3" fill="#4C2B02"/>`,
+      `<circle cx="${bx}" cy="${by}" r="2.3" fill="#FFF2B2"/>`,
+    );
+  }
+  const hubRays: string[] = [];
+  for (let i = 0; i < 16; i += 1) {
+    const a0 = ((i * 22.5 - 4.2) * Math.PI) / 180;
+    const a1 = ((i * 22.5) * Math.PI) / 180;
+    const a2 = ((i * 22.5 + 4.2) * Math.PI) / 180;
+    const rTip = i % 2 === 0 ? 31 : 22;
+    hubRays.push(
+      `<polygon points="${cx},${cy} ${(cx + Math.cos(a0) * 9).toFixed(1)},${(cy + Math.sin(a0) * 9).toFixed(1)} ${(cx + Math.cos(a1) * rTip).toFixed(1)},${(cy + Math.sin(a1) * rTip).toFixed(1)} ${(cx + Math.cos(a2) * 9).toFixed(1)},${(cy + Math.sin(a2) * 9).toFixed(1)}" fill="${i % 2 === 0 ? '#FFF4B8' : '#F4A91F'}"/>`,
     );
   }
 
@@ -606,13 +624,18 @@ function buildBigWheelDiscSvg(): string {
           <stop offset="48%" stop-color="#FFD966"/>
           <stop offset="100%" stop-color="#E6950A"/>
         </radialGradient>
+        <linearGradient id="wst7SpokeBrass" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#FFFBE0"/>
+          <stop offset="48%" stop-color="#FFD966"/>
+          <stop offset="100%" stop-color="#B06B06"/>
+        </linearGradient>
         <pattern id="wst7GremlinHazard" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="12" height="12" fill="#4F2917"/>
           <rect width="6" height="12" fill="#4B122E"/>
         </pattern>
         <radialGradient id="wst7WheelBacklightVignette" cx="50%" cy="50%" r="50%">
-          <stop offset="22%" stop-color="#1E140E" stop-opacity="0.34"/>
-          <stop offset="68%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+          <stop offset="22%" stop-color="#1E140E" stop-opacity="0.24"/>
+          <stop offset="68%" stop-color="#FFF6D6" stop-opacity="0.14"/>
           <stop offset="100%" stop-color="#1E140E" stop-opacity="0.22"/>
         </radialGradient>
         <radialGradient id="wst7BrassPegBase" cx="40%" cy="35%" r="65%">
@@ -626,43 +649,39 @@ function buildBigWheelDiscSvg(): string {
           <stop offset="82%" stop-color="#D4880D"/>
           <stop offset="100%" stop-color="#7B4703"/>
         </radialGradient>
-        <linearGradient id="wst7SpunAluminum" x1="12%" y1="10%" x2="88%" y2="90%">
-          <stop offset="0%" stop-color="#FFFFFF"/>
-          <stop offset="24%" stop-color="#CAD4E0"/>
-          <stop offset="48%" stop-color="#8797AA"/>
-          <stop offset="72%" stop-color="#E7EEF6"/>
-          <stop offset="100%" stop-color="#6A7A8F"/>
+        <linearGradient id="wst7SpunGoldHub" x1="12%" y1="10%" x2="88%" y2="90%">
+          <stop offset="0%" stop-color="#FFFDF0"/>
+          <stop offset="26%" stop-color="#FFE17D"/>
+          <stop offset="52%" stop-color="#C98314"/>
+          <stop offset="78%" stop-color="#FFF2B2"/>
+          <stop offset="100%" stop-color="#8A5104"/>
         </linearGradient>
         <radialGradient id="wst7HubInnerShadow" cx="50%" cy="50%" r="50%">
-          <stop offset="70%" stop-color="#3E2012"/>
+          <stop offset="68%" stop-color="#3E2012"/>
           <stop offset="100%" stop-color="#1E140E"/>
         </radialGradient>
       </defs>
       <circle cx="230" cy="230" r="196" fill="#3E2012"/>
       ${wedgesMarkup.join('')}
-      <!-- Subtle Studio Backlight & Edge Depth Overlay -->
+      <!-- Radial Specular Sheen & Backlight Depth Overlay -->
       <circle cx="230" cy="230" r="195" fill="url(#wst7WheelBacklightVignette)" pointer-events="none"/>
-      <circle cx="230" cy="230" r="195" stroke="#FFD966" stroke-width="3.4"/>
-      <circle cx="230" cy="230" r="176" stroke="#FFF7E6" stroke-opacity="0.22" stroke-width="1"/>
+      <path d="M230 230 L92 92 A195 195 0 0 1 286 43 Z" fill="#FFFDF4" fill-opacity="0.16" pointer-events="none"/>
+      <path d="M230 230 L368 368 A195 195 0 0 1 174 417 Z" fill="#FFD966" fill-opacity="0.11" pointer-events="none"/>
+      <circle cx="230" cy="230" r="195" stroke="#FFD966" stroke-width="3.6"/>
+      <circle cx="230" cy="230" r="176" stroke="#FFF7E6" stroke-opacity="0.28" stroke-width="1.1"/>
       ${pegsMarkup.join('')}
-      <!-- Lathe-Turned Spun-Aluminum Central Studio Hubcap -->
-      <circle cx="233" cy="234" r="52" fill="#1E140E" fill-opacity="0.56"/>
-      <circle cx="230" cy="230" r="51" fill="url(#wst7SpunAluminum)" stroke="#FFFDF6" stroke-width="2.2"/>
-      <!-- Anisotropic Brushed-Aluminum Specular Sheen Wedges -->
-      <path d="M230 230 L194 194 A51 51 0 0 1 245 181 Z" fill="#FFFFFF" fill-opacity="0.42"/>
-      <path d="M230 230 L266 266 A51 51 0 0 1 215 279 Z" fill="#FFFFFF" fill-opacity="0.34"/>
-      <path d="M230 230 L181 244 A51 51 0 0 1 192 195 Z" fill="#4F2917" fill-opacity="0.2"/>
-      <path d="M230 230 L279 216 A51 51 0 0 1 268 265 Z" fill="#4F2917" fill-opacity="0.2"/>
-      <!-- Fine Concentric Lathe Grooves -->
-      <circle cx="230" cy="230" r="46" stroke="#FFFFFF" stroke-opacity="0.42" stroke-width="0.9"/>
-      <circle cx="230" cy="230" r="37" stroke="#6E3B23" stroke-opacity="0.45" stroke-width="1.1"/>
+      <!-- Embossed Spun-Gold Starburst Center Hubcap -->
+      <circle cx="233" cy="234" r="53" fill="#1E140E" fill-opacity="0.6"/>
+      <circle cx="230" cy="230" r="52" fill="url(#wst7SpunGoldHub)" stroke="#FFFDF6" stroke-width="2.4"/>
+      <path d="M230 230 L193 193 A52 52 0 0 1 246 180 Z" fill="#FFFFFF" fill-opacity="0.46"/>
+      <path d="M230 230 L267 267 A52 52 0 0 1 214 280 Z" fill="#FFFFFF" fill-opacity="0.34"/>
+      <circle cx="230" cy="230" r="47" stroke="#FFFDF4" stroke-opacity="0.52" stroke-width="1"/>
+      <circle cx="230" cy="230" r="38" stroke="#6E3B23" stroke-opacity="0.5" stroke-width="1.2"/>
       ${hubBolts.join('')}
-      <!-- Recessed Peacock-Navy & Gold Atomic Starburst Center Medallion -->
-      <circle cx="230" cy="230" r="31" fill="url(#wst7HubInnerShadow)" stroke="#F4A91F" stroke-width="2.8"/>
-      <path d="M230 203 L235.5 223.5 L256 230 L235.5 236.5 L230 257 L224.5 236.5 L204 230 L224.5 223.5 Z" fill="#FFD966"/>
-      <path d="M230 212 L233 226 L247 230 L233 234 L230 248 L227 234 L213 230 L227 226 Z" fill="#FFFDF4"/>
-      <circle cx="230" cy="230" r="8.5" fill="#E63B7A" stroke="#FFF7E6" stroke-width="2"/>
-      <circle cx="227.5" cy="227.5" r="2.2" fill="#FFFDF4"/>
+      <circle cx="230" cy="230" r="33" fill="url(#wst7HubInnerShadow)" stroke="#FFD966" stroke-width="2.6"/>
+      ${hubRays.join('')}
+      <circle cx="230" cy="230" r="9.5" fill="#E63B7A" stroke="#FFF7E6" stroke-width="2.2"/>
+      <circle cx="227.5" cy="227.5" r="2.4" fill="#FFFDF4"/>
     </svg>
   `;
 }
@@ -840,168 +859,6 @@ function buildMiniGremlinBadgeSvg(): string {
       <!-- Blinking Crimson Signal-Jam Tally Jewel -->
       <circle cx="49" cy="9.5" r="2.6" fill="#FF3B4E"/>
       <circle cx="48.3" cy="8.8" r="0.9" fill="#FFF7E6"/>
-    </svg>
-  `;
-}
-
-function buildBroadcastMonoscopeZonkSvg(): string {
-  // Million-Dollar 1966 IBC "PLEASE STAND BY — STUDIO SIGNAL JAMMED"
-  // Authentic RCA Broadcast Monoscope Bullseye & Resolution Wedges + Dual-Trace Amber/Cyan
-  // Oscilloscope Lissajous Static Surge + Morton Goldsholl Geometric Starburst Sparks!
-  const tickMarks: string[] = [];
-  for (let x = 28; x <= 252; x += 12) {
-    if (Math.abs(x - 140) < 10) continue;
-    const h = x % 24 === 4 ? 7 : 4;
-    tickMarks.push(`<line x1="${x}" y1="${88 - h}" x2="${x}" y2="${88 + h}" stroke="#FFF7E6" stroke-opacity="0.45" stroke-width="1"/>`);
-  }
-  for (let y = 20; y <= 156; y += 12) {
-    if (Math.abs(y - 88) < 10) continue;
-    const w = y % 24 === 16 ? 7 : 4;
-    tickMarks.push(`<line x1="${140 - w}" y1="${y}" x2="${140 + w}" y2="${y}" stroke="#FFF7E6" stroke-opacity="0.45" stroke-width="1"/>`);
-  }
-
-  // 4-Quadrant RCA Optical Resolution Wedges (North, South, East, West converging test lines)
-  const resWedges = `
-    <g stroke="#FFF7E6" stroke-opacity="0.44" stroke-width="1.15">
-      <!-- Top & Bottom Resolution Fans -->
-      <line x1="140" y1="70" x2="128" y2="22"/><line x1="140" y1="70" x2="134" y2="21"/>
-      <line x1="140" y1="70" x2="140" y2="20"/><line x1="140" y1="70" x2="146" y2="21"/>
-      <line x1="140" y1="70" x2="152" y2="22"/>
-      <line x1="140" y1="106" x2="128" y2="154"/><line x1="140" y1="106" x2="134" y2="155"/>
-      <line x1="140" y1="106" x2="140" y2="156"/><line x1="140" y1="106" x2="146" y2="155"/>
-      <line x1="140" y1="106" x2="152" y2="154"/>
-      <!-- Left & Right Resolution Fans -->
-      <line x1="122" y1="88" x2="68" y2="76"/><line x1="122" y1="88" x2="67" y2="82"/>
-      <line x1="122" y1="88" x2="66" y2="88"/><line x1="122" y1="88" x2="67" y2="94"/>
-      <line x1="122" y1="88" x2="68" y2="100"/>
-      <line x1="158" y1="88" x2="212" y2="76"/><line x1="158" y1="88" x2="213" y2="82"/>
-      <line x1="158" y1="88" x2="214" y2="88"/><line x1="158" y1="88" x2="213" y2="94"/>
-      <line x1="158" y1="88" x2="212" y2="100"/>
-    </g>
-  `;
-
-  // 4 Precision Corner Registration Targets
-  const cornerTargets = [
-    [26, 24],
-    [254, 24],
-    [26, 152],
-    [254, 152],
-  ]
-    .map(
-      ([cx, cy]) => `
-        <g stroke="#FFF7E6" stroke-opacity="0.58" stroke-width="1.2">
-          <circle cx="${cx}" cy="${cy}" r="10.5"/>
-          <circle cx="${cx}" cy="${cy}" r="5.2" stroke="#FFD966" stroke-opacity="0.72"/>
-          <line x1="${cx - 14}" y1="${cy}" x2="${cx + 14}" y2="${cy}"/>
-          <line x1="${cx}" y1="${cy - 14}" x2="${cx}" y2="${cy + 14}"/>
-        </g>
-      `,
-    )
-    .join('');
-
-  return `
-    <svg class="wst7-gremlin-cartoon-svg" viewBox="0 0 280 176" fill="none" aria-hidden="true">
-      <defs>
-        <pattern id="wst7CrtScanlines" width="4" height="4" patternUnits="userSpaceOnUse">
-          <rect width="4" height="2" fill="#1E140E" fill-opacity="0.28"/>
-        </pattern>
-        <linearGradient id="wst7RollBarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
-          <stop offset="40%" stop-color="#FFD966" stop-opacity="0.22"/>
-          <stop offset="54%" stop-color="#36F1FF" stop-opacity="0.34"/>
-          <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
-        </linearGradient>
-        <radialGradient id="wst7ScopeCoreGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#FFE27A" stop-opacity="0.42"/>
-          <stop offset="48%" stop-color="#E63B7A" stop-opacity="0.22"/>
-          <stop offset="100%" stop-color="#3E2012" stop-opacity="0"/>
-        </radialGradient>
-        <radialGradient id="wst7CrtVignette" cx="50%" cy="50%" r="64%">
-          <stop offset="56%" stop-color="#1E140E" stop-opacity="0"/>
-          <stop offset="100%" stop-color="#1E140E" stop-opacity="0.72"/>
-        </radialGradient>
-      </defs>
-
-      <!-- 1. Muted 1966 RCA NTSC 7-Bar Studio Test Pattern + Lower Reverse Castellation -->
-      <g opacity="0.44">
-        <rect x="0" y="0" width="40" height="142" fill="#F2E8D5"/>
-        <rect x="40" y="0" width="40" height="142" fill="#F4C425"/>
-        <rect x="80" y="0" width="40" height="142" fill="#18B8CA"/>
-        <rect x="120" y="0" width="40" height="142" fill="#21A85B"/>
-        <rect x="160" y="0" width="40" height="142" fill="#D93678"/>
-        <rect x="200" y="0" width="40" height="142" fill="#D6322B"/>
-        <rect x="240" y="0" width="40" height="142" fill="#1B4BB8"/>
-        <rect x="0" y="142" width="40" height="12" fill="#1B4BB8"/>
-        <rect x="40" y="142" width="40" height="12" fill="#241309"/>
-        <rect x="80" y="142" width="40" height="12" fill="#D93678"/>
-        <rect x="120" y="142" width="40" height="12" fill="#241309"/>
-        <rect x="160" y="142" width="40" height="12" fill="#18B8CA"/>
-        <rect x="200" y="142" width="40" height="12" fill="#241309"/>
-        <rect x="240" y="142" width="40" height="12" fill="#F2E8D5"/>
-      </g>
-      <!-- Deep Cathode-Ray Monitor Well Base + Center Phosphor Bloom -->
-      <rect x="0" y="0" width="280" height="176" fill="#3E2012" fill-opacity="0.62"/>
-      <circle cx="140" cy="88" r="88" fill="url(#wst7ScopeCoreGlow)"/>
-
-      <!-- 2. Precision 1966 RCA Monoscope Reticle, Calibration Wedges & Corner Targets -->
-      <rect x="10" y="10" width="260" height="156" rx="8" stroke="#FFF7E6" stroke-opacity="0.34" stroke-width="1.5"/>
-      <line x1="14" y1="88" x2="266" y2="88" stroke="#FFF7E6" stroke-opacity="0.48" stroke-width="1.2"/>
-      <line x1="140" y1="14" x2="140" y2="162" stroke="#FFF7E6" stroke-opacity="0.48" stroke-width="1.2"/>
-      ${tickMarks.join('')}
-      ${resWedges}
-      ${cornerTargets}
-
-      <!-- Concentric Monoscope Bullseye Calibration Rings -->
-      <circle cx="140" cy="88" r="70" stroke="#FFF7E6" stroke-opacity="0.72" stroke-width="2.2"/>
-      <circle cx="140" cy="88" r="56" stroke="#FFD966" stroke-opacity="0.52" stroke-width="1.4" stroke-dasharray="6 5"/>
-      <circle cx="140" cy="88" r="38" stroke="#FFF7E6" stroke-opacity="0.65" stroke-width="1.8"/>
-      <circle cx="140" cy="88" r="18" fill="#4F2917" fill-opacity="0.88" stroke="#E63B7A" stroke-width="2.4"/>
-
-      <!-- Engraved 1966 Network Call-Sign Micro-Plaque Clearly Inside CRT Bezel -->
-      <rect x="74" y="17" width="132" height="17" rx="3.5" fill="#4F2917" stroke="#FFD966" stroke-width="1.4"/>
-      <text x="140" y="28.5" text-anchor="middle" font-family="Michroma, Jost, sans-serif" font-weight="700" font-size="8.2" letter-spacing="0.09em" fill="#FFD966">IBC · CH-6A · MONOSCOPE</text>
-
-      <!-- 3. Live Dual-Trace Amber & Cyan Phosphor Oscilloscope Static Surge + Lissajous Orbit -->
-      <g class="wst7-scope-lissajous">
-        <path d="M90 88 C90 52 126 52 140 88 C154 124 190 124 190 88 C190 52 154 52 140 88 C126 124 90 124 90 88 Z"
-              stroke="#FF9B1A" stroke-opacity="0.48" stroke-width="6.5" stroke-linecap="round"/>
-        <path d="M90 88 C90 52 126 52 140 88 C154 124 190 124 190 88 C190 52 154 52 140 88 C126 124 90 124 90 88 Z"
-              stroke="#FFD966" stroke-width="2.4" stroke-linecap="round"/>
-      </g>
-
-      <!-- Trace A: Warm 2700K Amber Phosphor Static Surge Waveform -->
-      <g class="wst7-scope-trace-a">
-        <path d="M10 88 L38 88 L47 68 L56 108 L65 56 L75 118 L86 44 L97 132 L108 38 L120 138 L131 48 L140 126 L151 36 L163 136 L175 46 L186 128 L197 58 L208 114 L218 70 L228 104 L237 88 L270 88"
-              stroke="#FF9B1A" stroke-opacity="0.44" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
-        <path d="M10 88 L38 88 L47 68 L56 108 L65 56 L75 118 L86 44 L97 132 L108 38 L120 138 L131 48 L140 126 L151 36 L163 136 L175 46 L186 128 L197 58 L208 114 L218 70 L228 104 L237 88 L270 88"
-              stroke="#FFF2B2" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
-      </g>
-
-      <!-- Trace B: Secondary Cyan Broadcast Carrier Harmonic Wave -->
-      <g class="wst7-scope-trace-b">
-        <path d="M10 88 Q30 62 50 88 T90 88 Q110 42 130 88 T170 88 Q190 134 210 88 T250 88 L270 88"
-              stroke="#36F1FF" stroke-opacity="0.72" stroke-width="1.9" stroke-linecap="round"/>
-      </g>
-
-      <!-- 4. Crisp Morton Goldsholl 1966 Geometric Starburst Sparks (Pure Mid-Century Motion Craft!) -->
-      <g class="wst7-gremlin-sparks-a">
-        <!-- Center Bullseye 8-Point Atomic Starburst Core -->
-        <path d="M140 62 L144 82 L166 88 L144 94 L140 114 L136 94 L114 88 L136 82 Z" fill="#FFD966" stroke="#241309" stroke-width="1.6"/>
-        <path d="M140 72 L142.5 85 L155 88 L142.5 91 L140 104 L137.5 91 L125 88 L137.5 85 Z" fill="#FFFDF4"/>
-        <!-- Corner Atomic Diamonds -->
-        <path d="M74 44 L77 52 L85 55 L77 58 L74 66 L71 58 L63 55 L71 52 Z" fill="#36F1FF"/>
-        <path d="M206 112 L209 120 L217 123 L209 126 L206 134 L203 126 L195 123 L203 120 Z" fill="#FFD966"/>
-      </g>
-      <g class="wst7-gremlin-sparks-b">
-        <path d="M204 42 L207 51 L216 54 L207 57 L204 66 L201 57 L192 54 L201 51 Z" fill="#E63B7A"/>
-        <path d="M76 112 L79 121 L88 124 L79 127 L76 136 L73 127 L64 124 L73 121 Z" fill="#FFD966"/>
-        <circle cx="140" cy="88" r="6" fill="#FF3B4E" stroke="#FFFDF4" stroke-width="1.8"/>
-      </g>
-
-      <!-- 5. Animated Horizontal-Hold CRT Roll Bar, Scanlines & Curved Glass Vignette -->
-      <rect class="wst7-crt-rollbar" x="0" y="-34" width="280" height="34" fill="url(#wst7RollBarGrad)"/>
-      <rect x="0" y="0" width="280" height="176" fill="url(#wst7CrtScanlines)" pointer-events="none"/>
-      <rect x="0" y="0" width="280" height="176" fill="url(#wst7CrtVignette)" pointer-events="none"/>
     </svg>
   `;
 }
@@ -1518,6 +1375,11 @@ export class TvTwistTheaterV7 {
       const wheelArena = document.createElement('div');
       wheelArena.className = 'wst7-wheel-arena';
 
+      const winBurstEl = document.createElement('div');
+      winBurstEl.className = 'ws12-wheel-win-burst';
+      winBurstEl.setAttribute('aria-hidden', 'true');
+      wheelArena.appendChild(winBurstEl);
+
       const wheelCabinet = document.createElement('div');
       wheelCabinet.className = 'wst7-wheel-cabinet';
       wheelCabinet.setAttribute('aria-label', '20-Wedge 1966 Big Wheel — drag to flick');
@@ -1595,9 +1457,27 @@ export class TvTwistTheaterV7 {
         }
       };
 
+      const wedgeTextEls = Array.from(
+        rotorEl.querySelectorAll<SVGTextElement>('.wst7-wheel-wedge-txt'),
+      ).map((el) => ({
+        el,
+        baseDeg: Number(el.dataset.baseDeg || 0),
+      }));
+
       const renderWheelTransforms = (): void => {
         rotorEl.style.transform = `rotate(${wheelAngleDeg.toFixed(2)}deg)`;
         flapperEl.style.transform = `translateX(-50%) rotate(${flapperAngleDeg.toFixed(2)}deg)`;
+        for (let i = 0; i < wedgeTextEls.length; i += 1) {
+          const item = wedgeTextEls[i];
+          const worldDeg = (((item.baseDeg + wheelAngleDeg) % 360) + 360) % 360;
+          const flip = worldDeg > 90 && worldDeg < 270;
+          const wanted = flip
+            ? `rotate(${item.baseDeg.toFixed(1)} 230 230) rotate(180 352 230)`
+            : `rotate(${item.baseDeg.toFixed(1)} 230 230)`;
+          if (item.el.getAttribute('transform') !== wanted) {
+            item.el.setAttribute('transform', wanted);
+          }
+        }
         const currentWedge = getWedgeAtWheelAngle(wheelAngleDeg);
         if (readoutValue.textContent !== currentWedge.wedgeLabel && phase !== 'LANDED') {
           readoutValue.textContent = currentWedge.wedgeLabel;
@@ -2043,6 +1923,11 @@ export class TvTwistTheaterV7 {
       // 4x4 Perimeter Light-Board with Center 2x2 Studio Monitor Well
       const boardFrame = document.createElement('div');
       boardFrame.className = 'wst7-gremlin-board-frame';
+      const frameBulbs = document.createElement('div');
+      frameBulbs.className = 'ws12-pyl-frame-bulbs';
+      frameBulbs.setAttribute('aria-hidden', 'true');
+      frameBulbs.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>';
+      boardFrame.appendChild(frameBulbs);
       for (const corner of ['tl', 'tr', 'bl', 'br']) {
         const rivet = document.createElement('span');
         rivet.className = `wst7-cabinet-rivet wst7-rivet-${corner}`;
@@ -2118,15 +2003,12 @@ export class TvTwistTheaterV7 {
       const gremlinTvMonitor = document.createElement('div');
       gremlinTvMonitor.className = 'wst7-pyl-gremlin-monitor';
       gremlinTvMonitor.innerHTML = `
-        ${buildBroadcastMonoscopeZonkSvg()}
+        <div class="wst7-pyl-gremlin-art-wrap">
+          <img class="wst7-pyl-gremlin-cel" src="${GREMLIN_SKIT_ARTWORK_PATHS_V8.CANISTER_VAC}" alt="" loading="eager" decoding="async" />
+          <div class="wst7-pyl-gremlin-crt-glaze" aria-hidden="true"></div>
+        </div>
         <div class="wst7-gremlin-standby-bar">
-          <span class="wst7-gremlin-standby-kicker">
-            <span class="wst7-jam-lamp" aria-hidden="true"></span>
-            <span>PLEASE STAND BY</span>
-            <span class="wst7-jam-lamp" aria-hidden="true"></span>
-          </span>
-          <span class="wst7-standby-extra">TECHNICAL DIFFICULTIES</span>
-          <strong class="wst7-gremlin-standby-zap">SIGNAL JAMMED · -40% ZONK!</strong>
+          <strong class="wst7-gremlin-standby-zap">-40% ZONK!</strong>
         </div>
       `;
 

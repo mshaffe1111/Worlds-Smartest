@@ -1341,14 +1341,14 @@ export const VIP_CELEB_CATALOG_V9: readonly VipCelebritySpecV9[] = [
     baseBluffRate: 0.35,
     tellHint: 'Pivots to rich ex-husbands or yachts when bluffing.',
     honestQuips: [
-      'Played opening night opposite that script! Go {OPT}, darling.',
-      'Every drama critic in Manhattan knows it is {OPT}!',
-      'Memorized that cue back at the Schubert! Pick {OPT}.',
+      'Read it in the Sunday Times backstage at the Schubert—go {OPT}, darling.',
+      'My Broadway director quizzed the whole cast on this! Pick {OPT}, sweetie.',
+      'Dead-certain opener, darling—lock in {OPT} and take a bow!',
     ],
     bluffQuips: [
-      'My fourth husband owned one on his yacht! Go {OPT}, darling!',
-      'Champagne on the Riviera taught me it is {OPT}—trust Kitty!',
-      'My ex-husband’s penthouse had three! Definitely {OPT}, sweetie!',
+      'My fourth husband lost his yacht betting against {OPT}—pick it, darling!',
+      'My ex-husband bragged about {OPT} on his Riviera yacht—trust Kitty!',
+      'Heard my third ex-husband toast {OPT} aboard his schooner, sweetie!',
     ],
   },
   {
@@ -1361,12 +1361,12 @@ export const VIP_CELEB_CATALOG_V9: readonly VipCelebritySpecV9[] = [
     baseBluffRate: 0.3,
     tellHint: 'Invents absurd decimals or fake Latin when bluffing.',
     honestQuips: [
-      'Verified in the Oxford monographs: select {OPT} immediately.',
+      'Verified in the Oxford reference volumes: select {OPT} immediately.',
       'Elementary empirical fact—mark {OPT} on the tote board.',
-      'Classical scholarship confirms {OPT} beyond dispute.',
+      'Standard university finals material—{OPT} is beyond dispute.',
     ],
     bluffQuips: [
-      'By 418.6 parsecs—ipso facto, {OPT}! Do not check.',
+      'By 418.6 parsecs—ipso facto, {OPT}! Do not check my math.',
       'According to Quail’s 7.39-sigma theorem, clearly {OPT}!',
       'A 19.4% sub-cranial flux proves {OPT}, quaeso!',
     ],
@@ -1381,14 +1381,14 @@ export const VIP_CELEB_CATALOG_V9: readonly VipCelebritySpecV9[] = [
     baseBluffRate: 0.45,
     tellHint: 'Blames "my guy Sal in Hoboken" or his bookie when bluffing.',
     honestQuips: [
-      'Played the Sands lounge to that chart! Lock {OPT}, pally.',
-      'Heard that exact line back in sixty-two — go with {OPT}.',
-      'Ring-a-ding cinch—put your chips on {OPT}, baby.',
+      'Won fifty bucks on that exact trivia question at the Sands—lock {OPT}, pally.',
+      'Heard Cronkite mention that back in sixty-two—go with {OPT}, baby.',
+      'Ring-a-ding cinch—put your chips on {OPT}, pally.',
     ],
     bluffQuips: [
-      'My guy Sal in Hoboken swears it is {OPT}, baby!',
-      'My bookie’s cousin drove through there—pick {OPT}, pal!',
-      'Sal bet two Cadillacs on {OPT}. What could go wrong?',
+      'My guy Sal in Hoboken swears on his pinky ring it is {OPT}, baby!',
+      'My bookie’s cousin whispered {OPT} at the racetrack—ride it, pal!',
+      'Sal in Hoboken bet two Cadillacs on {OPT}. What could go wrong?',
     ],
   },
   {
@@ -1401,14 +1401,14 @@ export const VIP_CELEB_CATALOG_V9: readonly VipCelebritySpecV9[] = [
     baseBluffRate: 0.25,
     tellHint: 'Uses chirpy airline-brochure filler when guessing blind.',
     honestQuips: [
-      'Flew that exact route Tuesday morning! Choose {OPT}.',
-      'Served that dish over Rome in First Class. Pick {OPT}!',
-      'Stamped my passport there last spring—it is {OPT}.',
+      'Missed that once in a Stockholm pub quiz—never again! Choose {OPT}.',
+      'Read a whole feature on that during our Atlantic layover—pick {OPT}!',
+      'Our Pan-Am captain quizzed the crew on this yesterday—it is {OPT}.',
     ],
     bluffQuips: [
-      'Fasten your seatbelt and enjoy {OPT}! Lovely weather!',
-      'Thank you for flying Pan-Am toward {OPT}, dear passenger!',
-      'Coffee, tea, or {OPT}? Simply delightful skies today!',
+      'Fasten your seatbelt, upright your tray table, and enjoy {OPT}! Lovely skies!',
+      'Thank you for flying Pan-Am Clipper Class toward {OPT}, dear passenger!',
+      'Complimentary cabin brochure says {OPT}—have a delightful flight!',
     ],
   },
   {
@@ -1421,14 +1421,14 @@ export const VIP_CELEB_CATALOG_V9: readonly VipCelebritySpecV9[] = [
     baseBluffRate: 0.5,
     tellHint: 'Tells outrageous tall-tale bragging stories when bluffing.',
     honestQuips: [
-      'Took a stunt fall on that set in sixty-four. Pick {OPT}, partner.',
-      'Tuned that exact engine at Bonneville! Go {OPT}.',
-      'Saw that championship play live from row one. Lock {OPT}!',
+      'Our studio technical advisor drilled that fact into me—pick {OPT}, partner.',
+      'Even a stuntman knows that one cold—lock in {OPT}, friend.',
+      'Read it in the commissary paper between takes—go with {OPT}!',
     ],
     bluffQuips: [
-      'I once arm-wrestled the guy behind {OPT}! Mostly true.',
-      'Rode a grizzly straight past {OPT} in sixty-one, partner!',
-      'Invented {OPT} during a hurricane—no sweat, cowboy!',
+      'I jumped a flaming canyon on a unicycle shouting {OPT}—mostly true, partner!',
+      'Wrestled two grizzlies in a blizzard over {OPT} back in sixty-one!',
+      'Parachuted blindfolded onto a submarine and guessed {OPT}—no sweat, cowboy!',
     ],
   },
   {
@@ -1441,14 +1441,14 @@ export const VIP_CELEB_CATALOG_V9: readonly VipCelebritySpecV9[] = [
     baseBluffRate: 0.4,
     tellHint: 'Dismisses the clue as "dreadfully pedestrian" when bluffing.',
     honestQuips: [
-      'Reviewed that gallery gala last autumn—obviously {OPT}.',
-      'Every proper chef knows it is {OPT}.',
-      'Front-page society fact from fifty-nine: choose {OPT}.',
+      'Fact-checked that myself for the Manhattan Gazette—obviously {OPT}.',
+      'Any literate subscriber knows the answer is {OPT}, darling.',
+      'Printed in last Sunday’s cultural supplement: choose {OPT}.',
     ],
     bluffQuips: [
-      'Dreadfully pedestrian—just pick {OPT} and move along.',
-      'How terribly common. Call it {OPT} and spare my ears!',
-      'Utterly bourgeois noise—surely {OPT} will suffice.',
+      'Dreadfully pedestrian trivia—just pick {OPT} and move along.',
+      'How dreadfully pedestrian. Call it {OPT} and spare my ears!',
+      'Dreadfully pedestrian parlour chatter—surely {OPT} will suffice.',
     ],
   },
   {
@@ -1461,14 +1461,14 @@ export const VIP_CELEB_CATALOG_V9: readonly VipCelebritySpecV9[] = [
     baseBluffRate: 0.6,
     tellHint: 'Deploys mystical turban theatrics when bluffing.',
     honestQuips: [
-      'Pure folklore truth—the answer is clearly {OPT}.',
-      'Wordplay never fools Zoltan! Select {OPT}.',
-      'Read that legend in old Prague—pick {OPT}.',
+      'No crystal ball needed—plain studio fact says {OPT}.',
+      'Even with the turban off, Zoltan knows this one cold: select {OPT}.',
+      'Memorized that from the Vienna almanac—pick {OPT}.',
     ],
     bluffQuips: [
-      'The spirits of Studio 6A command {OPT}! Question nothing!',
-      'Behold my emerald turban—it hums {OPT} from afar!',
-      'Through the astral mist, Zoltan decrees {OPT}!',
+      'The astral spirits of Studio 6A command {OPT}! Question nothing!',
+      'Behold my emerald turban—it vibrates {OPT} through the ether!',
+      'Through the seventh astral mist, Zoltan decrees {OPT}!',
     ],
   },
 ];
@@ -1545,9 +1545,7 @@ export function generateVipBluffScenario(opts: {
   }
   const rawTemplate = quipPool[Math.floor(rng() * quipPool.length)];
   const trimmedOpt = suggestedChoiceLabel.replace(/[.!?]+$/, '').trim();
-  const shortOpt =
-    trimmedOpt.length > 26 ? `${trimmedOpt.slice(0, 24).trim()}…` : trimmedOpt;
-  const quip = rawTemplate.replace('{OPT}', `‘${shortOpt}’`);
+  const quip = rawTemplate.replace('{OPT}', `‘${trimmedOpt}’`);
 
   const safeVal = Math.max(100, Math.round(opts.tileValue));
   return {

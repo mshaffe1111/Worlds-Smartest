@@ -273,8 +273,8 @@ html body .wsv8-pip-stage .wsv8-pip-chassis {
   border-radius: 50%;
   border: 2px solid #ffd166;
   background-color: #0e6e78;
-  background-size: 200% 200%;
-  background-position: 0% 0%;
+  background-size: cover;
+  background-position: center;
   background-repeat: no-repeat;
   display: inline-flex;
   align-items: center;
@@ -383,7 +383,8 @@ html body .wsv8-pip-stage .wsv8-pip-chassis {
 }
 
 .ws7-solari-box[data-side='player'] .ws7-solari-tag {
-  color: #46dbe8;
+  color: #b8faff;
+  text-shadow: 0 1px 2px rgba(20, 10, 4, 0.72);
 }
 
 .ws7-solari-box[data-side='rival'] .ws7-solari-tag {
@@ -1163,13 +1164,13 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
 
   .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-tag,
   .ws7-solari-tag {
-    font-size: 12.5px;
+    font-size: 13px;
     letter-spacing: 0;
     white-space: nowrap;
   }
 
   .ws7-chrome-root .ws7-top-bug-wrap .ws7-streak-chip {
-    font-size: 12px;
+    font-size: 13px;
     gap: 1px;
   }
 
@@ -1335,7 +1336,7 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
   }
 
   .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-tag {
-    font-size: 11.5px;
+    font-size: 13px;
     letter-spacing: -0.01em;
     overflow: hidden;
   }
@@ -1353,18 +1354,18 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
   }
 
   .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-drum[data-len-tier='xl'] {
-    font-size: 12.6px;
+    font-size: 13px;
   }
 
   .ws7-chrome-root .ws7-top-bug-wrap .ws7-hud-menu-btn {
     min-width: 48px;
     min-height: 48px;
     padding: 3px 4px;
-    font-size: 11.5px;
+    font-size: 13px;
   }
 }
 
-/* Ultra-narrow 360px–375px Phone Fine-Tune (Zero wrap/clip + >=12px floor!) */
+/* Ultra-narrow 360px–375px Phone Fine-Tune (Zero wrap/clip + >=13px floor!) */
 @media (max-width: 375px) {
   .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-box {
     padding: 2px 3px 2px 6px;
@@ -1389,7 +1390,7 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
   .ws7-chrome-root .ws7-top-bug-wrap .ws7-streak-chip,
   .ws7-chrome-root .ws7-top-bug-wrap .ws7-turn-kicker,
   .ws7-chrome-root .ws7-top-bug-wrap .ws7-turn-num {
-    font-size: 12px;
+    font-size: 13px;
     letter-spacing: -0.02em;
   }
 
@@ -2167,32 +2168,52 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
 }
 
 .ws7-clue-tip-btn {
-  min-height: 44px;
+  position: relative;
+  height: 50px;
+  min-height: 50px;
   min-width: 54px;
-  padding: 4px 10px;
-  border-radius: 999px;
+  margin: -10px 0;
+  padding: 0 9px;
+  border-radius: 8px;
   border: none;
-  background: rgba(255, 253, 247, 0.18);
+  background: transparent;
   color: #fffdf7;
   font-family: var(--ws7-font-broadcast);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 900;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   box-shadow: none;
   flex-shrink: 0;
-  transition: transform 0.1s ease, background-color 0.12s ease;
+  isolation: isolate;
+  transition: transform 0.1s ease;
+}
+
+.ws7-clue-tip-btn::before {
+  content: '';
+  position: absolute;
+  inset: 10px 0;
+  border-radius: 8px;
+  background: rgba(255, 253, 247, 0.22);
+  box-shadow: inset 0 0 0 1.2px rgba(255, 248, 224, 0.48);
+  z-index: -1;
+  transition: background-color 0.12s ease;
 }
 
 .ws7-clue-tip-btn:hover,
 .ws7-clue-tip-btn:focus-visible {
-  background: rgba(255, 253, 247, 0.3);
+  background: transparent;
   outline: none;
+}
+
+.ws7-clue-tip-btn:hover::before,
+.ws7-clue-tip-btn:focus-visible::before {
+  background: rgba(255, 253, 247, 0.34);
 }
 
 .ws7-clue-tip-btn:active {
@@ -2276,11 +2297,13 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
   min-width: 28px;
   min-height: 28px;
   border-radius: 50%;
-  border: 1.8px solid #b87308;
-  background-color: #6e3b23;
+  border: 1.8px solid #d99b26;
+  background-color: #007d8c;
   background-repeat: no-repeat;
   flex: 0 0 auto;
-  box-shadow: 0 2px 5px rgba(56, 28, 12, 0.28);
+  box-shadow:
+    inset 0 0 8px rgba(255, 232, 168, 0.45),
+    0 2px 5px rgba(56, 28, 12, 0.28);
 }
 
 .ws7-host-desk-avatar[data-size='md'] {
@@ -3142,6 +3165,15 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
     border-radius: 12px;
   }
 
+  .ws7-question-chassis:has(.ws7-toy-bay.ws7-hidden),
+  .ws7-question-chassis:has(.ws7-toy-bay:empty) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ws7-question-chassis .ws9-blitz-pass-bar {
+    grid-column: 1 / -1;
+  }
+
   .ws7-twist-flare-strip {
     display: none;
   }
@@ -3666,20 +3698,22 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
 }
 
 .ws7-secondary-btn {
-  background: rgba(214, 226, 236, 0.12);
-  color: var(--ws7-tv-cream-bright);
-  box-shadow: inset 0 -2px 0 rgba(214, 226, 236, 0.24);
+  background: linear-gradient(180deg, #7c4328 0%, #562b16 100%);
+  color: #ffd966;
+  border: 1.5px solid #d9a441;
+  box-shadow: 0 3px 0 #341a0d;
 }
 
 .ws7-secondary-btn:hover,
 .ws7-secondary-btn:focus-visible {
-  background: rgba(0, 150, 166, 0.28);
-  color: #ffffff;
+  background: linear-gradient(180deg, #008b94 0%, #006b75 100%);
+  color: #fffdf7;
   outline: none;
 }
 
 .ws7-secondary-btn:active {
-  transform: translateY(1px);
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #341a0d;
 }
 
 .ws7-sheet-band[data-surface='cream'] .ws7-secondary-btn {
@@ -3990,11 +4024,11 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
 
 /* Waiver Flush Editorial Bands */
 .ws7-stamp-section {
-  padding: 12px 20px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--ws7-hairline-dark);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 5px;
 }
 
 .ws7-stamp-section:last-of-type {
@@ -4003,34 +4037,34 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
 
 .ws7-stamp-group-heading {
   font-family: var(--ws7-font-broadcast);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 900;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ws7-peacock-deep);
 }
 
 .ws7-stamp-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .ws7-stamp-option {
   position: relative;
-  min-height: 58px;
-  padding: 10px 13px;
+  min-height: 48px;
+  padding: 6px 9px;
   border: 0;
   border-left: 4px solid rgba(18, 26, 43, 0.18);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.65);
   color: var(--ws7-kodalith-ink);
   text-align: left;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   font-family: var(--ws7-font-sans);
   transition: background 0.14s ease, border-color 0.14s ease;
 }
@@ -4043,12 +4077,12 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
 .ws7-wet-ink-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: 1px 6px;
   border-radius: 4px;
   background: var(--ws7-tangerine);
   color: #ffffff;
   font-family: var(--ws7-font-broadcast);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.04em;
   align-self: flex-start;
@@ -5387,6 +5421,8 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
   .ws7-lien-meta {
     align-items: flex-start;
     text-align: left;
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   .ws7-lien-svg {
@@ -5454,7 +5490,7 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
   .ws7-ceremony-footer .ws7-secondary-btn {
     flex: 1 1 auto;
     min-width: 0;
-    min-height: 44px;
+    min-height: 48px;
     margin-right: 0;
     padding: 8px 11px;
     font-size: 13.5px;
@@ -5483,59 +5519,72 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
   .ws7-shop-compact {
     display: inline;
   }
+
+  .ws7-ceremony-footer .ws7-ceremony-save-exit-btn svg {
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {
   .ws7-ceremony-panel .ws7-sheet-header {
-    padding: 8px 14px 7px 14px;
-    gap: 2px;
+    padding: 6px 12px 5px 12px;
+    gap: 1px;
   }
 
   .ws7-ceremony-panel .ws7-display-title {
-    font-size: 20px;
-    line-height: 1.1;
+    font-size: 18.5px;
+    line-height: 1.08;
   }
 
   .ws7-ceremony-panel .ws7-champ-crown-banner {
-    padding: 4px 12px;
-    font-size: 14px;
-    line-height: 1.15;
+    padding: 3px 10px;
+    font-size: 13.5px;
+    line-height: 1.14;
   }
 
   .ws7-ceremony-panel .ws7-ceremony-side {
-    padding: 6px 10px;
+    padding: 5px 9px;
     gap: 1px;
   }
 
   .ws7-ceremony-panel .ws7-ceremony-score-big {
-    font-size: 24px;
+    font-size: 22px;
   }
 
   .ws7-ceremony-panel .ws7-winners-check-1966 {
-    padding: 8px 12px;
-    gap: 5px 10px;
+    padding: 6px 10px;
+    gap: 4px 8px;
   }
 
   .ws7-ceremony-panel .ws7-check-main-col {
-    gap: 3px;
+    gap: 2px;
   }
 
   .ws7-ceremony-panel .ws7-check-rosette-svg {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
   }
 
   .ws7-ceremony-panel .ws7-check-words-line {
-    padding: 3px 8px;
+    padding: 2px 7px;
   }
 
   .ws7-ceremony-panel .ws7-check-stub-col {
-    padding-top: 5px;
+    padding-top: 3px;
   }
 
   .ws7-ceremony-panel .ws7-check-amount-pill {
-    padding: 4px 12px;
-    font-size: 18px;
+    padding: 3px 10px;
+    font-size: 17px;
+  }
+
+  .ws7-ceremony-panel .ws7-ceremony-summary-strip {
+    padding: 5px 10px;
+  }
+
+  .ws7-ceremony-panel .ws7-medal-rack {
+    padding: 6px 10px;
+    gap: 4px;
   }
 
   .ws7-ceremony-footer,
@@ -5544,21 +5593,21 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    padding: 8px 12px calc(var(--ws7-safe-bottom) + 10px) 12px;
+    gap: 6px;
+    padding: 6px 10px calc(var(--ws7-safe-bottom) + 8px) 10px;
   }
 
   .ws7-ceremony-footer .ws7-ceremony-save-exit-btn,
   .ws7-ceremony-footer .ws7-ceremony-perks-btn,
   .ws7-ceremony-footer .ws7-ceremony-shop-btn,
   .ws7-ceremony-footer .ws7-secondary-btn {
-    flex: 1 1 auto;
+    flex: 1 1 calc(33.333% - 6px);
     min-width: 0;
-    min-height: 44px;
+    min-height: 48px;
     margin-right: 0;
-    padding: 7px 10px;
+    padding: 6px 6px;
     font-size: 13px;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
     white-space: nowrap;
   }
 
@@ -5924,8 +5973,14 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
    BRASS MICRO-SWITCH LIFELINES & DEDICATED "WHY IT'S RIGHT + $CASH" DRAWER
    ============================================================================ */
 
-.ws7-host-desk-strip {
+.ws7-host-desk-strip:not(.ws7-final-wager-host) {
   display: none !important;
+}
+
+.ws7-host-desk-strip.ws7-final-wager-host {
+  background: linear-gradient(180deg, #fffdf7 0%, #f5e8ca 100%);
+  border-bottom: 1.5px solid #d9a441;
+  padding: 5px 12px;
 }
 
 .ws7-clue-vellum-pane {
@@ -6146,7 +6201,7 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
   .ws7-chrome-root .ws7-twist-flare-strip {
     min-height: 24px;
     padding: 3px 8px;
-    font-size: 12.5px;
+    font-size: 13px;
   }
   .ws7-chrome-root .ws7-clue-body {
     padding: 5px 9px 4px 9px;
@@ -6435,7 +6490,7 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
 
 .ws11-bandstand-kicker {
   font-family: var(--ws7-font-broadcast);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -6458,7 +6513,7 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
 }
 
 .ws11-chatter-btn {
-  min-height: 44px;
+  min-height: 48px;
   padding: 6px 8px;
   border-radius: 10px;
   border: 1.5px solid rgba(110, 59, 35, 0.38);
@@ -6483,4 +6538,164 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
   color: #fffdf7;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #00555c;
 }
+
+/* ============================================================================
+   V12 CONTESTANT POD SYMMETRY + RCA COLOR BROADCAST MONITOR BEZEL & RUBY JEWEL
+   ============================================================================ */
+
+.ws7-pod-you,
+.ws7-pod-rival {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ws7-solari-box[data-side='player'] .ws7-score-label-row {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.ws7-solari-box[data-side='player'] .ws7-solari-tag,
+.ws7-solari-box[data-side='player'] .ws7-champ-name-full,
+.ws7-solari-box[data-side='player'] .ws7-champ-name-short {
+  color: #b8faff;
+  text-shadow: 0 1px 2px rgba(20, 10, 4, 0.78);
+}
+
+.ws7-solari-box[data-side='player'] .ws7-solari-tag {
+  white-space: nowrap;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+
+.ws7-solari-box[data-side='player'] .ws7-solari-tag[data-name-len='med'] {
+  font-family: 'Jost', 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+
+.ws7-solari-box[data-side='player'] .ws7-solari-tag[data-name-len='long'] {
+  font-family: 'Jost', 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.ws7-stamp-grid > .ws7-stamp-option:nth-child(3):last-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 560px) {
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-box[data-side='player'],
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-box[data-side='rival'] {
+    position: relative;
+    padding: 2px 4px 2px 6px;
+    gap: 4px;
+  }
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-box[data-side='player'] .ws7-score-label-row {
+    position: static;
+  }
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-box[data-side='player'] .ws7-streak-chip[data-active='true'] {
+    position: absolute;
+    left: 2px;
+    bottom: 1px;
+    z-index: 4;
+    padding: 0 3px;
+    font-size: 13px !important;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #5c301b 0%, #2f1509 100%);
+    box-shadow: 0 0 0 1.2px #f2a922, 0 2px 4px rgba(0, 0, 0, 0.55);
+    line-height: 1.02;
+    pointer-events: none;
+  }
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-box[data-side='player']:has(.ws7-solari-tag[data-name-len='long']) .ws7-player-podium-crest {
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    min-height: 26px;
+  }
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-box[data-side='player'] .ws7-solari-tag[data-name-len='med'],
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-box[data-side='player'] .ws7-solari-tag[data-name-len='long'] {
+    font-family: 'Jost', 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+  }
+}
+
+@media (max-width: 640px) {
+  .ws7-waiver-clipboard .ws7-waiver-masthead {
+    padding: 6px 12px 5px 12px;
+    gap: 2px;
+  }
+  .ws7-waiver-clipboard .ws7-display-title {
+    font-size: 18px;
+    line-height: 1.1;
+  }
+  .ws7-waiver-clipboard .ws7-stamp-section {
+    padding: 5px 10px;
+    gap: 4px;
+  }
+  .ws7-waiver-clipboard .ws7-stamp-option {
+    min-height: 48px;
+    padding: 4px 8px;
+    gap: 1px;
+  }
+  .ws7-waiver-clipboard .ws7-waiver-footer {
+    padding: 6px 12px calc(var(--ws7-safe-bottom) + 6px) 12px;
+  }
+}
+
+/* Sculpted 1966 RCA Color Broadcast Question Monitor Bezel + Glowing Ruby Jewel */
+.ws7-chrome-root .ws7-question-chassis {
+  border: 3px solid #e5b34b;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 248, 220, 0.78),
+    inset 0 0 0 2px #5c301b,
+    0 0 0 2.5px #261106,
+    0 18px 44px rgba(18, 8, 3, 0.72);
+}
+
+.ws12-rca-onair-jewel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #3a170c 0%, #1e0b05 100%);
+  border: 1.5px solid #e5b34b;
+  color: #fff3d6;
+  font-family: var(--ws7-font-broadcast);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 170, 0.32);
+}
+
+.ws12-rca-ruby-bulb {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffc2ba 0%, #ff2e24 55%, #9e0b06 100%);
+  box-shadow:
+    0 0 8px #ff3b30,
+    0 0 14px rgba(255, 59, 48, 0.75);
+  animation: ws12RcaRubyPulse 1.4s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+@keyframes ws12RcaRubyPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.62; transform: scale(0.88); }
+}
+
+@media (max-width: 520px), (max-height: 500px) and (orientation: landscape) {
+  .ws12-rca-onair-jewel {
+    display: none;
+  }
+}
+
 

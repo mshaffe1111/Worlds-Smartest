@@ -35,6 +35,7 @@ import {
   CHAMPION_VOICE_KITS_V7,
   PORTRAIT_SPRITE_POSITIONS_V7,
 } from '../campaign/CastAndRelicsCatalogV7';
+import { resolveContestantProfileV12 } from '../../v12/ContestantProfileV12';
 
 // ----------------------------------------------------------------------------
 // 0. Self-Contained Sunlit 1966 RCA Cam-2 & TV Guide Stylesheet (Zero Navy!)
@@ -1471,7 +1472,10 @@ export class ReactionPipMonitorV8 {
    * cropped to the exact `200% 200%` gouache emotion quadrant.
    */
   public showReaction(
-    spec: ReactionPipSpecV8 & { readonly rivalId?: RivalIdV7 },
+    spec: ReactionPipSpecV8 & {
+      readonly rivalId?: RivalIdV7;
+      readonly isPlayerContestant?: boolean;
+    },
   ): void {
     if (this.disposed) return;
     ensureReactionPipSunlitStylesV8();
@@ -1482,9 +1486,17 @@ export class ReactionPipMonitorV8 {
       this.hostContainer.appendChild(this.stageEl);
     }
 
+    const playerMeta = resolveContestantProfileV12();
+    const normSpecName = spec.displayName?.trim().toUpperCase() ?? '';
+    const isPlayerCut =
+      Boolean(spec.isPlayerContestant) ||
+      normSpecName === 'YOU' ||
+      (playerMeta.isCustomNamed && normSpecName === playerMeta.displayName.toUpperCase());
+
     // Ensure Rival quotes/misses/taunts always resolve to the Rival's portrait rather than host/default fallback!
     let resolvedCastId: CastIdV7 = spec.rivalId ?? spec.castId;
     if (
+      !isPlayerCut &&
       !spec.rivalId &&
       resolvedCastId === 'GRANT_BELLAMY' &&
       spec.displayName?.trim()
@@ -1506,11 +1518,15 @@ export class ReactionPipMonitorV8 {
     preloadMatchPortraitsV8([resolvedCastId]);
     const layers = buildPaintedPortraitCssLayersV8(resolvedCastId, emotion);
 
-    const rawName = (spec.displayName?.trim() || profile.name).replace(/\.{3,}|\u2026/g, '').trim();
-    const badgeText = (spec.badgeLabel?.trim() || layers.badgeLabel)
+    const rawName = isPlayerCut
+      ? playerMeta.displayName
+      : (spec.displayName?.trim() || profile.name).replace(/\.{3,}|\u2026/g, '').trim();
+    const badgeText = (spec.badgeLabel?.trim() || (isPlayerCut ? 'PODIUM 1' : layers.badgeLabel))
       .replace(/\.{3,}|\u2026/g, '')
       .toUpperCase();
-    const accent = spec.accentHex?.trim() || profile.accentHex || '#008B94';
+    const accent = isPlayerCut
+      ? playerMeta.accentHex
+      : spec.accentHex?.trim() || profile.accentHex || '#008B94';
     const eventTone = classifyPipEventToneV8(emotion, badgeText);
     const ribbonBarHex =
       eventTone === 'tell' || eventTone === 'rattled' || eventTone === 'zonk'
@@ -1524,9 +1540,32 @@ export class ReactionPipMonitorV8 {
 
     this.chassisEl.style.setProperty('--wsv8-pip-accent', accent);
     this.chassisEl.style.setProperty('--wsv8-pip-ribbon-bar', ribbonBarHex);
-    this.crtScreenEl.style.backgroundImage = layers.backgroundImage;
-    this.crtScreenEl.style.backgroundSize = layers.backgroundSize;
-    this.crtScreenEl.style.backgroundPosition = layers.backgroundPosition;
+    if (isPlayerCut) {
+      const upperSignal = `${badgeText} ${spec.quipText ?? ''}`.toUpperCase();
+      const isVictoryCut =
+        /\b(WIN|VICTOR|STREAK|CORRECT|BOOM|JACKPOT|CHAMP|DOUBLE|HOT|CASHED)\b/.test(upperSignal) &&
+        eventTone !== 'rattled' &&
+        eventTone !== 'zonk';
+      const isShockedCut =
+        emotion === 'RATTLED' ||
+        emotion === 'BREAKDOWN' ||
+        eventTone === 'rattled' ||
+        eventTone === 'zonk';
+      const playerQuadPos = isShockedCut
+        ? '100% 100%'
+        : isVictoryCut
+          ? '0% 100%'
+          : emotion === 'TELL'
+            ? '100% 0%'
+            : '0% 0%';
+      this.crtScreenEl.style.backgroundImage = `url("${playerMeta.standeeSheetUrl}"), radial-gradient(circle at 50% 42%, #20b7c4 0%, #006b74 70%, #00474e 100%)`;
+      this.crtScreenEl.style.backgroundSize = '200% 200%, 100% 100%';
+      this.crtScreenEl.style.backgroundPosition = `${playerQuadPos}, center`;
+    } else {
+      this.crtScreenEl.style.backgroundImage = layers.backgroundImage;
+      this.crtScreenEl.style.backgroundSize = layers.backgroundSize;
+      this.crtScreenEl.style.backgroundPosition = layers.backgroundPosition;
+    }
     this.crtScreenEl.dataset.emotion = emotion;
     this.crtScreenEl.dataset.castId = resolvedCastId;
 

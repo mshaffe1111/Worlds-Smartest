@@ -47,6 +47,7 @@ import {
 import { getFriendlyCategoryLabelV7 } from '../corpus/CorpusManagerV7';
 import { VIBE_PACK_CATALOG_V9 } from '../../v9/ShowroomAndCatalogsV9';
 import { buildPaintedPortraitCssLayersV8 } from './ReactionPipMonitorV8';
+import { resolveContestantProfileV12 } from '../../v12/ContestantProfileV12';
 
 export interface CouchShowdownLaunchSpecV9
   extends Omit<CouchShowdownLaunchSpecV8, 'boardPlayMode'> {
@@ -506,6 +507,10 @@ const SUNLIT_COUCH_STYLE_ID_V8 = 'wsc8-sunlit-deluxe-styles-v8';
 
 export function ensureCouchPartyDeluxeStylesV8(): void {
   if (typeof document === 'undefined') return;
+  document.documentElement.style.setProperty(
+    '--ws12-sweeps-set-bg',
+    `url("${new URL('assets/v12/sweeps_championship_set.webp', document.baseURI).toString()}")`,
+  );
   if (document.getElementById(SUNLIT_COUCH_STYLE_ID_V8)) return;
 
   const style = document.createElement('style');
@@ -539,11 +544,11 @@ export function ensureCouchPartyDeluxeStylesV8(): void {
         max(8px, env(safe-area-inset-bottom, 0px))
         max(10px, env(safe-area-inset-left, 0px));
       background:
-        radial-gradient(circle at 20% 20%, rgba(0, 139, 148, 0.32) 0%, transparent 50%),
-        radial-gradient(circle at 80% 20%, rgba(255, 107, 53, 0.30) 0%, transparent 50%),
-        radial-gradient(circle at 50% 84%, rgba(242, 169, 34, 0.24) 0%, transparent 56%),
-        rgba(44, 26, 16, 0.76);
-      backdrop-filter: blur(8px);
+        radial-gradient(circle at 20% 20%, rgba(0, 139, 148, 0.26) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(255, 107, 53, 0.24) 0%, transparent 50%),
+        radial-gradient(ellipse 90% 78% at 50% 50%, rgba(36, 18, 9, 0.42) 0%, rgba(24, 12, 6, 0.78) 100%),
+        var(--ws12-sweeps-set-bg, none) center center / cover no-repeat;
+      backdrop-filter: none;
       overflow: hidden;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 15px;
@@ -632,7 +637,7 @@ export function ensureCouchPartyDeluxeStylesV8(): void {
 
     .wsc8-kicker {
       font-family: 'Jost', 'League Spartan', sans-serif;
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 800;
       letter-spacing: 0.09em;
       text-transform: uppercase;
@@ -1970,7 +1975,7 @@ export function ensureCouchPartyDeluxeStylesV8(): void {
       border: 1.5px solid #15803D;
       color: #0D5C2B;
       font-family: 'Jost', sans-serif;
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 900;
       letter-spacing: 0.05em;
       text-transform: uppercase;
@@ -2010,7 +2015,7 @@ export function ensureCouchPartyDeluxeStylesV8(): void {
     }
 
     .wsc8-skill-btn-sub {
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 700;
       color: #5C432D;
       line-height: 1.1;
@@ -2139,9 +2144,9 @@ export function ensureCouchPartyDeluxeStylesV8(): void {
       border: 1.5px solid #C81E3A;
       background: #E6397A;
       color: #FFFDF7;
-      font-size: 10.5px;
+      font-size: 12px;
       font-weight: 900;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       transform: rotate(-6deg);
     }
 
@@ -2469,7 +2474,14 @@ export function openCouchPartySetupSheetV8(
   ensureCouchPartyDeluxeStylesV8();
 
   return new Promise<CouchShowdownLaunchSpecV9 | null>((resolve) => {
-    let p1Name = opts?.initialSpec?.podium1?.name ?? 'ACE';
+    const playerProfileMeta = resolveContestantProfileV12();
+    let p1UsesPlayerProfile = !opts?.initialSpec?.podium1?.avatarId;
+    const defaultP1NameFromPass = playerProfileMeta.isCustomNamed
+      ? playerProfileMeta.displayName
+      : playerProfileMeta.hasCustomized || playerProfileMeta.characterId !== 'male_a'
+        ? playerProfileMeta.givenName.toUpperCase()
+        : 'ACE';
+    let p1Name = opts?.initialSpec?.podium1?.name ?? defaultP1NameFromPass;
     let p2Name = opts?.initialSpec?.podium2?.name ?? 'SUNNY';
     let p1Avatar: CastIdV7 = opts?.initialSpec?.podium1?.avatarId ?? 'CARMEN_DELGADO';
     let p2Avatar: CastIdV7 = opts?.initialSpec?.podium2?.avatarId ?? 'REX_CALLOWAY';
@@ -2628,7 +2640,32 @@ export function openCouchPartySetupSheetV8(
 
       const medallion = document.createElement('div');
       medallion.className = 'wsc8-gouache-medallion';
-      applyCouchCastPortraitV8(medallion, currentAvatar(), 'POISED');
+      const applyPodiumMedallion = (): void => {
+        if (isP1 && p1UsesPlayerProfile) {
+          medallion.style.backgroundImage = `url("${playerProfileMeta.portraitUrl}")`;
+          medallion.style.backgroundSize = 'cover';
+          medallion.style.backgroundPosition = 'center';
+          medallion.style.backgroundRepeat = 'no-repeat';
+          medallion.style.cursor = 'default';
+          medallion.title = `${playerProfileMeta.givenName} — Contestant Studio Pass`;
+        } else {
+          applyCouchCastPortraitV8(medallion, currentAvatar(), 'POISED');
+          if (isP1) {
+            medallion.style.cursor = 'pointer';
+            medallion.title = 'Tap to restore your Contestant Studio Pass portrait';
+          }
+        }
+      };
+      if (isP1) {
+        medallion.addEventListener('click', () => {
+          if (!p1UsesPlayerProfile) {
+            opts?.onTapSfx?.();
+            p1UsesPlayerProfile = true;
+            refreshAvatarCollisionStates.forEach((fn) => fn());
+          }
+        });
+      }
+      applyPodiumMedallion();
 
       const nameStack = document.createElement('div');
       nameStack.className = 'wsc8-name-stack';
@@ -2681,6 +2718,10 @@ export function openCouchPartySetupSheetV8(
       const castCaption = document.createElement('div');
       castCaption.className = 'wsc8-cast-caption';
       const syncCaption = (): void => {
+        if (isP1 && p1UsesPlayerProfile) {
+          castCaption.textContent = `${playerProfileMeta.givenName} · ${playerProfileMeta.styleTitle}`;
+          return;
+        }
         const prof = CAST_PROFILES_V7[currentAvatar()];
         castCaption.textContent = `${prof.name} · ${prof.title}`;
       };
@@ -2736,7 +2777,7 @@ export function openCouchPartySetupSheetV8(
 
         slice.forEach((castId) => {
           const prof = CAST_PROFILES_V7[castId];
-          const isMine = castId === mine;
+          const isMine = !(isP1 && p1UsesPlayerProfile) && castId === mine;
           const isTakenByOther = !allowTwinAvatars && castId === theirs && !isMine;
 
           const btn = document.createElement('button');
@@ -2760,8 +2801,12 @@ export function openCouchPartySetupSheetV8(
           btn.addEventListener('click', () => {
             if (btn.disabled) return;
             opts?.onTapSfx?.();
-            if (isP1) p1Avatar = castId;
-            else p2Avatar = castId;
+            if (isP1) {
+              p1Avatar = castId;
+              p1UsesPlayerProfile = false;
+            } else {
+              p2Avatar = castId;
+            }
             refreshAvatarCollisionStates.forEach((fn) => fn());
           });
 
@@ -2782,7 +2827,7 @@ export function openCouchPartySetupSheetV8(
       });
 
       refreshAvatarCollisionStates.push(() => {
-        applyCouchCastPortraitV8(medallion, currentAvatar(), 'POISED');
+        applyPodiumMedallion();
         syncCaption();
         renderPortraitPage();
       });

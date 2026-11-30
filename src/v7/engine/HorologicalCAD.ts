@@ -1410,7 +1410,7 @@ export function createVolumetricLightCone(opts: {
   mesh.name = opts.name ?? 'VolumetricStudioSpotCone';
   mesh.castShadow = false;
   mesh.receiveShadow = false;
-  mesh.renderOrder = 3;
+  mesh.renderOrder = 2;
   return { mesh, material };
 }
 
@@ -2501,7 +2501,7 @@ export function createWaistUpStandeeRig1966(opts: {
   });
   const backlightPlane = new THREE.Mesh(new THREE.PlaneGeometry(s * 1.06, s * 1.02), backlightMaterial);
   backlightPlane.position.set(0, s * 0.52, -0.025);
-  backlightPlane.renderOrder = 2;
+  backlightPlane.renderOrder = 4;
 
   const standeeGeom = new THREE.PlaneGeometry(s, s);
   standeeGeom.translate(0, s * 0.5, 0);
@@ -2510,13 +2510,14 @@ export function createWaistUpStandeeRig1966(opts: {
     color: 0xffffff,
     map: opts.standinTexture,
     transparent: true,
-    alphaTest: 0.035,
+    depthWrite: false,
+    alphaTest: 0.06,
     side: THREE.DoubleSide,
     toneMapped: false,
   });
   const planeMesh = new THREE.Mesh(standeeGeom, faceMaterial);
   planeMesh.name = `${group.name}_Plane1x1`;
-  planeMesh.renderOrder = 3;
+  planeMesh.renderOrder = 5;
 
   group.add(backlightPlane, planeMesh);
   return { group, planeMesh, faceMaterial, backlightMaterial };

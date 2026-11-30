@@ -822,6 +822,9 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     if (zone === 'HUB_WIDE' || zone === 'CENTER_TOTE') {
       this.activeWingOverlayMode = 'NONE';
     }
+    if (zone === 'HUB_WIDE') {
+      this.setCoupRegime('NONE');
+    }
     this.activeStageWorld?.setActiveCameraZone?.(zone);
     const w = Math.max(1, this.lastCanvasCssW || this.container.clientWidth || 1280);
     const h = Math.max(1, this.lastCanvasCssH || this.container.clientHeight || 800);
@@ -887,6 +890,11 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
 
   public getStandeeDiagnosticsV11(): StandeeDiagnosticsV11 | null {
     return this.activeStageWorld?.getStandeeDiagnosticsV11?.() ?? null;
+  }
+
+  public refreshContestantProfileV12(): void {
+    this.activeStageWorld?.refreshContestantProfileV12?.();
+    this.renderFrameNow(0);
   }
 
   public getLastFrustumFit(): FrustumFitResultV7 | null {
@@ -1037,6 +1045,9 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
       this.activeStageId === stageId &&
       this.activeSeason === nextSeason
     ) {
+      if (this.activeCameraZone === 'HUB_WIDE') {
+        this.setCoupRegime('NONE');
+      }
       this.activeStageWorld.setReducedMotion?.(this.reducedMotion);
       this.activeStageWorld.setApertureDimFactor(this.currentApertureDim);
       this.activeStageWorld.setBoardActive?.(
@@ -1050,7 +1061,10 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
       return this.activeStageWorld.spec;
     }
 
-    const prevRegime = this.activeStageWorld?.getActiveCoupRegime() ?? 'NONE';
+    const prevRegime =
+      this.activeCameraZone === 'HUB_WIDE'
+        ? 'NONE'
+        : (this.activeStageWorld?.getActiveCoupRegime() ?? 'NONE');
     if (this.activeStageWorld) {
       this.scene.remove(this.activeStageWorld.root);
       this.activeStageWorld.dispose();
@@ -1078,9 +1092,11 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     this.ambientLight.color.setHex(spec.cycBaseHex).lerp(new THREE.Color(0xfff0d4), 0.35);
 
     built.setApertureDimFactor(this.currentApertureDim);
-    built.setBoardActive?.(this.boardMount.visible);
+    built.setBoardActive?.(this.boardMount.visible && this.activeCameraZone !== 'HUB_WIDE');
     built.setActiveCameraZone?.(this.activeCameraZone);
-    if (prevRegime !== 'NONE') {
+    if (this.activeCameraZone === 'HUB_WIDE') {
+      built.setCoupRegime('NONE');
+    } else if (prevRegime !== 'NONE') {
       built.setCoupRegime(prevRegime);
     }
 

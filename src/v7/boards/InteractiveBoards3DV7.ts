@@ -2120,11 +2120,10 @@ function renderTilePlaqueCanvas(
     ctx.fillStyle = '#FFF2B2';
     drawFittedBoldText(ctx, vaultLabel, w * 0.5, 226, w - 96, 154, 92, numericFont);
 
-    // Lower Vault Recess Behind 3D Steel Grate + Riveted VAULT Nameplate
+  // Lower Vault Recess Behind 3D Steel Grate (3D `vaultLockGroup` renders the gold padlock & VAULT plaque in front!)
     ctx.fillStyle = 'rgba(18, 8, 3, 0.58)';
     drawRoundedRectPath(ctx, Math.round(w * 0.1), 328, Math.round(w * 0.8), 150, 18);
     ctx.fill();
-    paintRivetedSteelTag(Math.round(w * 0.14), h - 104, Math.round(w * 0.58), 72, '🔒 VAULT', 40);
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#D9A441', isKeyholderShielded);
     return;
@@ -2578,6 +2577,31 @@ function renderTilePlaqueCanvas(
   ctx.fillStyle = windowGrad;
   ctx.fillRect(0, 0, w, h);
 
+  // Backlit Plexiglas Warm 2700K Internal Tungsten Bloom + Diagonal Specular Glass Highlight!
+  {
+    const tungBloom = ctx.createRadialGradient(w * 0.5, h * 0.58, 18, w * 0.5, h * 0.58, w * 0.52);
+    tungBloom.addColorStop(0.0, 'rgba(255, 250, 224, 0.58)');
+    tungBloom.addColorStop(0.55, 'rgba(255, 226, 148, 0.18)');
+    tungBloom.addColorStop(1.0, 'rgba(255, 209, 102, 0)');
+    ctx.fillStyle = tungBloom;
+    ctx.fillRect(22, 142, w - 44, h - 164);
+
+    ctx.save();
+    const specGrad = ctx.createLinearGradient(0, 140, w * 0.72, h);
+    specGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.42)');
+    specGrad.addColorStop(0.28, 'rgba(255, 255, 255, 0.14)');
+    specGrad.addColorStop(0.46, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = specGrad;
+    ctx.beginPath();
+    ctx.moveTo(22, 144);
+    ctx.lineTo(w * 0.68, 144);
+    ctx.lineTo(w * 0.34, h - 22);
+    ctx.lineTo(22, h - 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   // Seasonal Mid-Century Plaque Corner Motifs (strictly outside text zones!)
   if (isDefaultCreamStyle && !isMysteryCurtain && !isVipBluff) {
     if (seasonNum === 1) {
@@ -2685,34 +2709,76 @@ function renderTilePlaqueCanvas(
     displayFont,
   );
 
-  // ELEMENT 2: MONUMENTAL DOLLAR VALUE (`#141B29` Kodalith Ink >= 13:1 contrast, true 1:1 unstretched proportions!)
+  // ELEMENT 2: MONUMENTAL DOLLAR VALUE (`#141B29` Kodalith Ink >= 13:1 contrast, crisp shadow elevation!)
   const dollarLabel = `$${shownChips}`;
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#141B29';
   if (twistEmblem) {
+    ctx.fillStyle = 'rgba(92, 48, 27, 0.18)';
+    drawFittedBoldText(ctx, dollarLabel, w * 0.5 + 3, 281, w - 96, 156, 92, numericFont);
+    ctx.fillStyle = '#141B29';
     drawFittedBoldText(ctx, dollarLabel, w * 0.5, 276, w - 96, 156, 92, numericFont);
   } else {
+    ctx.fillStyle = 'rgba(92, 48, 27, 0.18)';
+    drawFittedBoldText(ctx, dollarLabel, w * 0.5 + 3, 330, w - 88, 198, 114, numericFont);
+    ctx.fillStyle = '#141B29';
     drawFittedBoldText(ctx, dollarLabel, w * 0.5, 324, w - 88, 198, 114, numericFont);
   }
 
-  // ELEMENT 3: AT MOST 1 CLEAR TWIST EMBLEM (ONLY on twist tiles; standard tiles show NO badge!)
+  // ELEMENT 3: GLEAMING 3D DIMENSIONAL SPUN-BRASS & ENAMEL TWIST MEDALLION (ONLY on twist tiles!)
   if (twistEmblem) {
     const badgeColor = highContrastBadges ? '#141B29' : twistEmblem.bg;
     const inkColor = highContrastBadges ? '#FFF9EC' : twistEmblem.ink;
-    const embX = Math.round(w * 0.12);
-    const embW = Math.round(w * 0.76);
-    drawRoundedRectPath(ctx, embX, h - 110, embW, 80, 18);
+    const embX = Math.round(w * 0.11);
+    const embY = h - 112;
+    const embW = Math.round(w * 0.78);
+    const embH = 82;
+
+    // Warm drop shadow elevation
+    drawRoundedRectPath(ctx, embX + 3, embY + 6, embW, embH, 22);
+    ctx.fillStyle = 'rgba(36, 16, 6, 0.34)';
+    ctx.fill();
+
+    // 3-stop Spun-Brass Outer Medallion Rim
+    const brassRim = ctx.createLinearGradient(embX, embY, embX, embY + embH);
+    brassRim.addColorStop(0.0, '#FFF5C2');
+    brassRim.addColorStop(0.5, twistEmblem.stroke);
+    brassRim.addColorStop(1.0, '#8A5205');
+    drawRoundedRectPath(ctx, embX, embY, embW, embH, 22);
+    ctx.fillStyle = brassRim;
+    ctx.fill();
+
+    // Rich Enameled Inner Pill + Top Specular Glass Arc
+    drawRoundedRectPath(ctx, embX + 5, embY + 5, embW - 10, embH - 10, 17);
     ctx.fillStyle = badgeColor;
     ctx.fill();
-    ctx.strokeStyle = twistEmblem.stroke;
-    ctx.lineWidth = 5;
-    ctx.stroke();
+
+    ctx.save();
+    drawRoundedRectPath(ctx, embX + 8, embY + 7, embW - 16, (embH - 14) * 0.44, 12);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.fill();
+    ctx.restore();
+
+    // Twin Turned-Brass End Rivets
+    for (const rx of [embX + 24, embX + embW - 24]) {
+      ctx.fillStyle = '#FFF5C2';
+      ctx.beginPath();
+      ctx.arc(rx, embY + embH * 0.5, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.textAlign = 'center';
     ctx.fillStyle = inkColor;
-    drawFittedBoldText(ctx, twistEmblem.label, w * 0.5, h - 69, embW - 36, 46, 28, displayFont);
+    drawFittedBoldText(ctx, twistEmblem.label, w * 0.5, embY + embH * 0.5 + 1, embW - 76, 46, 28, displayFont);
   }
 
-  // Brushed Anodized Outer Frame + 4 Sculpted 24K Brass Jewel Rivets!
+  // Brushed-Brass Inner Rim + Anodized Outer Frame + 4 Sculpted 24K Brass Jewel Rivets!
+  const innerBrass = ctx.createLinearGradient(0, 142, w, h);
+  innerBrass.addColorStop(0.0, 'rgba(255, 240, 178, 0.85)');
+  innerBrass.addColorStop(0.5, 'rgba(217, 164, 65, 0.72)');
+  innerBrass.addColorStop(1.0, 'rgba(140, 82, 8, 0.75)');
+  ctx.strokeStyle = innerBrass;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(22, 144, w - 44, h - 166);
   drawAnodizedOuterBezelAndRivets(ctx, w, h, frameStroke, isKeyholderShielded);
 }
 

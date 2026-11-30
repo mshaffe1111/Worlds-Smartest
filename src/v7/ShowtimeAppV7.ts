@@ -81,6 +81,13 @@ import {
   InteractiveBoard3DControllerV7,
 } from './boards/InteractiveBoards3DV7';
 import {
+  loadContestantProfileV12,
+  openContestantCastingModalV12,
+  resolveContestantProfileV12,
+  saveContestantProfileV12,
+  subscribeContestantProfileV12,
+} from '../v12/ContestantProfileV12';
+import {
   CAST_PROFILES_V7,
   RELIC_CATALOG_V7,
   TROPHY_CATALOG_V7,
@@ -441,23 +448,31 @@ export class ShowtimeAppV7 {
     this.audio = new ShowbandAudioEngineV7(initialSave.settings);
 
     // 2. Hardware WebGL2 Stage Engine (10 Grounded Stages + Frustum Auto-Fitter)
+    const hasQaViewBoot =
+      typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('qa_view');
+    const bootStageId = hasQaViewBoot
+      ? this.activeBlueprint.stageId
+      : 'STAGE_01_IBC_DAYTIME_FUNK';
+    const bootBoardId = hasQaViewBoot
+      ? this.activeBlueprint.boardId
+      : 'BOARD_01_FUNK_CROSSFADER';
     this.engine = new WebGL2StageEngineV7({
       container: this.canvasRoot,
-      initialStageId: this.activeBlueprint.stageId,
+      initialStageId: bootStageId,
       preserveDrawingBuffer: false,
       reducedMotion: initialSave.settings.reducedMotion,
     });
-    if (initialSave.activeCoupRegime !== 'NONE') {
+    if (hasQaViewBoot && initialSave.activeCoupRegime !== 'NONE') {
       this.engine.setCoupRegime(initialSave.activeCoupRegime);
     }
 
     // 3. Interactive +22°-Raked 3D Contraption Board Controller
     const initRival = CAST_PROFILES_V7[this.activeBlueprint.rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO;
-    const initStageSpec = STAGE_WORLD_SPECS_V7[this.activeBlueprint.stageId];
+    const initStageSpec = STAGE_WORLD_SPECS_V7[bootStageId];
     this.board = new InteractiveBoard3DControllerV7({
       mountGroup: this.engine.boardMount,
       envMap: this.engine.sharedEnvMap,
-      initialBoardId: this.activeBlueprint.boardId,
+      initialBoardId: bootBoardId,
       initialTwistId: this.activeBlueprint.twistId,
       rivalId: this.activeBlueprint.rivalId,
       rivalWeakCategories: initRival.weakCategories,
@@ -916,6 +931,26 @@ export class ShowtimeAppV7 {
       this.onFrame(dtSec);
     });
     this.detachListeners.push(unsubFrame);
+    const unsubContestant = subscribeContestantProfileV12(() => {
+      if (this.disposed) return;
+      this.engine.refreshContestantProfileV12();
+      if (this.phase === 'HUB') {
+        const activeRival =
+          CAST_PROFILES_V7[this.activeBlueprint.rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO;
+        this.engine.setPodiumMatchState(
+          0,
+          0,
+          activeRival.name,
+          activeRival.portraitAsset.split('/').pop(),
+          true,
+          'BOTH',
+        );
+        this.engine.renderFrameNow(0);
+      } else {
+        this.syncTopBroadcastBug();
+      }
+    });
+    this.detachListeners.push(unsubContestant);
     this.engine.start();
 
     // Expose read-only diagnostic & structural-verification bridge
@@ -1347,7 +1382,7 @@ export class ShowtimeAppV7 {
           rivalName: rp.name,
           rivalTitle: rp.title,
           rivalCastId: this.activeBlueprint.rivalId,
-          challengerName: 'YOU',
+          challengerName: resolveContestantProfileV12().displayName,
           durationMs: 10000,
         });
         return true;
@@ -1478,6 +1513,40 @@ export class ShowtimeAppV7 {
           if (well) well.dataset.mode = 'gremlin';
           if (stage) stage.dataset.state = 'gremlin-zonk';
         }, 80);
+        return true;
+      }
+      if (qaView === 'VIP_BLUFF') {
+        this.inQaQueryPreviewMode = true;
+        void (async () => {
+          try {
+            await this.corpus.init();
+          } catch {
+            // Fallback to in-memory seed if init fails
+          }
+          if (this.disposed) return;
+          const vipDraw = this.corpus.drawClueForTurn({
+            category: ALL_CATEGORIES_V7[0],
+            minDifficulty: 1,
+            maxDifficulty: 3,
+            preferredToyId: 'TOY_01_KNIFE_SWITCH',
+            matchRetryNonce: 1966,
+            recentEntities: [],
+          });
+          const scenario = generateVipBluffScenario({
+            category: vipDraw.clue.category,
+            clueStem: vipDraw.clue.stem,
+            choices: vipDraw.clue.choices,
+            answerIdx: vipDraw.clue.answerIdx,
+            tileValue: 400,
+            seed: 1966,
+          });
+          void openVipBluffModalV9({
+            root: this.uiRoot,
+            scenario,
+            tileValue: 400,
+            onPlayTapSfx: () => this.audio.playUiTap(),
+          });
+        })();
         return true;
       }
       if (qaView === 'CURTAIN_RAISER') {
@@ -1793,6 +1862,7 @@ export class ShowtimeAppV7 {
       rivalName: rivalProfile.name,
       rivalTitle: rivalProfile.title,
       rivalCastId: bp.rivalId,
+      challengerName: resolveContestantProfileV12().displayName,
       reducedMotion: save.settings.reducedMotion,
       onPlayIntroFanfare: () => this.audio.playBroadcastShowIntroFanfare(),
       onPlayIntroVoice: () => {
@@ -1837,9 +1907,22 @@ export class ShowtimeAppV7 {
         },
       });
       this.audio.voices.stopCurrentVoice(0.05);
+      saveContestantProfileV12({ hasCustomized: true });
       if (this.disposed || launchGen !== this.matchGenerationId) return;
     } else {
       this.titleHub.hideAll();
+      const isAutomatedHeadlessSkip =
+        this.inQaQueryPreviewMode ||
+        (typeof navigator !== 'undefined' && Boolean(navigator.webdriver));
+      if (!loadContestantProfileV12().hasCustomized && !isAutomatedHeadlessSkip) {
+        await openContestantCastingModalV12({
+          root: this.uiRoot,
+          onTapSfx: () => this.audio.playUiTap(),
+          onConfirmSfx: () => this.audio.playTileSelect(),
+        });
+        saveContestantProfileV12({ hasCustomized: true });
+        if (this.disposed || launchGen !== this.matchGenerationId) return;
+      }
     }
 
     if (
@@ -2046,7 +2129,9 @@ export class ShowtimeAppV7 {
     this.engine.boardMount.visible = true;
     const stageSpec = this.engine.setStageWorld(bp.stageId, resolvedSeason, targetZone);
     this.engine.setStudioCameraZone(targetZone, targetZone === 'HUB_WIDE');
-    this.engine.setCoupRegime(save.activeCoupRegime);
+    this.engine.setCoupRegime(
+      targetZone === 'HUB_WIDE' || this.phase === 'HUB' ? 'NONE' : save.activeCoupRegime,
+    );
 
     const rivalProfile = CAST_PROFILES_V7[bp.rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO;
     const weakCats = bp.isFinale
@@ -2341,6 +2426,16 @@ export class ShowtimeAppV7 {
       },
       onPlinkoBucketSfx: (isJackpot) => {
         this.audio.playPlinkoBucketResult(isJackpot);
+      },
+      onPlinkoOpenStateChange: (plinkoOpen) => {
+        if (this.disposed) return;
+        if (plinkoOpen) {
+          this.engine.setStudioCameraZone('LEFT_APPARATUS', true);
+          this.engine.setActiveWingOverlayMode('PLINKO');
+        } else {
+          this.engine.setStudioCameraZone('RIGHT_SHOWCASE', true);
+          this.engine.setActiveWingOverlayMode('SHOWROOM');
+        }
       },
     });
     if (!this.disposed) {
@@ -3379,7 +3474,7 @@ export class ShowtimeAppV7 {
           : effectiveBp.rivalId,
         challengerName: isCouchMode
           ? (this.activeCouchDirector?.spec.podium1.name ?? 'PODIUM 1')
-          : 'YOU',
+          : resolveContestantProfileV12().displayName,
         challengerCastId: isCouchMode ? this.activeCouchDirector?.spec.podium1.avatarId : undefined,
         durationMs: this.turboModeEnabled ? 2800 : this.isQuickPlay ? 5200 : undefined,
         reducedMotion: save.settings.reducedMotion,
@@ -3986,9 +4081,26 @@ export class ShowtimeAppV7 {
         stem: 'Progressive Shutter Wall — Solve in fewer clues for up to 2.0× cash!',
       };
     } else if (swapDraw.selectedToy === 'TOY_09_SWITCHBOARD_PATCHBAY') {
+      const cleanedPatchStem = swapDraw.clue.patchbay
+        ? swapDraw.clue.stem
+            .replace(/\s*[—–-]\s*which fourth\b[^?]*\?\s*$/i, '!')
+            .trim()
+        : '';
       displayClue = {
         ...swapDraw.clue,
-        stem: 'Studio Control Patchbay — Connect each Left Line to its matching Right Jack!',
+        stem:
+          cleanedPatchStem ||
+          'Studio Control Patchbay — Match each Left Line to its rightful Studio Jack!',
+      };
+    } else if (swapDraw.selectedToy === 'TOY_04_BALANCE_SCALE' && !swapDraw.clue.balance) {
+      displayClue = {
+        ...swapDraw.clue,
+        stem: `${swapDraw.clue.stem.trim()} Pair the True Answer (60 G) + Counterweight (40 G) to balance 100 G!`,
+      };
+    } else if (swapDraw.selectedToy === 'TOY_12_CONSPIRACY_LASSO' && !swapDraw.clue.lasso) {
+      displayClue = {
+        ...swapDraw.clue,
+        stem: 'Studio Corkboard — Pin red yarn across the 3 connected Studio Cards!',
       };
     }
 
@@ -4288,7 +4400,7 @@ export class ShowtimeAppV7 {
         : `CAREER BROADCAST · ${save.episodesWon} WINS`,
       playerName: this.activeCouchDirector
         ? this.activeCouchDirector.spec.podium1.name
-        : 'CONTESTANT',
+        : resolveContestantProfileV12().displayName,
       playerCash: resolvedPlayerCash,
       rivalName: inLiveOrRecentMatch
         ? (this.activeCouchDirector ? this.activeCouchDirector.spec.podium2.name : rivalProf.name)
@@ -5218,21 +5330,26 @@ export class ShowtimeAppV7 {
         stem: 'Progressive Shutter Wall — Solve in fewer clues for up to 2.0× cash!',
       };
     } else if (draw.selectedToy === 'TOY_09_SWITCHBOARD_PATCHBAY') {
+      const cleanedPatchStem = draw.clue.patchbay
+        ? draw.clue.stem
+            .replace(/\s*[—–-]\s*which fourth\b[^?]*\?\s*$/i, '!')
+            .trim()
+        : '';
       displayClue = {
         ...draw.clue,
-        stem: 'Studio Control Patchbay — Connect each Left Line to its matching Right Jack!',
+        stem:
+          cleanedPatchStem ||
+          'Studio Control Patchbay — Match each Left Line to its rightful Studio Jack!',
       };
-    } else if (draw.selectedToy === 'TOY_04_BALANCE_SCALE') {
+    } else if (draw.selectedToy === 'TOY_04_BALANCE_SCALE' && !draw.clue.balance) {
       displayClue = {
         ...draw.clue,
-        stem: draw.clue.balance
-          ? `Studio Twin-Pan Balance — Pick TWO brass weights totaling ${draw.clue.balance.targetSum}${draw.clue.balance.unit ? ` ${draw.clue.balance.unit}` : ''} to balance the scale!`
-          : 'Studio Twin-Pan Balance — Pick TWO matching brass weights to balance the scale!',
+        stem: `${draw.clue.stem.trim()} Pair the True Answer (60 G) + Counterweight (40 G) to balance 100 G!`,
       };
-    } else if (draw.selectedToy === 'TOY_12_CONSPIRACY_LASSO') {
+    } else if (draw.selectedToy === 'TOY_12_CONSPIRACY_LASSO' && !draw.clue.lasso) {
       displayClue = {
         ...draw.clue,
-        stem: 'Studio Corkboard — Draw a lasso connecting the matching pair!',
+        stem: 'Studio Corkboard — Pin red yarn across the 3 connected Studio Cards!',
       };
     }
 
@@ -6650,20 +6767,41 @@ export class ShowtimeAppV7 {
       finalCatPool.length;
     const finalCategory = finalCatPool[catSeed] ?? 'DYNASTIES';
     const diffMode = save.settings.difficultyMode ?? 'PRIMETIME_NORMAL';
-    const finalMinDiff: DifficultyTierV7 = diffMode === 'MATINEE_EASY' ? 2 : 4;
-    const finalMaxDiff: DifficultyTierV7 = diffMode === 'MATINEE_EASY' ? 3 : 5;
-    const finalWeights: Partial<Record<DifficultyTierV7, number>> =
-      diffMode === 'MATINEE_EASY'
-        ? { 2: 65, 3: 35 }
-        : diffMode === 'MASTERMIND'
-          ? { 4: 45, 5: 55 }
-          : { 4: 65, 5: 35 };
+    const epNum = Math.max(1, this.activeBlueprint.episodeNumber || 1);
+    const isPrimetimeCampaignRamp =
+      diffMode === 'PRIMETIME_NORMAL' && !this.isQuickPlay && !this.isDailyBroadcast;
+    let finalMinDiff: DifficultyTierV7 = 4;
+    let finalMaxDiff: DifficultyTierV7 = 5;
+    let finalPreferredDiffs: DifficultyTierV7[] = [4, 5];
+    let finalWeights: Partial<Record<DifficultyTierV7, number>> = { 4: 65, 5: 35 };
+
+    if (diffMode === 'MATINEE_EASY') {
+      finalMinDiff = 2;
+      finalMaxDiff = 3;
+      finalPreferredDiffs = [2, 3];
+      finalWeights = { 2: 65, 3: 35 };
+    } else if (isPrimetimeCampaignRamp && epNum <= 3) {
+      finalMinDiff = 2;
+      finalMaxDiff = 3;
+      finalPreferredDiffs = [2, 3];
+      finalWeights = { 2: 60, 3: 40 };
+    } else if (isPrimetimeCampaignRamp && epNum <= 7) {
+      finalMinDiff = 3;
+      finalMaxDiff = 4;
+      finalPreferredDiffs = [3, 4];
+      finalWeights = { 3: 60, 4: 40 };
+    } else if (diffMode === 'MASTERMIND') {
+      finalMinDiff = 4;
+      finalMaxDiff = 5;
+      finalPreferredDiffs = [4, 5];
+      finalWeights = { 4: 45, 5: 55 };
+    }
 
     const draw = this.corpus.drawClueForTurn({
       category: finalCategory,
       minDifficulty: finalMinDiff,
       maxDifficulty: finalMaxDiff,
-      preferredDifficulties: diffMode === 'MATINEE_EASY' ? [2, 3] : [4, 5],
+      preferredDifficulties: finalPreferredDiffs,
       difficultyWeights: finalWeights,
       preferredToyId: 'TOY_01_KNIFE_SWITCH',
       preferredCardStyle: 'CLASSIC_CUE',
@@ -9280,6 +9418,9 @@ export class ShowtimeAppV7 {
             break;
         }
       },
+      getContestantProfile: () => resolveContestantProfileV12(),
+      setContestantProfile: (patch: Parameters<typeof saveContestantProfileV12>[0]) =>
+        saveContestantProfileV12(patch),
     };
 
     (window as unknown as { __WS_V7__?: WindowWsDiagnosticsV7 }).__WS_V7__ = api;

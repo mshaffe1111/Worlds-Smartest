@@ -25,6 +25,11 @@ import {
 } from '../v7/contracts_v7';
 import { TROPHY_CATALOG_V7 } from '../v7/campaign/CastAndRelicsCatalogV7';
 import {
+  openContestantCastingModalV12,
+  resolveContestantProfileV12,
+  resolveV12CssUrl,
+} from '../v12/ContestantProfileV12';
+import {
   getTrophyCatalogSummaryV7,
   getTrophyDisplayMetaV7,
 } from '../v7/engine/LitTrophyVaultV7';
@@ -66,6 +71,7 @@ export interface OpenShowroomModalOptsV9 {
   readonly onTriggerSignAndCrowd?: (sign: ReactiveSignIdV9, mood: CrowdMoodV9) => void;
   readonly onPegNote?: (noteIdx: number, isDeflector: boolean) => void;
   readonly onPlinkoBucketSfx?: (isJackpot: boolean) => void;
+  readonly onPlinkoOpenStateChange?: (open: boolean) => void;
   readonly onOpenTrophyVault?: () => void;
   readonly trophyEntries?: readonly ShowroomTrophyEntryV9[];
   readonly onClose?: (ledger: ShowroomStateV9) => void;
@@ -125,7 +131,7 @@ function createAtlasSpriteTileEl(
     applyAtlasBackgroundStyle(box, entry, 'CONTAIN_SPRITE');
   } else {
     box.style.background = 'linear-gradient(135deg, #fffdf7 0%, #ede0c4 100%)';
-    box.innerHTML = `<span style="padding:6px;text-align:center;font-size:11px;font-weight:900;color:var(--ws9-walnut-deep,#5c301b);line-height:1.2;">${label}</span>`;
+    box.innerHTML = `<span style="padding:6px;text-align:center;font-size:13px;font-weight:900;color:var(--ws9-walnut-deep,#5c301b);line-height:1.2;">${label}</span>`;
   }
   return box;
 }
@@ -291,41 +297,46 @@ export async function openShowroomModalV9(
     backdrop.setAttribute('aria-label', '1966 Prize Catalog Showroom');
 
     const shell = document.createElement('div');
-    shell.className = 'ws9-showroom-shell';
+    shell.className = 'ws9-showroom-shell ws12-showroom-shell';
+    shell.style.setProperty('--ws12-showroom-bg', resolveV12CssUrl('assets/v12/prize_showroom_stage.webp'));
 
     // Sticky Header
     const header = document.createElement('header');
-    header.className = 'ws9-shell-header';
+    header.className = 'ws9-shell-header ws12-showroom-header';
     header.style.flexWrap = 'wrap';
 
     const titleWrap = document.createElement('div');
-    titleWrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;';
+    titleWrap.className = 'ws12-showroom-title-wrap';
+    titleWrap.style.cssText = 'display:flex;flex-direction:column;gap:1px;';
     titleWrap.innerHTML = `
-      <span style="font-size:11px;font-weight:800;letter-spacing:0.1em;color:var(--ws9-gold,#f2a922);">1966 NETWORK SHOWCASE</span>
-      <h2 style="margin:0;font-size:20px;font-weight:900;letter-spacing:0.03em;">🎁 PRIZE SHOWROOM</h2>
+      <span class="ws12-showroom-kicker" style="font-size:13px;font-weight:800;letter-spacing:0.08em;color:var(--ws9-gold,#f2a922);">1966 NETWORK SHOWCASE</span>
+      <h2 class="ws12-showroom-h2" style="margin:0;font-size:19px;font-weight:900;letter-spacing:0.03em;">🎁 PRIZE SHOWROOM</h2>
     `;
 
     const headerActions = document.createElement('div');
+    headerActions.className = 'ws12-showroom-header-actions';
     headerActions.style.cssText =
-      'display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end;';
+      'display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:flex-end;';
 
     const cashBadge = document.createElement('span');
+    cashBadge.className = 'ws12-showroom-cash-badge';
     cashBadge.style.cssText =
-      "display:inline-flex;align-items:center;padding:5px 10px;border-radius:8px;border:1.5px solid #d9a441;background:linear-gradient(180deg, #1b1510 0%, #0d0a07 100%);box-shadow:inset 0 2px 5px rgba(0,0,0,0.65);color:#ffd966;font-family:'Michroma','Chakra Petch',sans-serif;font-size:12px;font-weight:900;letter-spacing:0.04em;white-space:nowrap;font-variant-numeric:tabular-nums;";
+      "display:inline-flex;align-items:center;padding:4px 9px;border-radius:8px;border:1.5px solid #d9a441;background:linear-gradient(180deg, #1b1510 0%, #0d0a07 100%);box-shadow:inset 0 2px 5px rgba(0,0,0,0.65);color:#ffd966;font-family:'Jost','Chakra Petch',sans-serif;font-size:13px;font-weight:900;letter-spacing:0.03em;white-space:nowrap;font-variant-numeric:tabular-nums;";
 
     const ticketBadge = document.createElement('span');
+    ticketBadge.className = 'ws12-showroom-ticket-badge';
     ticketBadge.style.cssText =
-      "display:inline-flex;align-items:center;padding:5px 10px;border-radius:8px;border:1.5px solid rgba(217,164,65,0.75);background:linear-gradient(180deg, #1b1510 0%, #0d0a07 100%);box-shadow:inset 0 2px 5px rgba(0,0,0,0.65);font-family:'Michroma','Chakra Petch',sans-serif;font-size:11.5px;font-weight:800;letter-spacing:0.03em;white-space:nowrap;font-variant-numeric:tabular-nums;";
+      "display:inline-flex;align-items:center;padding:4px 9px;border-radius:8px;border:1.5px solid rgba(217,164,65,0.75);background:linear-gradient(180deg, #1b1510 0%, #0d0a07 100%);box-shadow:inset 0 2px 5px rgba(0,0,0,0.65);font-family:'Jost','Chakra Petch',sans-serif;font-size:13px;font-weight:800;letter-spacing:0.03em;white-space:nowrap;font-variant-numeric:tabular-nums;";
 
     const plinkoLaunchBtn = document.createElement('button');
     plinkoLaunchBtn.type = 'button';
     plinkoLaunchBtn.className = 'ws9-btn ws9-btn-tangerine';
-    plinkoLaunchBtn.style.cssText = 'min-height:44px;padding:6px 12px;font-size:13px;';
+    plinkoLaunchBtn.style.cssText = 'min-height:44px;padding:5px 11px;font-size:13px;';
 
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'ws9-btn ws9-btn-cream';
-    closeBtn.style.cssText = 'min-width:48px;min-height:48px;padding:8px 14px;font-size:13px;';
+    closeBtn.style.cssText = 'min-width:48px;min-height:44px;padding:6px 12px;font-size:13px;';
     closeBtn.textContent = 'DONE ✕';
 
     headerActions.appendChild(cashBadge);
@@ -337,13 +348,13 @@ export async function openShowroomModalV9(
 
     // Strict 3-Tab Navigation Bar
     const tabBar = document.createElement('nav');
-    tabBar.className = 'ws9-showroom-tabs';
+    tabBar.className = 'ws9-showroom-tabs ws12-showroom-tabs';
     tabBar.setAttribute('role', 'tablist');
     tabBar.style.cssText = [
       'display:grid',
       'grid-template-columns:repeat(3, minmax(0, 1fr))',
-      'gap:6px',
-      'padding:8px 12px',
+      'gap:5px',
+      'padding:5px 10px',
       'background:var(--ws9-cream-warm, #ede0c4)',
       'border-bottom:2px solid var(--ws9-brass, #d9a441)',
     ].join(';');
@@ -359,7 +370,7 @@ export async function openShowroomModalV9(
       btn.type = 'button';
       btn.role = 'tab';
       btn.textContent = def.label;
-      btn.style.cssText = 'min-height:48px;padding:6px 8px;font-size:12.5px;line-height:1.15;';
+      btn.style.cssText = 'min-height:44px;padding:5px 6px;font-size:13px;line-height:1.12;';
       btn.addEventListener('click', () => {
         opts.onPlayTapSfx?.();
         activeTab = def.id;
@@ -398,7 +409,7 @@ export async function openShowroomModalV9(
 
     const updateHeaderAndTabs = (ledger: ShowroomStateV9): void => {
       cashBadge.textContent = `SHOWROOM CASH: $${ledger.showroomCash.toLocaleString()}`;
-      ticketBadge.textContent = `· FREE TICKETS: ${ledger.freeCurtainTickets}`;
+      ticketBadge.textContent = `FREE TICKETS: ${ledger.freeCurtainTickets}`;
       ticketBadge.style.color =
         ledger.freeCurtainTickets > 0
           ? '#aef7cb'
@@ -428,15 +439,22 @@ export async function openShowroomModalV9(
     };
 
     const launchPlinkoOverlay = async (): Promise<void> => {
-      await openStarburstPlinkoModalV9({
-        root: host,
-        mode: 'SHOWROOM_TOKEN_OR_CASH',
-        onPlayTapSfx: opts.onPlayTapSfx,
-        onPegNote: opts.onPegNote,
-        onPlinkoBucketSfx: opts.onPlinkoBucketSfx,
-        onCashChanged: () => renderAll(),
-      });
-      renderAll();
+      backdrop.style.display = 'none';
+      opts.onPlinkoOpenStateChange?.(true);
+      try {
+        await openStarburstPlinkoModalV9({
+          root: host,
+          mode: 'SHOWROOM_TOKEN_OR_CASH',
+          onPlayTapSfx: opts.onPlayTapSfx,
+          onPegNote: opts.onPegNote,
+          onPlinkoBucketSfx: opts.onPlinkoBucketSfx,
+          onCashChanged: () => renderAll(),
+        });
+      } finally {
+        opts.onPlinkoOpenStateChange?.(false);
+        backdrop.style.display = '';
+        renderAll();
+      }
     };
 
     plinkoLaunchBtn.addEventListener('click', () => {
@@ -457,110 +475,87 @@ export async function openShowroomModalV9(
       const activePrizes = getActivePrizesV9();
       const ownedSet = new Set(ledger.ownedPrizeIds);
 
-      // 1. 3-Bay Velvet Curtain Gamble Stage
+      // 1. 3-Bay Velvet Curtain Gamble Stage (Framed by `prize_showroom_stage.webp`!)
       const curtainSection = document.createElement('section');
-      curtainSection.className = 'ws9-curtain-section';
-      curtainSection.style.cssText = [
-        'position:relative',
-        'flex-shrink:0',
-        'min-height:230px',
-        'border-radius:16px',
-        'border:3px solid var(--ws9-brass, #d9a441)',
-        'overflow:hidden',
-        'padding:14px',
-        'background-color:var(--ws9-walnut-deep, #5c301b)',
-        'box-shadow:0 8px 20px rgba(92,48,27,0.28)',
-        'display:flex',
-        'flex-direction:column',
-        'justify-content:space-between',
-      ].join(';');
+      curtainSection.className = 'ws9-curtain-section ws12-curtain-stage';
+
+      const stageBackdropImg = document.createElement('img');
+      stageBackdropImg.className = 'ws12-showroom-stage-img';
+      stageBackdropImg.src = './assets/v12/prize_showroom_stage.webp';
+      stageBackdropImg.alt = '';
+      stageBackdropImg.loading = 'eager';
+      stageBackdropImg.decoding = 'async';
+      curtainSection.appendChild(stageBackdropImg);
 
       const curtainBackdropLayer = document.createElement('div');
-      curtainBackdropLayer.className = 'ws9-curtain-backdrop';
-      curtainBackdropLayer.style.cssText = [
-        'position:absolute',
-        'inset:0',
-        'opacity:0.65',
-        'pointer-events:none',
-      ].join(';');
-      const curtainBg = getAtlasSpriteEntryV9('curtain_backdrop_stage');
-      if (curtainBg) {
-        applyAtlasBackgroundStyle(curtainBackdropLayer, curtainBg, 'COVER_BACKDROP');
-      }
+      curtainBackdropLayer.className = 'ws9-curtain-backdrop ws12-curtain-vignette';
       curtainSection.appendChild(curtainBackdropLayer);
 
       const curtainInner = document.createElement('div');
-      curtainInner.style.cssText =
-        'position:relative;z-index:1;flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between;gap:12px;';
+      curtainInner.className = 'ws12-curtain-inner';
 
       const pityReady = ledger.consecutiveZonks >= 2;
       const costLabel =
         ledger.freeCurtainTickets > 0
           ? 'FREE CURTAIN TICKET!'
-          : `$${CURTAIN_ENTRY_COST_SC} SHOWROOM DOLLARS PER PULL`;
+          : `$${CURTAIN_ENTRY_COST_SC} PER PULL`;
 
       const curtainTop = document.createElement('div');
-      curtainTop.style.cssText =
-        'display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;background:rgba(250,242,223,0.95);padding:10px 14px;border-radius:10px;border-bottom:2px solid var(--ws9-brass,#d9a441);';
+      curtainTop.className = 'ws12-curtain-marquee-bar';
       curtainTop.innerHTML = `
         <div>
-          <div style="font-size:16px;font-weight:900;color:var(--ws9-walnut-deep,#5c301b);">🎭 3-BAY VELVET CURTAIN GAMBLE</div>
-          <div style="font-size:13px;font-weight:700;color:var(--ws9-ink,#141b29);">Win Grand Prizes, +1 Plinko Token, or Collectible Zonks (+$150 Laugh Rebate)</div>
+          <div class="ws12-curtain-marquee-title"><span class="ws12-curtain-title-full">🎭 3-BAY VELVET CURTAIN GAMBLE</span><span class="ws12-curtain-title-short">🎭 CURTAIN GAMBLE</span></div>
+          <div class="ws12-curtain-marquee-sub">Win Grand Prizes, +1 Plinko Token, or Collectible Zonks (+$150 Laugh Rebate)</div>
         </div>
-        <div style="font-size:13px;font-weight:800;color:${pityReady ? '#15803d' : '#5c301b'};">
-          ${costLabel} · ${pityReady ? 'SAFETY NET ACTIVE (0% ZONK!)' : `SAFETY NET: ${ledger.consecutiveZonks}/2`}
+        <div class="ws12-curtain-pity-pill" data-pity="${pityReady}">
+          ${costLabel} · ${pityReady ? '0% ZONK!' : `NET ${ledger.consecutiveZonks}/2`}
         </div>
       `;
       curtainInner.appendChild(curtainTop);
 
       const baysGrid = document.createElement('div');
-      baysGrid.style.cssText =
-        'display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:10px;';
+      baysGrid.className = 'ws12-curtain-bays-grid';
 
       const bayStyles = [
-        { bg: 'linear-gradient(180deg, #008b94 0%, #005b62 100%)', label: 'CURTAIN #1' },
-        { bg: 'linear-gradient(180deg, #f2a922 0%, #c47d0c 100%)', label: 'CURTAIN #2' },
-        { bg: 'linear-gradient(180deg, #e6397a 0%, #ad1e53 100%)', label: 'CURTAIN #3' },
+        { tone: 'teal', label: 'CURTAIN #1' },
+        { tone: 'crimson', label: 'CURTAIN #2' },
+        { tone: 'cerise', label: 'CURTAIN #3' },
       ];
 
       if (curtainRevealState && curtainRevealState.ok && !curtainRevealing) {
-        // Revealed all 3 doors
         for (const door of curtainRevealState.allBays) {
           const isChosen = door.bayNumber === curtainRevealState.chosenBay;
           const card = document.createElement('div');
-          card.style.cssText = [
-            'display:flex',
-            'flex-direction:column',
-            'align-items:center',
-            'text-align:center',
-            'gap:6px',
-            'padding:10px',
-            'border-radius:12px',
-            `border:3px solid ${isChosen ? '#f2a922' : '#d9a441'}`,
-            'background:var(--ws9-cream-bright, #fffdf7)',
-            isChosen ? 'box-shadow:0 0 0 3px #ff6b35, 0 8px 18px rgba(92,48,27,0.35)' : 'opacity:0.78',
-          ].join(';');
+          card.className = `ws12-turntable-reveal-card ${isChosen ? 'is-chosen' : ''} ${door.kind === 'ZONK' ? 'is-zonk' : 'is-prize'}`;
+
+          const spotCone = document.createElement('div');
+          spotCone.className = 'ws12-turntable-spotlight';
+          spotCone.setAttribute('aria-hidden', 'true');
+          card.appendChild(spotCone);
 
           const tag = document.createElement('span');
-          tag.className = 'ws9-pill-badge';
+          tag.className = 'ws9-pill-badge ws12-turntable-tag';
           tag.textContent = isChosen ? `★ PICKED BAY #${door.bayNumber}` : `BAY #${door.bayNumber}`;
-          if (isChosen) {
-            tag.style.background = door.kind === 'ZONK' ? '#e6397a' : '#15803d';
-            tag.style.color = '#fffdf7';
-          }
           card.appendChild(tag);
-          card.appendChild(createAtlasSpriteTileEl(door.targetId, door.title, 88, !isChosen));
+
+          const turntableWrap = document.createElement('div');
+          turntableWrap.className = 'ws12-turntable-pedestal';
+          turntableWrap.appendChild(createAtlasSpriteTileEl(door.targetId, door.title, 90, !isChosen));
+          const brassPlatter = document.createElement('div');
+          brassPlatter.className = 'ws12-turntable-platter';
+          brassPlatter.setAttribute('aria-hidden', 'true');
+          turntableWrap.appendChild(brassPlatter);
+          card.appendChild(turntableWrap);
 
           const title = document.createElement('div');
-          title.style.cssText = 'font-size:13px;font-weight:900;color:var(--ws9-ink,#141b29);';
+          title.className = 'ws12-turntable-title';
           title.textContent = door.title;
 
           const sub = document.createElement('div');
-          sub.style.cssText = 'font-size:11.5px;font-weight:600;color:var(--ws9-walnut,#6e3b23);line-height:1.3;';
+          sub.className = 'ws12-turntable-sub';
           sub.textContent = door.subtitle;
 
-          card.appendChild(title);
-          card.appendChild(sub);
+          card.append(title, sub);
           baysGrid.appendChild(card);
         }
 
@@ -586,15 +581,24 @@ export async function openShowroomModalV9(
         for (let idx = 0; idx < 3; idx++) {
           const bayNum = (idx + 1) as 1 | 2 | 3;
           const styleSpec = bayStyles[idx];
+          const isChosenOpening =
+            curtainRevealing && curtainRevealState?.chosenBay === bayNum;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.disabled = curtainRevealing;
-          btn.className = 'ws9-curtain-bay-btn';
+          btn.className = 'ws9-curtain-bay-btn ws12-velvet-curtain-btn';
           btn.dataset.bay = String(bayNum);
-          btn.dataset.revealing = curtainRevealing ? 'true' : 'false';
+          btn.dataset.drape = styleSpec.tone;
+          btn.dataset.revealing = isChosenOpening ? 'true' : 'false';
           btn.innerHTML = `
-            <span class="ws9-curtain-num">${bayNum}</span>
-            <span class="ws9-curtain-bay-lbl">${curtainRevealing ? 'OPENING...' : styleSpec.label}</span>
+            <span class="ws12-drape-valance" aria-hidden="true"></span>
+            <span class="ws12-drape-panel is-left" aria-hidden="true"></span>
+            <span class="ws12-drape-panel is-right" aria-hidden="true"></span>
+            <span class="ws12-curtain-badge-stack">
+              <span class="ws9-curtain-num ws12-curtain-medallion">${bayNum}</span>
+              <span class="ws9-curtain-bay-lbl ws12-curtain-bay-lbl">${isChosenOpening ? 'OPENING...' : styleSpec.label}</span>
+            </span>
+            <span class="ws12-footlight-row" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           `;
 
           btn.addEventListener('click', () => {
@@ -705,27 +709,25 @@ export async function openShowroomModalV9(
       cashSC: number,
     ): HTMLElement => {
       const card = document.createElement('article');
-      card.style.cssText = [
-        'display:flex',
-        'flex-direction:column',
-        'justify-content:space-between',
-        'gap:8px',
-        'padding:10px',
-        'border-radius:14px',
-        `border:2px solid ${owned ? 'var(--ws9-emerald, #15803d)' : 'var(--ws9-brass, #d9a441)'}`,
-        'background:var(--ws9-cream-bright, #fffdf7)',
-      ].join(';');
+      card.className = `ws12-prize-vitrine-card ${owned ? 'is-owned' : ''}`;
 
       const topRow = document.createElement('div');
-      topRow.style.cssText = 'display:flex;gap:10px;align-items:flex-start;';
-      topRow.appendChild(createAtlasSpriteTileEl(prize.targetId, prize.name, 78, false));
+      topRow.className = 'ws12-vitrine-top';
+
+      const niche = document.createElement('div');
+      niche.className = 'ws12-vitrine-niche';
+      niche.appendChild(createAtlasSpriteTileEl(prize.targetId, prize.name, 78, false));
+      topRow.appendChild(niche);
 
       const meta = document.createElement('div');
-      meta.style.cssText = 'flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:3px;';
+      meta.className = 'ws12-vitrine-plaque';
       meta.innerHTML = `
-        <span style="font-size:10.5px;font-weight:800;color:var(--ws9-peacock,#008b94);">TIER ${prize.tier} · CH ${prize.chapterUnlock}</span>
-        <div style="font-size:13.5px;font-weight:900;color:var(--ws9-ink,#141b29);line-height:1.2;">${prize.name}</div>
-        <div style="font-size:11.5px;font-weight:600;color:var(--ws9-walnut,#6e3b23);line-height:1.3;">${prize.copy}</div>
+        <div class="ws12-vitrine-tier-row">
+          <span class="ws12-vitrine-tier-tag">TIER ${prize.tier} · CH ${prize.chapterUnlock}</span>
+          <span class="ws12-vitrine-price-chip">${owned ? 'IN DEN ✓' : `$${prize.priceSC.toLocaleString()}`}</span>
+        </div>
+        <div class="ws12-vitrine-name">${prize.name}</div>
+        <div class="ws12-vitrine-copy">${prize.copy}</div>
       `;
       topRow.appendChild(meta);
       card.appendChild(topRow);
@@ -793,7 +795,7 @@ export async function openShowroomModalV9(
       tierBar.innerHTML = `
         <div>
           <div style="font-size:16px;font-weight:900;color:var(--ws9-walnut-deep,#5c301b);">🛋️ ${denTier.title.toUpperCase()}</div>
-          <div style="font-size:12px;font-weight:700;color:var(--ws9-ink,#141b29);">${denTier.subtitle}</div>
+          <div style="font-size:13px;font-weight:700;color:var(--ws9-ink,#141b29);">${denTier.subtitle}</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <span class="ws9-pill-badge">PRIZES: ${ledger.ownedPrizeIds.length}/${activePrizes.length}</span>
@@ -874,7 +876,7 @@ export async function openShowroomModalV9(
           applyAtlasBackgroundStyle(spriteCutout, entry, 'CONTAIN_SPRITE');
         } else {
           spriteCutout.textContent = info.name.slice(0, 10);
-          spriteCutout.style.fontSize = '9px';
+          spriteCutout.style.fontSize = '13px';
           spriteCutout.style.fontWeight = '900';
           spriteCutout.style.display = 'flex';
           spriteCutout.style.alignItems = 'center';
@@ -885,8 +887,8 @@ export async function openShowroomModalV9(
         plaqueName.className = 'ws9-den-pinned-label';
         plaqueName.textContent = info.name.split(/\s+/).slice(-2).join(' ');
         plaqueName.style.cssText = [
-          'max-width:86px',
-          'font-size:9px',
+          'max-width:96px',
+          'font-size:13px',
           'line-height:1.1',
           'font-weight:900',
           'color:var(--ws9-walnut-dark, #432111)',
@@ -923,7 +925,7 @@ export async function openShowroomModalV9(
           'border:2px solid var(--ws9-brass, #d9a441)',
           'border-radius:10px',
           'padding:7px 10px',
-          'font-size:11.5px',
+          'font-size:13px',
           'font-weight:800',
           'color:var(--ws9-walnut-deep, #5c301b)',
           'text-align:center',
@@ -950,7 +952,7 @@ export async function openShowroomModalV9(
         'justify-content:space-between',
         'gap:6px',
       ].join(';');
-      pinnedControlBar.innerHTML = `<span style="font-size:11.5px;font-weight:900;color:var(--ws9-walnut-deep,#5c301b);">📌 PINNED ON DISPLAY (${ledger.pinnedDenIds.length}/${MAX_DEN_PINS_V9} · TAP PLAQUE TO UNPIN)</span>`;
+      pinnedControlBar.innerHTML = `<span style="font-size:13px;font-weight:900;color:var(--ws9-walnut-deep,#5c301b);">📌 PINNED ON DISPLAY (${ledger.pinnedDenIds.length}/${MAX_DEN_PINS_V9} · TAP PLAQUE TO UNPIN)</span>`;
 
       const filterPills = document.createElement('div');
       filterPills.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;';
@@ -1007,7 +1009,7 @@ export async function openShowroomModalV9(
         const infoCol = document.createElement('div');
         infoCol.style.cssText = 'flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;';
         infoCol.innerHTML = `
-          <div style="font-size:12.5px;font-weight:900;color:var(--ws9-ink,#141b29);line-height:1.2;">${p.name}</div>
+          <div style="font-size:13px;font-weight:900;color:var(--ws9-ink,#141b29);line-height:1.2;">${p.name}</div>
           <div style="font-size:13px;font-weight:700;color:var(--ws9-walnut,#6e3b23);">${owned ? `${p.roomSlot.replace('_', ' ')}` : `Unowned · $${p.priceSC.toLocaleString()} Showroom`}</div>
         `;
         if (owned) {
@@ -1055,8 +1057,8 @@ export async function openShowroomModalV9(
         const zCol = document.createElement('div');
         zCol.style.cssText = 'flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;';
         zCol.innerHTML = `
-          <div style="font-size:12.5px;font-weight:900;color:var(--ws9-ink,#141b29);line-height:1.2;">${z.name}</div>
-          <div style="font-size:11px;font-weight:600;color:var(--ws9-walnut,#6e3b23);line-height:1.25;">${owned ? z.copy : 'Mystery Curtain Zonk — Find behind Curtain Gamble!'}</div>
+          <div style="font-size:13px;font-weight:900;color:var(--ws9-ink,#141b29);line-height:1.2;">${z.name}</div>
+          <div style="font-size:13px;font-weight:600;color:var(--ws9-walnut,#6e3b23);line-height:1.25;">${owned ? z.copy : 'Mystery Curtain Zonk — Find behind Curtain Gamble!'}</div>
         `;
         if (owned) {
           const pinBtn = document.createElement('button');
@@ -1135,7 +1137,7 @@ export async function openShowroomModalV9(
       trophyHeaderRow.innerHTML = `
         <div>
           <div style="font-size:15px;font-weight:900;color:var(--ws9-walnut-deep,#5c301b);">🏛️ SOVEREIGN TROPHY WING &amp; CAREER MEDALS</div>
-          <div style="font-size:12px;font-weight:700;color:var(--ws9-ink,#141b29);">Broadcast Rank: ${trophySummary.rankTitle} · ${trophySummary.earnedPoints}/${trophySummary.totalPoints} Vault Pts · ${resolvedUnlockedSet.size}/${trophyEntries.length} Unlocked</div>
+          <div style="font-size:13px;font-weight:700;color:var(--ws9-ink,#141b29);">Broadcast Rank: ${trophySummary.rankTitle} · ${trophySummary.earnedPoints}/${trophySummary.totalPoints} Vault Pts · ${resolvedUnlockedSet.size}/${trophyEntries.length} Unlocked</div>
         </div>
       `;
 
@@ -1166,8 +1168,8 @@ export async function openShowroomModalV9(
           count > 0 ? '' : 'opacity:0.78',
         ].join(';');
         mCard.innerHTML = `
-          <div style="font-size:12.5px;font-weight:900;color:var(--ws9-ink,#141b29);">${spec.icon} ${spec.name} ${count > 0 ? `×${count}` : ''}</div>
-          <div style="font-size:11px;font-weight:600;color:var(--ws9-walnut,#6e3b23);margin-top:2px;">${spec.summary}</div>
+          <div style="font-size:13px;font-weight:900;color:var(--ws9-ink,#141b29);">${spec.icon} ${spec.name} ${count > 0 ? `×${count}` : ''}</div>
+          <div style="font-size:13px;font-weight:600;color:var(--ws9-walnut,#6e3b23);margin-top:2px;">${spec.summary}</div>
         `;
         medalStrip.appendChild(mCard);
       }
@@ -1175,7 +1177,7 @@ export async function openShowroomModalV9(
 
       const trophySubhead = document.createElement('div');
       trophySubhead.style.cssText =
-        'font-size:12.5px;font-weight:900;color:var(--ws9-walnut-deep,#5c301b);letter-spacing:0.04em;margin-top:4px;';
+        'font-size:13px;font-weight:900;color:var(--ws9-walnut-deep,#5c301b);letter-spacing:0.04em;margin-top:4px;';
       trophySubhead.textContent = `ALL ${trophyEntries.length} STUDIO TROPHIES (${resolvedUnlockedSet.size}/${trophyEntries.length} EARNED)`;
       trophySec.appendChild(trophySubhead);
 
@@ -1215,11 +1217,11 @@ export async function openShowroomModalV9(
           </div>
           <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:3px;">
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">
-              <span style="font-size:10px;font-weight:900;padding:1px 6px;border-radius:999px;background:${t.unlocked ? '#15803d' : '#ede0c4'};color:${t.unlocked ? '#fffdf7' : '#5c301b'};border:1px solid ${t.unlocked ? '#15803d' : '#d9a441'};">${t.unlocked ? '✓ UNLOCKED' : 'LOCKED'}</span>
-              <span style="font-size:10px;font-weight:800;color:var(--ws9-peacock-deep,#00646b);">${t.tierBadge}</span>
+              <span style="font-size:13px;font-weight:900;padding:1px 6px;border-radius:999px;background:${t.unlocked ? '#15803d' : '#ede0c4'};color:${t.unlocked ? '#fffdf7' : '#5c301b'};border:1px solid ${t.unlocked ? '#15803d' : '#d9a441'};">${t.unlocked ? '✓ UNLOCKED' : 'LOCKED'}</span>
+              <span style="font-size:13px;font-weight:800;color:var(--ws9-peacock-deep,#00646b);">${t.tierBadge}</span>
             </div>
-            <div style="font-size:13px;font-weight:900;color:var(--ws9-ink,#141b29);line-height:1.2;">${t.title}</div>
-            <div style="font-size:11.5px;font-weight:600;color:var(--ws9-walnut,#6e3b23);line-height:1.3;">${t.description}</div>
+            <div style="font-size:13.5px;font-weight:900;color:var(--ws9-ink,#141b29);line-height:1.2;">${t.title}</div>
+            <div style="font-size:13px;font-weight:600;color:var(--ws9-walnut,#6e3b23);line-height:1.3;">${t.description}</div>
           </div>
         `;
         trophyCardsGrid.appendChild(tCard);
@@ -1230,6 +1232,7 @@ export async function openShowroomModalV9(
     };
 
     const renderStudioStyleTab = (ledger: ShowroomStateV9): void => {
+      const playerMeta = resolveContestantProfileV12();
       const equippedTrim = COSMETIC_CATALOG_V9.find(
         (c) => c.cosmeticId === ledger.equipped.PODIUM_TRIM,
       );
@@ -1240,48 +1243,73 @@ export async function openShowroomModalV9(
         (c) => c.cosmeticId === ledger.equipped.TRILON_STYLE,
       );
 
-      // 1. Live Interactive Mini-Podium & Trilon Preview
+      // 1. Live Interactive Contestant + Podium & Trilon Preview
       const previewCard = document.createElement('section');
-      previewCard.style.cssText = [
-        'padding:14px',
-        'border-radius:16px',
-        `border:4px solid ${equippedTrim?.accentHex ?? '#6e3b23'}`,
-        'background:linear-gradient(180deg, var(--ws9-cream-bright,#fffdf7) 0%, var(--ws9-cream-warm,#ede0c4) 100%)',
-        'display:flex',
-        'flex-direction:column',
-        'gap:10px',
-      ].join(';');
+      previewCard.className = 'ws12-style-preview-card';
+      previewCard.style.borderColor = equippedTrim?.accentHex ?? '#d9a441';
 
       const previewTop = document.createElement('div');
+      previewTop.className = 'ws12-style-preview-top';
       previewTop.style.cssText =
-        'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;';
+        'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;';
       previewTop.innerHTML = `
         <div>
-          <div style="font-size:16px;font-weight:900;color:var(--ws9-walnut-deep,#5c301b);">🎙️ LIVE CONTESTANT PODIUM & TRILON PREVIEW</div>
-          <div style="font-size:12px;font-weight:700;color:var(--ws9-emerald,#15803d);">100% Fair Studio Cosmetics · Zero Stat Boosts · Zero Extra Seconds</div>
+          <div style="font-size:15px;font-weight:900;color:var(--ws9-walnut-deep,#5c301b);">🎙️ LIVE PODIUM &amp; TRILON PREVIEW</div>
+          <div style="font-size:13px;font-weight:700;color:var(--ws9-emerald,#15803d);">100% Fair Studio Cosmetics · Zero Stat Boosts</div>
         </div>
       `;
+
+      const topBtnCluster = document.createElement('div');
+      topBtnCluster.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+
+      const castDeskBtn = document.createElement('button');
+      castDeskBtn.type = 'button';
+      castDeskBtn.className = 'ws9-btn ws9-btn-gold';
+      castDeskBtn.dataset.action = 'open-contestant-desk';
+      castDeskBtn.style.cssText = 'min-height:44px;padding:6px 10px;font-size:13px;';
+      castDeskBtn.textContent = `🪪 ${playerMeta.displayName} ✎`;
+      castDeskBtn.addEventListener('click', () => {
+        opts.onPlayTapSfx?.();
+        void openContestantCastingModalV12({
+          root: host,
+          onTapSfx: opts.onPlayTapSfx,
+          onClose: () => renderAll(),
+        });
+      });
 
       const testBuzzerBtn = document.createElement('button');
       testBuzzerBtn.type = 'button';
       testBuzzerBtn.className = 'ws9-btn ws9-btn-peacock';
+      testBuzzerBtn.style.cssText = 'min-height:44px;padding:6px 10px;font-size:13px;';
       testBuzzerBtn.textContent = `🔔 TEST ${equippedBuzzer?.name.toUpperCase() ?? 'BUZZER'}`;
       testBuzzerBtn.addEventListener('click', () => {
         opts.onPreviewBuzzerChime?.(ledger.equipped.BUZZER_CHIME);
       });
-      previewTop.appendChild(testBuzzerBtn);
+      topBtnCluster.append(castDeskBtn, testBuzzerBtn);
+      previewTop.appendChild(topBtnCluster);
       previewCard.appendChild(previewTop);
 
       const miniStage = document.createElement('div');
-      miniStage.style.cssText =
-        'display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:10px;align-items:stretch;';
+      miniStage.className = 'ws12-style-ministage';
+
+      const podiumPreview = document.createElement('div');
+      podiumPreview.className = 'ws12-style-podium-stage';
+      podiumPreview.style.borderColor = equippedTrim?.accentHex ?? '#d9a441';
+      podiumPreview.innerHTML = `
+        <div class="ws12-style-standee-bust" style="background-image:url('${playerMeta.standeeSheetUrl}');"></div>
+        <div class="ws12-style-lectern-front" style="border-color:${equippedTrim?.accentHex ?? '#f2a922'};">
+          <span class="ws12-style-lectern-name">${playerMeta.displayName}</span>
+          <span class="ws12-style-lectern-trim">${equippedTrim?.name ?? 'Classic Walnut'} · ${equippedBuzzer?.name ?? 'Studio Bell'}</span>
+        </div>
+      `;
 
       const trilonPreview = document.createElement('div');
+      trilonPreview.className = 'ws12-style-trilon-sample';
       const isCobaltTrilon = equippedTrilon?.cosmeticId === 'trilon_cobalt_glass';
       const isGoldTrilon = equippedTrilon?.cosmeticId === 'trilon_atomic_gold';
       const isCeriseTrilon = equippedTrilon?.cosmeticId === 'trilon_cerise_checker';
       trilonPreview.style.cssText = [
-        'padding:14px',
+        'padding:10px 8px',
         'border-radius:12px',
         `border:3px solid ${equippedTrilon?.accentHex ?? '#d9a441'}`,
         isCobaltTrilon
@@ -1295,37 +1323,17 @@ export async function openShowroomModalV9(
         'flex-direction:column',
         'align-items:center',
         'justify-content:center',
-        'gap:4px',
+        'gap:3px',
         'text-align:center',
       ].join(';');
       trilonPreview.innerHTML = `
-        <span style="font-size:10.5px;font-weight:800;letter-spacing:0.08em;opacity:0.9;">SAMPLE TRILON TILE</span>
+        <span style="font-size:13px;font-weight:800;letter-spacing:0.05em;opacity:0.94;">TRILON TILE</span>
         <span style="font-size:24px;font-weight:900;">$500</span>
-        <span style="font-size:11.5px;font-weight:800;">${equippedTrilon?.name ?? ''}</span>
+        <span style="font-size:13px;font-weight:800;">${equippedTrilon?.name ?? ''}</span>
       `;
 
-      const podiumPreview = document.createElement('div');
-      podiumPreview.style.cssText = [
-        'padding:14px',
-        'border-radius:12px',
-        `border:4px solid ${equippedTrim?.accentHex ?? '#6e3b23'}`,
-        'background:linear-gradient(180deg, var(--ws9-walnut,#6e3b23) 0%, var(--ws9-walnut-deep,#5c301b) 100%)',
-        'color:var(--ws9-cream-bright, #fffdf7)',
-        'display:flex',
-        'flex-direction:column',
-        'align-items:center',
-        'justify-content:center',
-        'gap:4px',
-        'text-align:center',
-      ].join(';');
-      podiumPreview.innerHTML = `
-        <span style="font-size:10.5px;font-weight:800;letter-spacing:0.08em;color:var(--ws9-gold,#f2a922);">CONTESTANT LECTERN</span>
-        <span style="font-size:18px;font-weight:900;">${equippedTrim?.name ?? ''}</span>
-        <span style="font-size:11.5px;font-weight:700;">Chime: ${equippedBuzzer?.name ?? ''}</span>
-      `;
-
-      miniStage.appendChild(trilonPreview);
       miniStage.appendChild(podiumPreview);
+      miniStage.appendChild(trilonPreview);
       previewCard.appendChild(miniStage);
       body.appendChild(previewCard);
 
@@ -1372,7 +1380,7 @@ export async function openShowroomModalV9(
               <span style="width:20px;height:20px;border-radius:999px;background:${item.accentHex};border:2px solid var(--ws9-walnut-deep,#5c301b);flex:0 0 20px;"></span>
               <div style="font-size:13.5px;font-weight:900;color:var(--ws9-ink,#141b29);">${item.name}</div>
             </div>
-            <div style="font-size:11.5px;font-weight:600;color:var(--ws9-walnut,#6e3b23);line-height:1.3;">${item.subtitle}</div>
+            <div style="font-size:13px;font-weight:600;color:var(--ws9-walnut,#6e3b23);line-height:1.3;">${item.subtitle}</div>
           `;
 
           const btnRow = document.createElement('div');
@@ -1382,7 +1390,7 @@ export async function openShowroomModalV9(
             const previewBtn = document.createElement('button');
             previewBtn.type = 'button';
             previewBtn.className = 'ws9-btn ws9-btn-cream';
-            previewBtn.style.cssText = 'min-height:48px;padding:6px 10px;font-size:12px;';
+            previewBtn.style.cssText = 'min-height:48px;padding:6px 10px;font-size:13px;';
             previewBtn.textContent = '🔊';
             previewBtn.setAttribute('aria-label', `Preview ${item.name}`);
             previewBtn.addEventListener('click', () => {

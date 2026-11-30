@@ -34,6 +34,10 @@ import type {
   CategoryIdV7,
   MatchHistoryPointV8,
 } from '../contracts_v7';
+import {
+  openContestantCastingModalV12,
+  resolveContestantProfileV12,
+} from '../../v12/ContestantProfileV12';
 
 export type CareerStatsDashboardTabIdV8 =
   | 'OVERVIEW'
@@ -86,13 +90,94 @@ export function ensureCareerStatsDashboardStylesV8(): void {
         max(8px, env(safe-area-inset-bottom, 0px))
         max(10px, env(safe-area-inset-left, 0px));
       background:
-        radial-gradient(circle at 50% 14%, rgba(242, 169, 34, 0.24) 0%, rgba(110, 59, 35, 0.72) 55%, rgba(44, 23, 11, 0.88) 100%);
-      backdrop-filter: blur(8px);
+        radial-gradient(circle at 50% 18%, rgba(242, 169, 34, 0.18) 0%, rgba(72, 38, 18, 0.62) 55%, rgba(34, 17, 8, 0.84) 100%),
+        var(--ws12-sweeps-set-bg, none) center center / cover no-repeat;
+      backdrop-filter: none;
       overflow: hidden;
       font-family: 'Plus Jakarta Sans', 'Jost', -apple-system, BlinkMacSystemFont, sans-serif;
       color: #23180F;
       user-select: none;
       animation: ws8-cs-fade-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .ws12-cs-press-cred {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 48px;
+      padding: 5px 12px 5px 6px;
+      border-radius: 999px;
+      border: 2px solid #FFD166;
+      background: linear-gradient(180deg, #FFFDF7 0%, #F5E6C4 100%);
+      box-shadow: inset 0 1px 0 #FFFFFF, 0 3px 0 #8F5B0A, 0 5px 12px rgba(20, 12, 6, 0.28);
+      cursor: pointer;
+      touch-action: manipulation;
+      text-align: left;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .ws12-cs-press-cred:hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+    }
+
+    .ws12-cs-press-cred-pic {
+      width: 36px;
+      height: 36px;
+      flex: 0 0 36px;
+      border-radius: 50%;
+      border: 2px solid #008B94;
+      background: #FAF2DF center / cover no-repeat;
+    }
+
+    .ws12-cs-press-cred-copy {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.12;
+    }
+
+    .ws12-cs-press-cred-kicker {
+      font-family: 'Jost', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #00666E;
+      text-transform: uppercase;
+    }
+
+    .ws12-cs-press-cred-name {
+      font-family: 'Jost', sans-serif;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #141B29;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 600px) {
+      .ws8-cs-header {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 9px 11px;
+      }
+      .ws8-cs-header-titles {
+        flex: 1 1 100%;
+      }
+      .ws12-cs-press-cred {
+        min-height: 48px;
+        padding: 4px 10px 4px 5px;
+        gap: 7px;
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .ws12-cs-press-cred-pic {
+        width: 32px;
+        height: 32px;
+        flex: 0 0 32px;
+      }
     }
 
     @keyframes ws8-cs-fade-in {
@@ -1255,6 +1340,10 @@ export function openCareerStatsDashboardModalV8(
 
   const backdrop = document.createElement('div');
   backdrop.className = 'ws8-cs-backdrop';
+  backdrop.style.setProperty(
+    '--ws12-sweeps-set-bg',
+    `url("${new URL('assets/v12/sweeps_championship_set.webp', document.baseURI).toString()}")`,
+  );
   backdrop.setAttribute('role', 'dialog');
   backdrop.setAttribute('aria-modal', 'true');
   backdrop.setAttribute(
@@ -1769,6 +1858,7 @@ export function openCareerStatsDashboardModalV8(
       { id: 'STREAKS_BOARDS', label: 'STREAKS & BOARD MODES' },
     ];
 
+    const playerMeta = resolveContestantProfileV12();
     backdrop.innerHTML = `
       <div class="ws8-cs-walnut-frame">
         <div class="ws8-cs-folio-sheet">
@@ -1780,6 +1870,13 @@ export function openCareerStatsDashboardModalV8(
               </div>
               <h2 class="ws8-cs-title">STUDIO 6A CONTESTANT RATINGS LEDGER</h2>
             </div>
+            <button type="button" class="ws12-cs-press-cred" data-action="open-contestant-desk" aria-label="Edit Contestant Profile: ${escapeHtmlV8(playerMeta.displayName)}">
+              <span class="ws12-cs-press-cred-pic" style="background-image:url('${playerMeta.portraitUrl}')"></span>
+              <span class="ws12-cs-press-cred-copy">
+                <span class="ws12-cs-press-cred-kicker">PRESS CREDENTIAL ✎</span>
+                <span class="ws12-cs-press-cred-name">${escapeHtmlV8(playerMeta.displayName)}</span>
+              </span>
+            </button>
             <button type="button" class="ws8-cs-close-btn" data-action="close-modal">CLOSE ×</button>
           </header>
 
@@ -1900,6 +1997,16 @@ export function openCareerStatsDashboardModalV8(
       '[data-action="close-modal"]',
     );
     closeBtn?.addEventListener('click', () => close());
+
+    const pressCredBtn = backdrop.querySelector<HTMLButtonElement>(
+      '[data-action="open-contestant-desk"]',
+    );
+    pressCredBtn?.addEventListener('click', () => {
+      void openContestantCastingModalV12({
+        root: container,
+        onClose: () => renderShell(),
+      });
+    });
 
     const tabButtons = Array.from(
       backdrop.querySelectorAll<HTMLButtonElement>('[data-tab-id]'),

@@ -134,8 +134,9 @@ export function ensureBroadcastTapeVaultStylesV8(): void {
         max(10px, env(safe-area-inset-bottom, 0px))
         max(12px, env(safe-area-inset-left, 0px));
       background:
-        radial-gradient(circle at 50% 16%, rgba(242, 169, 34, 0.22) 0%, rgba(72, 38, 18, 0.76) 56%, rgba(34, 18, 9, 0.88) 100%);
-      backdrop-filter: blur(8px);
+        radial-gradient(circle at 50% 22%, rgba(242, 169, 34, 0.18) 0%, rgba(56, 28, 12, 0.64) 56%, rgba(26, 13, 6, 0.84) 100%),
+        var(--ws12-sweeps-set-bg, none) center center / cover no-repeat;
+      backdrop-filter: none;
       overflow: hidden;
       font-family: 'Plus Jakarta Sans', 'Jost', -apple-system, BlinkMacSystemFont, sans-serif;
       color: #141B29;
@@ -151,6 +152,39 @@ export function ensureBroadcastTapeVaultStylesV8(): void {
     @keyframes ws8-live-dot-pulse {
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.55; transform: scale(0.84); }
+    }
+
+    @keyframes ws12-ampex-reel-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .ws8-today-hero-card .ws8-ampex-reel-svg {
+      animation: ws12-ampex-reel-spin 9s linear infinite;
+    }
+
+    .ws12-ampex-vu-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #FFF7DC 0%, #F4DCA0 100%);
+      border: 1.5px solid #8A520B;
+      box-shadow: inset 0 1px 0 #FFFFFF;
+      font-family: 'Michroma', 'Jost', sans-serif;
+      font-size: 13px;
+      font-weight: 900;
+      color: #3E2012;
+      white-space: nowrap;
+    }
+
+    .ws12-ampex-vu-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #15803D;
+      box-shadow: 0 0 6px #22C55E;
     }
 
     /* Sunlit American Walnut (#6E3B23) & 24K Brass Outer Folio Cabinet */
@@ -259,9 +293,12 @@ export function ensureBroadcastTapeVaultStylesV8(): void {
 
     .ws8-vault-telemetry {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-shrink: 1;
+      min-width: 0;
     }
 
     .ws8-vault-stat-pill {
@@ -401,7 +438,7 @@ export function ensureBroadcastTapeVaultStylesV8(): void {
     .ws8-rival-medallion {
       width: 54px;
       height: 54px;
-      margin-left: -12px;
+      margin-left: 6px;
       border-radius: 50%;
       border: 2.5px solid var(--ws8-rival-accent, #E5A01D);
       background-color: #F4E6C8;
@@ -413,7 +450,7 @@ export function ensureBroadcastTapeVaultStylesV8(): void {
     .ws8-archive-card .ws8-rival-medallion {
       width: 46px;
       height: 46px;
-      margin-left: -10px;
+      margin-left: 5px;
     }
 
     .ws8-today-hero-meta {
@@ -835,19 +872,25 @@ export function ensureBroadcastTapeVaultStylesV8(): void {
       }
       .ws8-vault-top-row {
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 5px;
+      }
+      .ws8-vault-telemetry {
+        width: 100%;
+        justify-content: space-between;
+        gap: 4px;
       }
       .ws8-vault-main-title {
         font-size: 18px;
       }
       .ws8-vault-close-btn {
-        min-width: 84px;
-        padding: 7px 11px;
+        min-width: 74px;
+        min-height: 38px;
+        padding: 5px 9px;
         font-size: 13px;
       }
       .ws8-vault-stat-pill {
         min-height: 34px;
-        padding: 4px 9px;
+        padding: 4px 8px;
         font-size: 13px;
       }
       .ws8-vault-safety-banner {
@@ -873,7 +916,7 @@ export function ensureBroadcastTapeVaultStylesV8(): void {
       .ws8-rival-medallion {
         width: 42px;
         height: 42px;
-        margin-left: -10px;
+        margin-left: 4px;
       }
       .ws8-tape-rival-line {
         font-size: 15px;
@@ -925,7 +968,7 @@ export function ensureBroadcastTapeVaultStylesV8(): void {
       .ws8-archive-card .ws8-rival-medallion {
         width: 36px;
         height: 36px;
-        margin-left: -8px;
+        margin-left: 4px;
       }
       .ws8-archive-card .ws8-tape-rival-line {
         font-size: 14.5px;
@@ -1164,6 +1207,10 @@ export function openBroadcastTapeVaultDrawerV8(
 
   const backdrop = document.createElement('div');
   backdrop.className = 'ws8-vault-backdrop';
+  backdrop.style.setProperty(
+    '--ws12-sweeps-set-bg',
+    `url("${new URL('assets/v12/sweeps_championship_set.webp', document.baseURI).toString()}")`,
+  );
   backdrop.dataset.modal = 'broadcast-tape-vault-v8';
   backdrop.setAttribute('role', 'dialog');
   backdrop.setAttribute('aria-modal', 'true');
@@ -1272,7 +1319,12 @@ export function openBroadcastTapeVaultDrawerV8(
     closeAndCleanup(true);
   });
 
-  telemetry.append(streakBadge, bestBadge, closeTopBtn);
+  const ampexVuPill = document.createElement('span');
+  ampexVuPill.className = 'ws12-ampex-vu-pill';
+  ampexVuPill.setAttribute('aria-hidden', 'true');
+  ampexVuPill.innerHTML = '<span class="ws12-ampex-vu-dot"></span><span>VU 0dB · 15 IPS</span>';
+
+  telemetry.append(ampexVuPill, streakBadge, bestBadge, closeTopBtn);
   topRow.append(brand, telemetry);
 
   const safetyBanner = document.createElement('div');

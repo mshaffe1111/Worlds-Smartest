@@ -2024,5 +2024,172 @@ export function buildTier1Tests() {
         return { status: 'PASS', metrics: { beforeTitle, afterTitle, persisted }, detail: '20-chart Bandstand Jukebox & Chatter Frequency persistence verified' };
       },
     },
+
+    // =========================================================================
+    // F17: v12 Contestant Casting Desk & AAA Side-Games Hardware Overhaul (minRelease: 4)
+    // =========================================================================
+    {
+      id: 'T1-F17-01',
+      tier: 1,
+      feature: 'F17',
+      minRelease: 4,
+      title: 'v12 Contestant Casting Desk (Female/Male + Custom Name) propagates to Hub, HUD, and 3D Standee',
+      viewports: ['390x844', '1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(390, 844, { mobile: true, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=TITLE&nosw=1`, { clearStorage: true, nosw: true });
+        const hubBtnOk = await browser.waitFor('Boolean(document.querySelector("button[data-action=\\"open-contestant-desk\\"]"))', 6_000);
+        if (!hubBtnOk) throw new Error('Missing button[data-action="open-contestant-desk"] on Start Screen Hub');
+        await browser.clickSelector('button[data-action="open-contestant-desk"]');
+        const deskOk = await browser.waitFor(
+          'Boolean(document.querySelector("[data-contestant-id=\\"female_b\\"]") && document.querySelector("input[data-role=\\"contestant-name-input\\"]"))',
+          6_000,
+        );
+        if (!deskOk) throw new Error('Contestant Casting Modal did not mount character cards + name input');
+        await browser.clickSelector('[data-contestant-id="female_b"]');
+        await sleep(120);
+        await browser.evalJs(`(() => {
+          const inp = document.querySelector('input[data-role="contestant-name-input"]');
+          if (!inp) throw new Error('Missing contestant-name-input');
+          inp.value = 'SARAH';
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+        })()`);
+        await sleep(120);
+        const closeBtn = await browser.evalJs('Boolean(document.querySelector("[data-action=\\"close-contestant-modal\\"]"))');
+        if (closeBtn) {
+          await browser.clickSelector('[data-action="close-contestant-modal"]');
+        } else {
+          await browser.pressKey('Escape');
+        }
+        await sleep(160);
+        const hubCheck = await browser.evalJs(`(() => {
+          const raw = localStorage.getItem('ws_v12_contestant_profile_1');
+          const parsed = raw ? JSON.parse(raw) : null;
+          const passTxt = (document.querySelector('button[data-action="open-contestant-desk"]')?.innerText || '').trim();
+          return { parsed, passTxt };
+        })()`);
+        if (
+          !hubCheck.parsed ||
+          hubCheck.parsed.characterId !== 'female_b' ||
+          hubCheck.parsed.gender !== 'FEMALE' ||
+          hubCheck.parsed.customName !== 'SARAH' ||
+          !hubCheck.passTxt.toUpperCase().includes('SARAH')
+        ) {
+          throw new Error(`Contestant profile persistence or Hub Studio Pass failed: ${JSON.stringify(hubCheck)}`);
+        }
+
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01&nosw=1`, { clearStorage: false, nosw: true });
+        const standeeReady = await browser.waitFor(
+          'Boolean(window.__WS_V7__?.getStandeeDiagnostics?.()?.challenger?.mounted && window.__WS_V7__?.getStandeeDiagnostics?.()?.challenger?.loaded && /standee_you_female_b_4pose\\.webp/i.test(window.__WS_V7__?.getStandeeDiagnostics?.()?.challenger?.textureUrl || ""))',
+          10_000,
+        );
+        if (!standeeReady) {
+          const cur = await browser.evalJs('window.__WS_V7__?.getStandeeDiagnostics?.()');
+          throw new Error(`3D Challenger standee did not swap to standee_you_female_b_4pose.webp: ${JSON.stringify(cur)}`);
+        }
+        await browser.evalJs('window.__WS_V7__.setPreviewScores(12675, 9450)');
+        await sleep(120);
+        const boardCheck = await browser.evalJs(`(() => {
+          const diag = window.__WS_V7__.getStandeeDiagnostics();
+          const youBox = document.querySelector('.ws7-solari-box[data-side="player"]');
+          const rivBox = document.querySelector('.ws7-solari-box[data-side="rival"]');
+          const youPod = document.querySelector('.ws7-pod-you') || youBox;
+          const youDrum = youBox?.querySelector('.ws7-solari-drum');
+          const youRect = youBox.getBoundingClientRect();
+          const rivRect = rivBox.getBoundingClientRect();
+          return {
+            challenger: diag?.challenger,
+            podText: (youPod?.innerText || '').trim(),
+            widthDiff: Number(Math.abs(youRect.width - rivRect.width).toFixed(2)),
+            youCashText: (youDrum?.innerText || '').trim(),
+            youCashScrollWidth: youDrum?.scrollWidth || 0,
+            youCashClientWidth: youDrum?.clientWidth || 0,
+          };
+        })()`);
+        if (
+          !boardCheck.challenger?.mounted ||
+          !boardCheck.challenger?.loaded ||
+          Math.abs((boardCheck.challenger.aspectRatio || 0) - 1) > 0.05 ||
+          !boardCheck.podText.toUpperCase().includes('SARAH') ||
+          boardCheck.widthDiff > 2 ||
+          boardCheck.youCashScrollWidth > boardCheck.youCashClientWidth + 1 ||
+          boardCheck.youCashText !== '$12,675'
+        ) {
+          throw new Error(`Board HUD or 3D Standee custom contestant check failed: ${JSON.stringify(boardCheck)}`);
+        }
+        return {
+          status: 'PASS',
+          metrics: { characterId: hubCheck.parsed.characterId, name: hubCheck.parsed.customName, widthDiff: boardCheck.widthDiff },
+          detail: 'Female B ("SARAH") propagated across Hub Studio Pass, symmetrical HUD ($12,675 unclipped), and 3D Standee',
+        };
+      },
+    },
+    {
+      id: 'T1-F17-02',
+      tier: 1,
+      feature: 'F17',
+      minRelease: 4,
+      title: 'v12 High-DPI Canvas2D Starburst Plinko Cabinet, Showroom Stage & VIP Celebrity Cubby render cleanly',
+      viewports: ['390x844', '1440x900'],
+      async run({ browser, baseUrl }) {
+        const viewports = [
+          { w: 390, h: 844, mobile: true },
+          { w: 1440, h: 900, mobile: false },
+        ];
+        const summary = [];
+        for (const vp of viewports) {
+          await browser.setViewport(vp.w, vp.h, { mobile: vp.mobile, dpr: 1 });
+          await seedLocalStorageAndReload(browser, `${baseUrl}?nosw=1`, {
+            [SHOWROOM_SAVE_KEY]: makeDefaultShowroomLedger({ showroomCash: 2500, plinkoChips: 3 }),
+          });
+
+          // 1) Prize Showroom Stage
+          await browser.evalJs('window.__WS_V7__.openView("showroom")');
+          const srOk = await browser.waitFor(
+            'Boolean(Array.from(document.querySelectorAll("img")).some((im) => /prize_showroom_stage\\.webp/i.test(im.src) && im.complete && im.naturalWidth > 0))',
+            8_000,
+          );
+          if (!srOk) throw new Error(`prize_showroom_stage.webp did not load in Showroom at ${vp.w}x${vp.h}`);
+          await assertDomQuality(browser, { allowScroll: true });
+          await browser.assertNoBrokenImages();
+
+          // 2) Starburst Plinko Hardware Cabinet + High-DPI FX Canvas
+          await browser.evalJs('window.__WS_V7__.openView("plinko")');
+          const pkOk = await browser.waitFor(
+            'Boolean(document.querySelector("canvas.ws12-plinko-fx-canvas") && Array.from(document.querySelectorAll("img")).some((im) => /plinko_backlit_cabinet\\.webp/i.test(im.src) && im.complete && im.naturalWidth > 0))',
+            8_000,
+          );
+          if (!pkOk) throw new Error(`plinko_backlit_cabinet.webp or .ws12-plinko-fx-canvas missing at ${vp.w}x${vp.h}`);
+          const pkDiag = await browser.evalJs(`(() => {
+            const c = document.querySelector('canvas.ws12-plinko-fx-canvas');
+            const r = c ? c.getBoundingClientRect() : null;
+            return { w: c?.width || 0, h: c?.height || 0, cssW: r?.width || 0, cssH: r?.height || 0 };
+          })()`);
+          if (pkDiag.w < 200 || pkDiag.h < 200 || pkDiag.cssW < 200) {
+            throw new Error(`Invalid Plinko FX canvas dimensions at ${vp.w}x${vp.h}: ${JSON.stringify(pkDiag)}`);
+          }
+          await assertDomQuality(browser, { allowScroll: true });
+          await browser.assertNoBrokenImages();
+
+          // 3) VIP Celebrity Bluff Cubby
+          await browser.navigate(`${baseUrl}?qa_view=VIP_BLUFF&nosw=1`, { clearStorage: false, nosw: true });
+          const vipOk = await browser.waitFor(
+            'Boolean(document.querySelector(".ws9-vip-bluff-card") && Array.from(document.querySelectorAll("img")).some((im) => /vip_celebrity_cubby\\.webp/i.test(im.src) && im.complete && im.naturalWidth > 0))',
+            8_000,
+          );
+          if (!vipOk) throw new Error(`vip_celebrity_cubby.webp did not load in VIP Bluff modal at ${vp.w}x${vp.h}`);
+          await assertDomQuality(browser, { allowScroll: true });
+          await browser.assertNoBrokenImages();
+
+          summary.push({ vp: `${vp.w}x${vp.h}`, plinkoCanvas: `${pkDiag.w}x${pkDiag.h}` });
+        }
+        return {
+          status: 'PASS',
+          metrics: { verified: summary },
+          detail: 'Showroom stage, High-DPI Canvas2D Plinko cabinet, and VIP Celebrity Cubby verified at 390x844 & 1440x900',
+        };
+      },
+    },
   ];
 }

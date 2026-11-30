@@ -700,14 +700,14 @@ export const STUDIO_GUIDE_CATALOG_V8: Readonly<Record<StudioGuideKeyV8, StudioGu
   TOY_13_CYANOTYPE_LOUPE: {
     guideKey: 'TOY_13_CYANOTYPE_LOUPE',
     category: 'SHOWCASE_TOY',
-    kickerLabel: 'STUDIO SHOWCASE · ILLUSTRATED DIAGRAM',
-    title: '8-Panel Visual Monitor',
-    badge: '8-PANEL MONITOR',
-    plainInstruction: 'Tap the matching illustrated panel 1–8 on the painted TV screen or pad!',
+    kickerLabel: 'STUDIO SHOWCASE · TECHNICAL SCHEMATIC',
+    title: 'Inspect Studio Clue Blueprint',
+    badge: 'CLUE BLUEPRINT',
+    plainInstruction: 'Inspect Studio Clue Blueprint — tap Zone A–D on the schematic or its Answer Pad!',
     whatsHappening:
-      'An illustrated 8-panel studio diagram numbers eight distinct spots from 1 through 8.',
+      'A 1966 Studio Clue Blueprint highlights four candidate technical zones labeled A, B, C, and D.',
     howToPlay:
-      'Tap the matching panel (1–8) directly on the painted TV diagram or its numbered button.',
+      'Tap the matching Zone (A–D) directly on the Studio Clue Blueprint or tap its matching Answer Pad.',
     goodToKnow:
       '50/50 Studio Cut works here too — it dims decoy zones so you can zero in fast!',
     crownTheme: 'PEACOCK',

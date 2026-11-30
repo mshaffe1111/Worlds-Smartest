@@ -1961,13 +1961,59 @@
 .wst7-wheel-backdrop {
   background:
     radial-gradient(
-      ellipse 84% 62% at 50% 44%,
-      rgba(28, 16, 10, 0.12) 0%,
-      rgba(28, 16, 10, 0.34) 66%,
-      rgba(20, 11, 7, 0.48) 100%
+      ellipse 84% 66% at 50% 45%,
+      rgba(28, 16, 10, 0.14) 0%,
+      rgba(28, 16, 10, 0.38) 68%,
+      rgba(20, 11, 7, 0.56) 100%
     );
   backdrop-filter: none;
   animation: wst7-backdrop-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ws12-wheel-win-burst {
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  background:
+    conic-gradient(
+      from 0deg,
+      rgba(255, 217, 102, 0.42) 0deg 14deg,
+      transparent 14deg 30deg,
+      rgba(255, 243, 184, 0.36) 30deg 44deg,
+      transparent 44deg 60deg,
+      rgba(255, 217, 102, 0.42) 60deg 74deg,
+      transparent 74deg 90deg,
+      rgba(255, 243, 184, 0.36) 90deg 104deg,
+      transparent 104deg 120deg,
+      rgba(255, 217, 102, 0.42) 120deg 134deg,
+      transparent 134deg 150deg,
+      rgba(255, 243, 184, 0.36) 150deg 164deg,
+      transparent 164deg 180deg,
+      rgba(255, 217, 102, 0.42) 180deg 194deg,
+      transparent 194deg 210deg,
+      rgba(255, 243, 184, 0.36) 210deg 224deg,
+      transparent 224deg 240deg,
+      rgba(255, 217, 102, 0.42) 240deg 254deg,
+      transparent 254deg 270deg,
+      rgba(255, 243, 184, 0.36) 270deg 284deg,
+      transparent 284deg 300deg,
+      rgba(255, 217, 102, 0.42) 300deg 314deg,
+      transparent 314deg 330deg,
+      rgba(255, 243, 184, 0.36) 330deg 344deg,
+      transparent 344deg 360deg
+    ),
+    radial-gradient(circle, rgba(255, 232, 148, 0.62) 0%, rgba(244, 169, 31, 0.18) 54%, transparent 72%);
+  transform: scale(0.75);
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.2, 1.2, 0.34, 1);
+}
+
+.wst7-wheel-stage[data-phase='landed']:not([data-land-kind='GREMLIN']) .ws12-wheel-win-burst {
+  opacity: 1;
+  transform: scale(1.06);
+  animation: wst7-slow-spin 11s linear infinite;
 }
 
 .wst7-wheel-stage {
@@ -2224,13 +2270,64 @@
 .wst7-gremlin-backdrop {
   background:
     radial-gradient(
-      ellipse 86% 64% at 50% 45%,
-      rgba(28, 16, 10, 0.14) 0%,
-      rgba(28, 16, 10, 0.36) 66%,
-      rgba(20, 11, 7, 0.5) 100%
+      ellipse 86% 68% at 50% 45%,
+      rgba(28, 16, 10, 0.16) 0%,
+      rgba(28, 16, 10, 0.42) 68%,
+      rgba(20, 11, 7, 0.58) 100%
     );
   backdrop-filter: none;
   animation: wst7-backdrop-in 0.16s ease-out both;
+}
+
+.wst7-curtain-backdrop {
+  background:
+    radial-gradient(
+      ellipse 84% 66% at 50% 44%,
+      rgba(28, 16, 10, 0.14) 0%,
+      rgba(28, 16, 10, 0.38) 68%,
+      rgba(20, 11, 7, 0.54) 100%
+    );
+  backdrop-filter: none;
+}
+
+.ws12-pyl-frame-bulbs {
+  position: absolute;
+  top: 2px;
+  left: 16px;
+  right: 16px;
+  height: 7px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.ws12-pyl-frame-bulbs i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fffdf4 0%, #ffd966 60%, #d9880f 100%);
+  box-shadow: 0 0 6px #ffd966;
+  animation: wst7-bulb-halo-chase 0.96s steps(1, end) infinite;
+}
+
+.ws12-pyl-frame-bulbs i:nth-child(3n + 2) {
+  animation-delay: 0.32s;
+}
+
+.ws12-pyl-frame-bulbs i:nth-child(3n) {
+  animation-delay: 0.64s;
+}
+
+.wst7-pyl-square::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(255, 248, 224, 0.38);
+  background: linear-gradient(150deg, rgba(255, 253, 247, 0.26) 0%, rgba(255, 253, 247, 0) 44%);
+  pointer-events: none;
 }
 
 .wst7-gremlin-stage {
@@ -2530,7 +2627,7 @@
   line-height: 1.15;
 }
 
-/* Bespoke 1966 Cartoon Static-Gremlin Broadcast Interruption Monitor! */
+/* Bespoke 1966 Painted Cartoon Gremlin Broadcast Interruption Monitor! */
 .wst7-pyl-gremlin-monitor {
   display: none;
   position: relative;
@@ -2540,6 +2637,7 @@
   align-items: stretch;
   justify-content: space-between;
   background: #341A0D;
+  overflow: hidden;
   animation: wst7-gremlin-tv-flash 0.28s steps(2, end) 3;
 }
 
@@ -2547,100 +2645,58 @@
   display: flex;
 }
 
-.wst7-gremlin-cartoon-svg {
-  width: 100%;
-  flex: 1 1 auto;
+.wst7-pyl-gremlin-art-wrap {
+  position: relative;
+  flex: 1 1 0;
   min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  background: #4a2513;
+}
+
+.wst7-pyl-gremlin-cel {
+  width: 100%;
+  height: 100%;
   display: block;
+  object-fit: cover;
+  object-position: 42% 38%;
 }
 
-.wst7-crt-rollbar {
-  animation: wst7-crt-hold-roll 1.45s linear infinite;
-}
-
-.wst7-scope-lissajous {
-  transform-origin: 140px 88px;
-  animation: wst7-scope-orbit 1.15s ease-in-out infinite alternate;
-}
-
-.wst7-scope-trace-a {
-  transform-origin: 140px 88px;
-  animation: wst7-scope-surge 0.22s steps(2, end) infinite;
-}
-
-.wst7-scope-trace-b {
-  transform-origin: 140px 88px;
-  animation: wst7-scope-harmonic 0.34s ease-in-out infinite alternate;
-}
-
-.wst7-gremlin-sparks-a {
-  transform-origin: 140px 88px;
-  animation: wst7-gremlin-spark-a 0.26s steps(2, end) infinite;
-}
-
-.wst7-gremlin-sparks-b {
-  transform-origin: 140px 88px;
-  animation: wst7-gremlin-spark-b 0.26s steps(2, end) infinite;
+.wst7-pyl-gremlin-crt-glaze {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(128deg, rgba(255, 252, 240, 0.22) 0%, rgba(255, 252, 240, 0) 42%),
+    radial-gradient(ellipse 95% 90% at 50% 50%, transparent 62%, rgba(26, 11, 5, 0.42) 100%);
 }
 
 .wst7-gremlin-standby-bar {
-  padding: 5px 6px 6px;
+  flex-shrink: 0;
+  padding: 3px 6px 4px;
   background: linear-gradient(180deg, #2d0917 0%, #14050c 100%);
-  border-top: 2.5px solid #ff3b4e;
+  border-top: 2px solid #ff3b4e;
   box-shadow: inset 0 1px 0 rgba(255, 217, 102, 0.45);
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-}
-
-.wst7-gremlin-standby-kicker {
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
-  gap: 6px;
-  font-family: var(--wst7-font-broadcast);
-  font-size: 14px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  color: var(--wst7-cream-bright);
-  line-height: 1.05;
-  white-space: nowrap;
-}
-
-.wst7-standby-extra {
-  font-family: var(--wst7-font-broadcast);
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #ffb8c6;
-  line-height: 1.05;
-  white-space: nowrap;
-}
-
-.wst7-jam-lamp {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #ff3b4e;
-  box-shadow: 0 0 8px #ff3b4e, 0 0 14px rgba(255, 59, 78, 0.9);
-  flex-shrink: 0;
-  animation: wst7-jam-blink 0.36s steps(2, end) infinite;
+  gap: 2px;
 }
 
 .wst7-gremlin-standby-zap {
-  padding: 2px 10px;
-  border-radius: 6px;
+  padding: 1px 7px;
+  border-radius: 5px;
   background: #3E2012;
   border: 1.5px solid rgba(255, 217, 102, 0.72);
-  font-family: var(--wst7-font-solari);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-family: var(--wst7-font-broadcast);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
   color: #ffd966;
-  text-shadow: 0 0 10px rgba(255, 185, 56, 0.8);
-  line-height: 1.15;
+  text-shadow: 0 0 8px rgba(255, 185, 56, 0.72);
+  line-height: 1.12;
 }
 
 /* Controls Deck: Big Red STOP! Plunger + Tactical PASS SPINS Button */
@@ -2926,11 +2982,11 @@
     gap: 14px;
     padding: 16px 18px 18px;
     border-radius: 18px;
-    background: linear-gradient(180deg, rgba(34, 39, 46, 0.88) 0%, rgba(26, 30, 36, 0.93) 100%);
+    border: 2px solid #e5b34b;
+    background: linear-gradient(180deg, rgba(84, 42, 22, 0.94) 0%, rgba(44, 20, 9, 0.97) 100%);
     box-shadow:
-      inset 0 1.5px 0 rgba(255, 217, 102, 0.45),
-      inset 0 0 0 1px rgba(255, 248, 230, 0.16),
-      0 18px 36px rgba(18, 12, 8, 0.56);
+      inset 0 1.5px 0 rgba(255, 229, 152, 0.55),
+      0 18px 36px rgba(18, 8, 3, 0.65);
   }
 
   .wst7-wing-console-card svg {
@@ -3056,11 +3112,11 @@
     gap: 7px;
     padding: 8px 12px 10px;
     border-radius: 14px;
-    background: linear-gradient(180deg, rgba(34, 39, 46, 0.86) 0%, rgba(26, 30, 36, 0.92) 100%);
+    border: 2px solid #e5b34b;
+    background: linear-gradient(180deg, rgba(84, 42, 22, 0.94) 0%, rgba(44, 20, 9, 0.97) 100%);
     box-shadow:
-      inset 0 1px 0 rgba(255, 217, 102, 0.42),
-      inset 0 0 0 1px rgba(255, 248, 230, 0.14),
-      0 10px 24px rgba(18, 12, 8, 0.52);
+      inset 0 1px 0 rgba(255, 229, 152, 0.52),
+      0 10px 24px rgba(18, 8, 3, 0.62);
   }
 
   .wst7-wheel-header,

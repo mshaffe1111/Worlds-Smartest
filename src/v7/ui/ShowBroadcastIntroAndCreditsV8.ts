@@ -29,6 +29,7 @@ import {
   resolvePaintedPortraitAssetV8,
 } from './ReactionPipMonitorV8';
 import { resolveStage10EndingArtUrlV10 } from '../../v10/StudioIconsAndBadges1966V10';
+import { resolveContestantProfileV12 } from '../../v12/ContestantProfileV12';
 
 // ----------------------------------------------------------------------------
 // 0. Canonical Painted 1966 Gouache Stage Plates & Cast Portrait Constants
@@ -41,7 +42,7 @@ export const STUDIO_6A_CAMERAS_MARQUEE_PLATE_V8 =
   './assets/v7/intro/studio_6a_cameras_marquee.jpg' as const;
 
 export const GRANT_BELLAMY_PORTRAIT_SHEET_V8 =
-  './assets/v7/portraits/grant_bellamy.jpg' as const;
+  './assets/v10/standees/standee_grant_4pose.webp' as const;
 
 export const AUTO_PLAY_SHOW_INTRO_STORAGE_KEY_V8 =
   'ws_v8_auto_play_show_intro' as const;
@@ -2053,11 +2054,15 @@ export function playBroadcastShowIntroV8(
   const rivalTitle = (opts.rivalTitle || 'Undefeated Studio Champion').trim();
   const rivalPortraitUrl = resolvePaintedPortraitAssetV8(opts.rivalCastId);
 
-  const hasChallenger = Boolean(opts.challengerName && opts.challengerName.trim().length > 0);
-  const challengerName = (opts.challengerName || 'YOU · CHALLENGER').trim();
+  const playerMeta = resolveContestantProfileV12();
+  const hasChallenger = true;
+  const challengerName = (opts.challengerName || playerMeta.displayName).trim();
   const challengerPortraitUrl = opts.challengerCastId
     ? resolvePaintedPortraitAssetV8(opts.challengerCastId)
-    : CHALLENGER_PORTRAIT_ASSET_V7;
+    : playerMeta.standeeSheetUrl;
+  const challengerStyleSubtitle = opts.challengerCastId
+    ? 'Live Studio Contender'
+    : playerMeta.styleTitle;
 
   const bulbsHtml = Array.from({ length: 20 }, () => '<span class="wsv8-bulb"></span>').join('');
 
@@ -2067,13 +2072,13 @@ export function playBroadcastShowIntroV8(
         <article class="wsv8-billing-card wsv8-billing-card--challenger">
           <div class="wsv8-medallion-frame">
             <div class="wsv8-medallion-portrait"
-                 data-cast-id="${escapeHtml(opts.challengerCastId ?? 'CHALLENGER_YOU')}"
-                 style="background-image: url('${escapeHtml(challengerPortraitUrl)}'); background-size: 200% 200%; background-position: 0% 0%;"></div>
+                 data-cast-id="${escapeHtml(opts.challengerCastId ?? playerMeta.characterId)}"
+                 style="background-image: url('${escapeHtml(challengerPortraitUrl)}'); background-size: 200% 200%; background-position: 0% 0%; background-color: #007d8c;"></div>
           </div>
           <div class="wsv8-billing-copy">
             <span class="wsv8-billing-kicker">PODIUM 1 · CHALLENGER</span>
             <h3 class="wsv8-billing-name">${escapeHtml(challengerName)}</h3>
-            <p class="wsv8-billing-title">Live Studio Contender</p>
+            <p class="wsv8-billing-title">${escapeHtml(challengerStyleSubtitle)}</p>
           </div>
         </article>
 
@@ -2235,7 +2240,7 @@ export function playBroadcastShowIntroV8(
                       <span class="wsv8-lt-format-kicker">TONIGHT'S FORMAT:</span>
                       ${escapeHtml(boardFormatLabel)}
                     </h2>
-                    <p class="wsv8-lt-sub-line">IBC FULL-COLOR SOUNDSTAGE · FIFTY MILLION VIEWERS TUNED IN</p>
+                    <p class="wsv8-lt-sub-line"><span style="display:inline-flex;align-items:center;gap:5px;vertical-align:middle;"><span style="width:18px;height:18px;border-radius:50%;background:#007d8c url('${escapeHtml(challengerPortraitUrl)}') 0% 0% / 200% 200% no-repeat;border:1.5px solid #ffd56b;display:inline-block;"></span><strong>${escapeHtml(challengerName)}</strong></span> VS. <strong>${escapeHtml(rivalName.toUpperCase())}</strong> · FIFTY MILLION WATCHING</p>
                   </div>
                 </div>
               </div>
@@ -2473,14 +2478,16 @@ export function play1966EndCreditsV8(
   const reduced = Boolean(opts.reducedMotion ?? prefersReduced);
   const totalDurationMs = Math.max(400, Math.round(opts.durationMs ?? 9500));
 
+  const creditsPlayerMeta = resolveContestantProfileV12();
   const modeLabel = (opts.modeLabel || 'STUDIO 6A PRIME-TIME TELECAST').trim();
-  const playerName = (opts.playerName || 'CHALLENGER').trim();
+  const playerName = (opts.playerName || creditsPlayerMeta.displayName).trim();
   const rivalName = (opts.rivalName || 'CHAMPION').trim();
   const playerCash = Math.max(0, Math.round(opts.playerCash || 0));
   const rivalCash = Math.max(0, Math.round(opts.rivalCash || 0));
   const accuracyPct = Math.max(0, Math.min(100, Math.round(opts.accuracyPct || 0)));
   const bestStreak = Math.max(0, Math.round(opts.bestStreakInMatch || 0));
   const rivalPortraitUrl = resolvePaintedPortraitAssetV8(opts.rivalCastId);
+  const playerStandingsPose = opts.didWin ? '0% 100%' : '0% 0%';
 
   const championStatusPrefix = opts.didWin
     ? 'NEW / RETURNING CHAMPION'
@@ -2545,6 +2552,9 @@ export function play1966EndCreditsV8(
                       <p class="wsv8-credits-kicker">TONIGHT'S BROADCAST STANDINGS</p>
                       <div class="wsv8-credits-standings-row">
                         <div class="wsv8-credits-mini-medallion"
+                             data-cast-id="${escapeHtml(creditsPlayerMeta.characterId)}"
+                             style="background-color: #007d8c; background-image: url('${escapeHtml(creditsPlayerMeta.standeeSheetUrl)}'); background-size: 200% 200%; background-position: ${playerStandingsPose};"></div>
+                        <div class="wsv8-credits-mini-medallion"
                              data-cast-id="${escapeHtml(opts.rivalCastId)}"
                              style="background-image: url('${escapeHtml(rivalPortraitUrl)}'); background-size: 200% 200%; background-position: 0% 0%;"></div>
                         <div>
@@ -2553,6 +2563,17 @@ export function play1966EndCreditsV8(
                         </div>
                       </div>
                     </section>
+
+                    <!-- 1B. STARRING TONIGHT'S CHALLENGER -->
+                    <div class="wsv8-credit-block">
+                      <span class="wsv8-credit-role">STARRING PODIUM 1 CHALLENGER</span>
+                      <div class="wsv8-credits-standings-row">
+                        <span class="wsv8-host-mini-portrait"
+                              data-cast-id="${escapeHtml(creditsPlayerMeta.characterId)}"
+                              style="background-color: #007d8c; background-image: url('${escapeHtml(creditsPlayerMeta.standeeSheetUrl)}'); background-size: 200% 200%; background-position: ${playerStandingsPose};"></span>
+                        <span class="wsv8-credit-name">${escapeHtml(playerName)}</span>
+                      </div>
+                    </div>
 
                     <!-- 2. STARRING MASTER OF CEREMONIES -->
                     <div class="wsv8-credit-block">

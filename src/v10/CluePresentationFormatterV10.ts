@@ -51,20 +51,43 @@ function hasUnbalancedQuotes(text: string): boolean {
   const openCurly = (text.match(/“/g) || []).length;
   const closeCurly = (text.match(/”/g) || []).length;
   if (openCurly !== closeCurly) return true;
+
+  // Strip word-internal apostrophes (`Lincoln's`, `don't`, `rock 'n' roll`, `1960s'`)
+  // before checking single-quote balance (`'2001: A Space Odyssey'`, `‘Hamlet’`).
+  const withoutApostrophes = text
+    .replace(/(?<=[A-Za-z0-9])['’](?=[A-Za-z0-9])/g, '')
+    .replace(/(?<=\b(?:[A-Za-z]{2,}s|\d{2,4}s))['’](?![A-Za-z0-9])/g, '');
+  const openSingleCurly = (withoutApostrophes.match(/‘/g) || []).length;
+  const closeSingleCurly = (withoutApostrophes.match(/’/g) || []).length;
+  if (openSingleCurly !== closeSingleCurly) return true;
+  const straightSingle = (withoutApostrophes.match(/'/g) || []).length;
+  if (straightSingle % 2 !== 0) return true;
+
   return false;
 }
 
-function cleanContextLeadIn(raw: string): string {
+type LeadInSeparatorKind = 'SENTENCE' | 'COMMA' | 'DASH';
+
+function cleanContextLeadIn(
+  raw: string,
+  separator: LeadInSeparatorKind = 'SENTENCE',
+): string {
   let s = raw
     .trim()
     .replace(/\s*—\s*/g, ' — ')
     .replace(/[,;—–-]+\s*$/, '')
     .trim();
   if (!s) return '';
-  if (!/[.!?:"”']$/.test(s)) {
-    s += '.';
+  if (/[.!?:"”'’]$/.test(s)) {
+    return s;
   }
-  return s;
+  if (separator === 'COMMA') {
+    return `${s},`;
+  }
+  if (separator === 'DASH') {
+    return `${s} —`;
+  }
+  return `${s}.`;
 }
 
 function finalizeSplit(
@@ -154,14 +177,16 @@ export function splitClueForTwoToneMonitorV10(
   }
 
   if (cardStyle === 'FINISH_THE_LINE' || (hasBlank && /^(?:Finish|Complete)\b[^:]{4,95}:\s+/i.test(stem))) {
-    const finishColon = /^([^:]{6,115}):\s+(.+)$/.exec(stem);
-    if (
-      finishColon &&
-      !hasUnbalancedQuotes(finishColon[1]) &&
-      !/\[\s*_+\s*\]/.test(finishColon[1]) &&
-      finishColon[2].trim().length >= 10
-    ) {
-      return finalizeSplit(stem, `${finishColon[1].trim()}:`, finishColon[2].trim());
+    const colonPositions: number[] = [];
+    for (let i = 6; i < Math.min(stem.length - 10, 125); i++) {
+      if (stem[i] === ':' && stem[i + 1] === ' ') colonPositions.push(i);
+    }
+    for (const cIdx of colonPositions) {
+      const left = stem.slice(0, cIdx).trim();
+      const right = stem.slice(cIdx + 1).trim();
+      if (!hasUnbalancedQuotes(left) && !/\[\s*_+\s*\]/.test(left) && right.length >= 10) {
+        return finalizeSplit(stem, `${left}:`, right);
+      }
     }
   }
 
@@ -210,10 +235,13 @@ export function splitClueForTwoToneMonitorV10(
   }
 
   // --------------------------------------------------------------------------
-  // 4. Short Single-Clause Stems (`<= 95` chars with no setup separator) -> 100% Core!
+  // 4. Short Single-Clause Stems (`<= 86` chars with no setup separator) -> 100% Core!
   // --------------------------------------------------------------------------
-  const hasExplicitSetupSeparator = /[—–;]/.test(stem) || /[.!]\s+[A-Z“"']/.test(protectDots(stem));
-  if (stem.length <= 95 && !hasExplicitSetupSeparator) {
+  const hasExplicitSetupSeparator =
+    /[—–;:]/.test(stem) ||
+    /,['"’”]?\s+(?:which|what|who|whom|whose|where|when|why|how)\b/i.test(stem) ||
+    /[.!]\s+[A-Z“"'‘]/.test(protectDots(stem));
+  if (stem.length <= 86 && !hasExplicitSetupSeparator) {
     return { contextLeadIn: null, coreQuestion: stem };
   }
 
@@ -228,6 +256,11 @@ export function splitClueForTwoToneMonitorV10(
   return { contextLeadIn: null, coreQuestion: stem };
 }
 
+function hasInterrogativeQuestionWordInSetup(setup: string): boolean {
+  if (/\?/.test(setup)) return true;
+  return /\b(?:which|what|who|whom|whose|why|how)\b/i.test(setup);
+}
+
 function splitSetupFromCoreQuestion(text: string): TwoToneClueSplitV10 {
   const trimmed = text.trim();
 
@@ -240,24 +273,27 @@ function splitSetupFromCoreQuestion(text: string): TwoToneClueSplitV10 {
     .filter(Boolean);
 
   if (sentenceParts.length >= 2) {
-    const lastSent = sentenceParts[sentenceParts.length - 1];
-    const priorText = sentenceParts.slice(0, -1).join(' ');
-    if (
-      lastSent.length >= 12 &&
-      priorText.length >= 8 &&
-      !hasUnbalancedQuotes(priorText) &&
-      !/\[\s*_+\s*\]/.test(priorText)
-    ) {
-      return {
-        contextLeadIn: priorText,
-        coreQuestion: capitalizeStart(lastSent),
-      };
+    for (let splitAt = sentenceParts.length - 1; splitAt >= 1; splitAt--) {
+      const priorText = sentenceParts.slice(0, splitAt).join(' ');
+      const lastSent = sentenceParts.slice(splitAt).join(' ');
+      if (
+        lastSent.length >= 10 &&
+        priorText.length >= 8 &&
+        !hasUnbalancedQuotes(priorText) &&
+        !hasUnbalancedQuotes(lastSent) &&
+        !/\[\s*_+\s*\]/.test(priorText)
+      ) {
+        return {
+          contextLeadIn: priorText,
+          coreQuestion: capitalizeStart(lastSent),
+        };
+      }
     }
   }
 
   // B. Conjunction after comma/dash/semicolon introducing the interrogative clause:
   const conjInterrogativeRe =
-    /^(.{18,}?)(?:,\s+(?:so|yet|but|and)\s+|\s*[;]\s*(?:so\s+)?|\s*[—–]\s*(?:so\s+)?)((?:which|what|who|whom|whose|where|when|why|how|name|identify|pick|spot|catch|choose|complete|finish|does|do|did|is|are|was|were|can|could|has|have|had)\b.{10,})$/i;
+    /^(.{16,}?)(?:,['"’”]?\s+(?:so|yet|but|and|or|then)\s+|\s*[;]\s*(?:so\s+)?|\s*[—–]\s*(?:so\s+)?)((?:which|what|who|whom|whose|where|when|why|how|name|identify|pick|spot|catch|choose|complete|finish|does|do|did|is|are|was|were|can|could|has|have|had)\b.{9,})$/i;
   const conjMatch = conjInterrogativeRe.exec(trimmed);
   if (
     conjMatch &&
@@ -265,88 +301,175 @@ function splitSetupFromCoreQuestion(text: string): TwoToneClueSplitV10 {
     !/\[\s*_+\s*\]/.test(conjMatch[1])
   ) {
     const qPart = conjMatch[2].trim();
-    if (/[?:!]$/.test(qPart) && qPart.split(/\s+/).length >= 3) {
+    if (/[?:!]$/.test(qPart) && qPart.length >= 10) {
       return {
-        contextLeadIn: cleanContextLeadIn(conjMatch[1]),
+        contextLeadIn: cleanContextLeadIn(conjMatch[1], 'COMMA'),
         coreQuestion: capitalizeStart(qPart),
       };
     }
   }
 
-  // C. Em-dash, spaced en-dash, or semicolon before a clear question/command (never inside `2017–2018` ranges!):
-  const dashIdxList: Array<{ idx: number; sepLen: number }> = [];
+  // C. Em-dash, spaced en-dash, or semicolon before a clear question/command
+  //    (never inside `2017–2018` numeric ranges OR balanced parenthetical `— aside —` pairs!):
+  const dashIdxList: Array<{ idx: number; sepLen: number; isSemicolon: boolean }> = [];
   const dashScanRe = /(?:\s*—\s*|\s+–\s+|\s*;\s*)/g;
   let dm: RegExpExecArray | null;
   while ((dm = dashScanRe.exec(trimmed)) !== null) {
     const prevCh = dm.index > 0 ? trimmed[dm.index - 1] : '';
     const nextCh = trimmed[dm.index + dm[0].length] ?? '';
     if (/\d/.test(prevCh) && /\d/.test(nextCh)) continue;
-    dashIdxList.push({ idx: dm.index, sepLen: dm[0].length });
+    dashIdxList.push({
+      idx: dm.index,
+      sepLen: dm[0].length,
+      isSemicolon: dm[0].includes(';'),
+    });
+  }
+  const nonSemiDashes = dashIdxList.filter((d) => !d.isSemicolon);
+  const parentheticalDashIndices = new Set<number>();
+  if (nonSemiDashes.length === 2) {
+    const d0 = nonSemiDashes[0];
+    const d1 = nonSemiDashes[1];
+    const aside = trimmed.slice(d0.idx + d0.sepLen, d1.idx).trim();
+    const afterSecond = trimmed.slice(d1.idx + d1.sepLen).trim();
+    const startsLikeStandaloneQuestion =
+      /^(?:which|what|who|whom|whose|where|when|why|how|name|identify|spot|pick|choose)\b/i.test(
+        afterSecond,
+      );
+    if (aside.length <= 96 && !/\?/.test(aside) && !startsLikeStandaloneQuestion) {
+      parentheticalDashIndices.add(d0.idx);
+      parentheticalDashIndices.add(d1.idx);
+    }
   }
   for (let i = dashIdxList.length - 1; i >= 0; i--) {
     const { idx, sepLen } = dashIdxList[i];
+    if (parentheticalDashIndices.has(idx)) continue;
     const left = trimmed.slice(0, idx).trim();
     const right = trimmed.slice(idx + sepLen).trim();
     if (
-      left.length >= 16 &&
-      right.length >= 16 &&
+      left.length >= 14 &&
+      right.length >= 10 &&
       !hasUnbalancedQuotes(left) &&
+      !hasUnbalancedQuotes(right) &&
       !/\[\s*_+\s*\]/.test(left) &&
-      !/\b(?:which|what|who|where|when|how)\b/i.test(left) &&
-      (/\?$/.test(right) || /^(?:name|identify|spot|pick|choose|which|what|who|where|when|how)\b/i.test(right))
+      !hasInterrogativeQuestionWordInSetup(left) &&
+      (/[?:]$/.test(right) ||
+        /^(?:name|identify|spot|pick|choose|which|what|who|whom|whose|where|when|why|how)\b/i.test(
+          right,
+        ))
     ) {
       return {
-        contextLeadIn: cleanContextLeadIn(left),
+        contextLeadIn: cleanContextLeadIn(left, 'DASH'),
         coreQuestion: capitalizeStart(right),
       };
     }
   }
 
-  // D1. Leading setup clause + comma + interrogative (`"Fresh off directing '2001: A Space Odyssey' in 1968, which famously..."`)
-  const commaInterrogativeRe =
-    /^(.{20,125}?),\s+((?:which|what|who|whom|whose|where|when|how\s+(?:many|much|long|far|old|often|fast|high|deep|tall))\b.{14,}\?)$/i;
-  const commaMatch = commaInterrogativeRe.exec(trimmed);
-  if (
-    commaMatch &&
-    !hasUnbalancedQuotes(commaMatch[1]) &&
-    !/\[\s*_+\s*\]/.test(commaMatch[1]) &&
-    !/\b(?:which|what|who|where|when|how)\b/i.test(commaMatch[1])
-  ) {
-    return {
-      contextLeadIn: cleanContextLeadIn(commaMatch[1]),
-      coreQuestion: capitalizeStart(commaMatch[2]),
-    };
+  // D1. Leading setup clause + comma (including American-style `,' ` / `," ` inside quotes) + interrogative:
+  const commaBreaks: Array<{ leftEnd: number; rightStart: number }> = [];
+  const commaScanRe = /,(['"’”])?\s+/g;
+  let cm: RegExpExecArray | null;
+  while ((cm = commaScanRe.exec(trimmed)) !== null) {
+    const leftEnd = cm.index + 1 + (cm[1] ? cm[1].length : 0);
+    const rightStart = cm.index + cm[0].length;
+    if (cm.index >= 16 && cm.index < Math.min(trimmed.length - 10, 148)) {
+      commaBreaks.push({ leftEnd, rightStart });
+    }
+  }
+  for (let k = commaBreaks.length - 1; k >= 0; k--) {
+    const { leftEnd, rightStart } = commaBreaks[k];
+    const left = trimmed.slice(0, leftEnd).trim();
+    const right = trimmed.slice(rightStart).trim();
+    if (
+      right.length >= 10 &&
+      /[?:]$/.test(right) &&
+      !hasUnbalancedQuotes(left) &&
+      !hasUnbalancedQuotes(right) &&
+      !/\[\s*_+\s*\]/.test(left) &&
+      !hasInterrogativeQuestionWordInSetup(left) &&
+      /^(?:which|what|who|whom|whose|where|when|why|how)\b/i.test(right)
+    ) {
+      return {
+        contextLeadIn: cleanContextLeadIn(left, 'COMMA'),
+        coreQuestion: capitalizeStart(right),
+      };
+    }
   }
 
-  // D2. Participial/prepositional setup + comma + Jeopardy-style main clause ending in `?`:
-  const participialSetupRe =
-    /^((?:[A-Z][a-z]+(?:ing|ed)|Born|Built|Hand-[a-z]+|Self-[a-z]+|First|Fresh|Once|After|Before|During|Despite|Unlike|While|When|In|On|At|Under|Inside|Behind|Aboard|From|With|Without)\b[^?]{18,118}?),\s+([^?]{20,}\?)$/;
-  const partMatch = participialSetupRe.exec(trimmed);
-  if (
-    partMatch &&
-    !hasUnbalancedQuotes(partMatch[1]) &&
-    !/\[\s*_+\s*\]/.test(partMatch[1]) &&
-    !/\b(?:which|what|who|where|when|how)\b/i.test(partMatch[1]) &&
-    /\b(?:which|what|who|whom|whose|where|when|how)\b/i.test(partMatch[2])
-  ) {
-    return {
-      contextLeadIn: cleanContextLeadIn(partMatch[1]),
-      coreQuestion: capitalizeStart(partMatch[2]),
-    };
+  // D2. Participial/adverbial/temporal/appositive setup + comma + main clause ending in `?` or `:`:
+  for (let k = commaBreaks.length - 1; k >= 0; k--) {
+    const { leftEnd, rightStart } = commaBreaks[k];
+    const left = trimmed.slice(0, leftEnd).trim();
+    const right = trimmed.slice(rightStart).trim();
+    const isSerialListContinuation = /^[^,]{2,42},\s+(?:and|or)\b/i.test(right);
+    if (
+      !isSerialListContinuation &&
+      left.length >= 18 &&
+      left.length <= 140 &&
+      right.length >= 14 &&
+      (/[?]$/.test(right) || (trimmed.length >= 90 && /:$/.test(right))) &&
+      !hasUnbalancedQuotes(left) &&
+      !hasUnbalancedQuotes(right) &&
+      !/\[\s*_+\s*\]/.test(left) &&
+      !hasInterrogativeQuestionWordInSetup(left) &&
+      /^(?:[A-Z][a-z]+(?:ing|ed)|Born|Built|Known|Named|Dubbed|Hand-[a-z]+|Self-[a-z]+|First|Fresh|Once|Long|Right|Just|Even|Only|Nearly|Almost|Home|Hours|Days|Weeks|Months|Years|Decades|Centuries|Moments|Every|All|Both|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|The|A|An|As|After|Before|During|Despite|Unlike|Although|Though|Because|Since|While|When|Whenever|Where|Wherever|If|In|On|At|By|For|To|Under|Inside|Behind|Aboard|From|With|Without|Across|Through|Among|Between)\b/.test(
+        left,
+      ) &&
+      (/\b(?:which|what|who|whom|whose|where|when|why|how)\b/i.test(right) || /:$/.test(right))
+    ) {
+      return {
+        contextLeadIn: cleanContextLeadIn(left, 'COMMA'),
+        coreQuestion: capitalizeStart(right),
+      };
+    }
   }
 
-  // E. Colon setup (`"Complete the famous proverb: ..."`)
-  const colonMatch = /^([^:]{10,110}):\s+(.{14,})$/.exec(trimmed);
-  if (
-    colonMatch &&
-    !hasUnbalancedQuotes(colonMatch[1]) &&
-    !/\[\s*_+\s*\]/.test(colonMatch[1]) &&
-    !/["“']/.test(colonMatch[1])
-  ) {
-    return {
-      contextLeadIn: `${colonMatch[1].trim()}:`,
-      coreQuestion: capitalizeStart(colonMatch[2]),
-    };
+  // E. Colon setup outside quotes (`"Complete the famous proverb: ..."`, skipping colons inside `'2001: A Space Odyssey'`)
+  for (let i = 8; i < Math.min(trimmed.length - 12, 120); i++) {
+    if (trimmed[i] === ':' && trimmed[i + 1] === ' ') {
+      const left = trimmed.slice(0, i).trim();
+      const right = trimmed.slice(i + 1).trim();
+      if (
+        right.length >= 12 &&
+        !hasUnbalancedQuotes(left) &&
+        !hasUnbalancedQuotes(right) &&
+        !/\[\s*_+\s*\]/.test(left) &&
+        !hasInterrogativeQuestionWordInSetup(left)
+      ) {
+        return {
+          contextLeadIn: `${left}:`,
+          coreQuestion: capitalizeStart(right),
+        };
+      }
+    }
+  }
+
+  // F. Preposition / Participial + Interrogative Tail Split on long single-sentence clues
+  //    (`"... in what year?"`, `"... by what name?"`, `"... for which team?"`, `"... called what?"`)
+  if (trimmed.length >= 88 && /\?$/.test(trimmed)) {
+    const prepTailRe =
+      /\s+((?:(?:in|on|at|by|for|from|into|onto|under|over|with|without|of|to|as|aboard|inside|behind|through|across|during|after|before)\s+(?:what|which|who|whom|whose)|(?:called|named|dubbed|nicknamed|known\s+as|termed)\s+what)\b[^?]{0,75}\?)$/i;
+    const pm = prepTailRe.exec(trimmed);
+    if (pm && pm.index >= 32) {
+      const left = trimmed.slice(0, pm.index).replace(/[,;:\s—–-]+$/, '').trim();
+      const right = pm[1].trim();
+      const splitsTightPossessiveHead =
+        /\b(?:the|a|an|his|her|its|their)\s+[a-z-]+\s*$/i.test(left) &&
+        /^(?:of|to)\b/i.test(right);
+      if (
+        !splitsTightPossessiveHead &&
+        left.length >= 30 &&
+        right.length >= 10 &&
+        !hasUnbalancedQuotes(left) &&
+        !hasUnbalancedQuotes(right) &&
+        !/\[\s*_+\s*\]/.test(left) &&
+        !hasInterrogativeQuestionWordInSetup(left)
+      ) {
+        return {
+          contextLeadIn: cleanContextLeadIn(left, 'DASH'),
+          coreQuestion: capitalizeStart(right),
+        };
+      }
+    }
   }
 
   return { contextLeadIn: null, coreQuestion: trimmed };

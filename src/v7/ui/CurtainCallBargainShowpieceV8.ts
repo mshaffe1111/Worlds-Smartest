@@ -125,7 +125,7 @@ html body .wsv8-ccb-overlay {
     max(8px, env(safe-area-inset-bottom, 0px))
     max(8px, env(safe-area-inset-left, 0px));
   background:
-    radial-gradient(ellipse 88% 72% at 50% 38%, rgba(28, 16, 10, 0.06) 0%, rgba(28, 16, 10, 0.22) 64%, rgba(20, 11, 7, 0.34) 100%);
+    radial-gradient(ellipse 88% 74% at 50% 42%, rgba(28, 16, 10, 0.16) 0%, rgba(28, 16, 10, 0.42) 68%, rgba(20, 11, 7, 0.58) 100%);
   backdrop-filter: none;
   animation: wsv8-ccb-stage-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -145,13 +145,15 @@ html body .wsv8-ccb-proscenium {
   gap: 8px;
   padding: 10px 12px 11px;
   border-radius: 20px;
-  background: linear-gradient(180deg, #FAF2DF 0%, #F4E7CA 64%, #EAD9B6 100%);
+  background:
+    radial-gradient(ellipse 90% 48% at 50% 0%, #FFFDF7 0%, transparent 66%),
+    linear-gradient(180deg, #FAF2DF 0%, #F4E7CA 64%, #EAD9B6 100%);
   border: 3px solid var(--ccb-brass);
   box-shadow:
     inset 0 2px 0 #FFFDF7,
     0 0 0 5px var(--ccb-walnut),
-    0 7px 0 var(--ccb-walnut-deep),
-    0 20px 44px rgba(42, 18, 8, 0.56);
+    0 8px 0 var(--ccb-walnut-deep),
+    0 22px 48px rgba(42, 18, 8, 0.64);
   overflow: hidden;
 }
 
@@ -234,10 +236,46 @@ html body .wsv8-ccb-stage-viewport {
   background-size: cover;
   background-position: center center;
   box-shadow:
-    inset 0 0 20px rgba(24, 12, 6, 0.45),
+    inset 0 0 24px rgba(24, 12, 6, 0.48),
     0 0 0 2px var(--ccb-walnut),
-    0 8px 18px rgba(74, 36, 18, 0.28);
+    0 8px 18px rgba(74, 36, 18, 0.34);
   overflow: hidden;
+}
+
+html body .ws12-ccb-sale-price-tag {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #FFF3B8 0%, #F2A922 54%, #B8740C 100%);
+  border: 1.5px solid #FFFDF7;
+  box-shadow: 0 3px 0 #4A2412, 0 6px 14px rgba(20, 10, 4, 0.5);
+  color: #141B29;
+  font-family: var(--ccb-font-broadcast);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: rotate(-1.5deg);
+}
+
+html body .ws12-ccb-turntable-rim {
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(98px, 22vw, 162px);
+  height: clamp(18px, 3.6vw, 26px);
+  border-radius: 50%;
+  background: linear-gradient(90deg, #8F5605 0%, #FFE494 32%, #D9A441 55%, #FFF8DC 78%, #8F5605 100%);
+  border: 1.5px solid #4A2412;
+  box-shadow: 0 4px 10px rgba(20, 10, 4, 0.65), 0 0 16px rgba(255, 209, 102, 0.42);
+  z-index: 0;
 }
 
 html body .wsv8-ccb-stage-img {
@@ -315,7 +353,7 @@ html body .wsv8-ccb-brass-nameplate {
   box-shadow: 0 3px 8px rgba(20, 10, 4, 0.48);
   color: #141B29;
   font-family: var(--ccb-font-broadcast);
-  font-size: clamp(11.5px, 1.8vw, 13.5px);
+  font-size: clamp(12px, 1.8vw, 13.5px);
   font-weight: 900;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -465,12 +503,17 @@ html body .wsv8-ccb-perk-strong {
   font-weight: 900;
 }
 
-/* 5. Bottom Console Push-Switches */
+/* 5. Heavy Tactile Studio Desk Switches (NO SALE vs BUY BARGAIN) */
 html body .wsv8-ccb-footer {
   width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 8px;
+  padding: 6px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #6E3B23 0%, #4A2412 100%);
+  border: 2px solid var(--ccb-brass);
+  box-shadow: inset 0 1.5px 0 rgba(255, 228, 148, 0.45), 0 4px 10px rgba(42, 18, 8, 0.3);
 }
 
 html body .wsv8-ccb-nosale-btn,
@@ -478,7 +521,7 @@ html body .wsv8-ccb-claim-btn {
   appearance: none;
   min-height: 50px;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: 11px;
   font-family: var(--ccb-font-broadcast);
   font-size: clamp(13.5px, 1.9vw, 16px);
   font-weight: 900;
@@ -489,23 +532,44 @@ html body .wsv8-ccb-claim-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 7px;
   text-align: center;
   line-height: 1.15;
   transition: transform 0.12s ease, filter 0.12s ease;
 }
 
+html body .wsv8-ccb-nosale-btn::before,
+html body .wsv8-ccb-claim-btn::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: 0 0 9px;
+  border: 1.5px solid #FFFDF7;
+}
+
+html body .wsv8-ccb-nosale-btn::before {
+  background: #7DF9FF;
+  box-shadow: 0 0 8px rgba(125, 249, 255, 0.85);
+}
+
+html body .wsv8-ccb-claim-btn::before {
+  background: #FFD166;
+  box-shadow: 0 0 8px rgba(255, 209, 102, 0.95);
+}
+
 html body .wsv8-ccb-nosale-btn {
-  border: 2px solid var(--ccb-brass);
-  background: linear-gradient(180deg, #009EA8 0%, var(--ccb-peacock) 54%, var(--ccb-peacock-deep) 100%);
+  border: 2px solid var(--ccb-brass-bright);
+  background: linear-gradient(180deg, #00B0BC 0%, var(--ccb-peacock) 54%, var(--ccb-peacock-deep) 100%);
   color: #FFFDF7;
-  box-shadow: inset 0 1.5px 0 rgba(255, 253, 247, 0.45), 0 4px 0 #004950;
+  box-shadow: inset 0 2px 0 rgba(255, 253, 247, 0.52), 0 4px 0 #003E44;
 }
 
 html body .wsv8-ccb-claim-btn {
-  border: 2px solid #FFFDF7;
-  background: linear-gradient(180deg, #FF7E4D 0%, var(--ccb-tangerine) 52%, var(--ccb-tangerine-deep) 100%);
+  border: 2px solid #FFF3B8;
+  background: linear-gradient(180deg, #FF8A54 0%, var(--ccb-tangerine) 52%, var(--ccb-tangerine-deep) 100%);
   color: #FFFDF7;
-  box-shadow: inset 0 1.5px 0 rgba(255, 253, 247, 0.5), 0 4px 0 #8C2706;
+  box-shadow: inset 0 2px 0 rgba(255, 253, 247, 0.6), 0 4px 0 #751F04;
 }
 
 html body .wsv8-ccb-nosale-btn:hover:not(:disabled),
@@ -550,17 +614,17 @@ html body .wsv8-ccb-claim-btn:disabled {
   }
 
   html body .wsv8-ccb-lead-pill {
-    font-size: 11px;
+    font-size: 12px;
     padding: 3px 8px;
   }
 
   html body .wsv8-ccb-stage-viewport {
-    max-height: 190px;
+    max-height: 184px;
   }
 
   html body .wsv8-ccb-prize-sprite {
-    width: 82px;
-    height: 82px;
+    width: 80px;
+    height: 80px;
   }
 
   html body .wsv8-ccb-prize-shadow {
@@ -571,7 +635,7 @@ html body .wsv8-ccb-claim-btn:disabled {
   html body .wsv8-ccb-brass-nameplate {
     bottom: 5px;
     padding: 3px 9px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   html body .wsv8-ccb-ledger {
@@ -1205,7 +1269,9 @@ export async function runCurtainCallBargainShowpieceV8(
 
         <div class="wsv8-ccb-stage-viewport" style="background-image:url('${escapeHtml(stageUrl)}')">
           <img class="wsv8-ccb-stage-img" src="${escapeHtml(stageUrl)}" alt="Velvet Spotlight Showcase Stage" />
+          <div class="ws12-ccb-sale-price-tag" aria-hidden="true">★ SALE OF THE CENTURY · -$${cost.toLocaleString()} ★</div>
           <div class="wsv8-ccb-turntable-hero">
+            <div class="ws12-ccb-turntable-rim" aria-hidden="true"></div>
             <div class="wsv8-ccb-prize-shadow" aria-hidden="true"></div>
             <div class="wsv8-ccb-prize-sprite"
                  data-role="prize-sprite"

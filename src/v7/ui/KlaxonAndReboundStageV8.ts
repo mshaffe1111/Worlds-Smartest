@@ -29,7 +29,7 @@ import type {
   ToyResolutionV7,
 } from '../contracts_v7';
 
-const GRANT_BELLAMY_PORTRAIT_ASSET_V8 = './assets/v7/portraits/grant_bellamy.jpg';
+const GRANT_BELLAMY_PORTRAIT_ASSET_V8 = './assets/v10/standees/standee_grant_4pose.webp';
 const KLAXON_REBOUND_STYLE_ID_V8 = 'wsv8-klaxon-rebound-sunlit-styles';
 
 const KLAXON_REBOUND_CSS_V8 = `
@@ -61,10 +61,10 @@ html body .wsv8-klaxon-stage {
     calc(var(--ws7-safe-bottom, 0px) + 10px)
     calc(var(--ws7-safe-left, 0px) + 10px);
   background:
-    radial-gradient(circle at 18% 22%, rgba(255, 107, 53, 0.44) 0%, transparent 48%),
-    radial-gradient(circle at 82% 22%, rgba(217, 43, 58, 0.42) 0%, transparent 48%),
-    radial-gradient(ellipse 90% 72% at 50% 46%, rgba(255, 238, 198, 0.46) 0%, rgba(110, 59, 35, 0.78) 62%, rgba(62, 28, 15, 0.90) 100%);
-  backdrop-filter: blur(5px);
+    radial-gradient(circle at 18% 22%, rgba(255, 107, 53, 0.34) 0%, transparent 48%),
+    radial-gradient(circle at 82% 22%, rgba(217, 43, 58, 0.32) 0%, transparent 48%),
+    radial-gradient(ellipse 90% 72% at 50% 46%, rgba(255, 238, 198, 0.28) 0%, rgba(110, 59, 35, 0.54) 64%, rgba(44, 20, 10, 0.72) 100%);
+  backdrop-filter: none;
   overflow-x: hidden;
   overflow-y: auto;
   cursor: pointer;
@@ -193,18 +193,22 @@ html body .wsv8-siren-rotor {
 }
 
 html body .wsv8-klaxon-banner-tilt {
+  position: relative;
   flex: 1 1 auto;
   min-width: 0;
-  transform: rotate(-1.6deg);
-  background: linear-gradient(96deg, #FF6B35 0%, #E83E33 52%, #D92B3A 100%);
+  transform: rotate(-1.4deg);
+  background:
+    linear-gradient(180deg, rgba(255,253,247,0.18) 0%, rgba(255,253,247,0) 49%, rgba(20,10,6,0.22) 50%, rgba(255,253,247,0) 53%),
+    linear-gradient(96deg, #FF6B35 0%, #E83E33 52%, #C92432 100%);
   border: 2.5px solid #FFD166;
   border-radius: 14px;
   padding: 8px 14px;
   text-align: center;
   box-shadow:
-    inset 0 2px 0 rgba(255, 253, 247, 0.52),
-    0 4px 0 #8C1826,
-    0 8px 18px rgba(140, 24, 38, 0.28);
+    inset 0 2px 0 rgba(255, 253, 247, 0.55),
+    0 0 0 2px #5C301B,
+    0 5px 0 #4A2412,
+    0 10px 22px rgba(140, 24, 38, 0.36);
   animation: wsv8KlaxonWordFlash 0.48s ease-in-out infinite alternate;
 }
 
@@ -230,14 +234,18 @@ html body .wsv8-klaxon-headline {
   text-shadow: 0 2px 0 #7A141D;
 }
 
-/* Busted Dinner-Table Myth vs. True Studio Fact Plaque */
+/* Brushed-Steel & Brass Split-Flap Myth Reveal Marquee Body */
 html body .wsv8-klaxon-cream-body {
-  background: #FFFDF7;
+  background:
+    linear-gradient(180deg, #F5F7FA 0%, #FFFFFF 16%, #FAF2DF 86%, #EDE0C2 100%);
   color: #141B29;
   border-radius: 15px;
   padding: 12px 14px;
-  border: 2px solid #D9A441;
-  box-shadow: inset 0 1px 0 #FFFFFF, 0 3px 8px rgba(110, 59, 35, 0.10);
+  border: 2.5px solid #9AA8B5;
+  box-shadow:
+    inset 0 2px 0 #FFFFFF,
+    0 0 0 2px #D9A441,
+    0 4px 10px rgba(74, 36, 18, 0.18);
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -248,10 +256,12 @@ html body .wsv8-klaxon-myth-row {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  padding: 6px 10px;
+  padding: 7px 11px;
   border-radius: 10px;
-  background: #FFF2F2;
-  border: 1.5px solid rgba(217, 43, 58, 0.34);
+  background:
+    linear-gradient(180deg, #FFF5F5 0%, #FFE8E8 49%, #F5D5D5 50%, #FFF2F2 100%);
+  border: 1.5px solid rgba(201, 36, 50, 0.45);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 4px rgba(140, 24, 38, 0.1);
 }
 
 html body .wsv8-klaxon-myth-stamp {
@@ -290,10 +300,12 @@ html body .wsv8-klaxon-truth-row {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  padding: 7px 10px;
+  padding: 7px 11px;
   border-radius: 10px;
-  background: #EBF9F3;
-  border: 1.5px solid rgba(19, 138, 75, 0.42);
+  background:
+    linear-gradient(180deg, #F0FCF6 0%, #E3F7ED 49%, #D2EFE1 50%, #EBF9F3 100%);
+  border: 1.5px solid rgba(19, 138, 75, 0.5);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 4px rgba(19, 138, 75, 0.1);
 }
 
 html body .wsv8-klaxon-truth-pill {
@@ -980,15 +992,20 @@ function pickKlaxonMisconceptionCallout(trapText: string, trueText: string): str
 function renderChromeRubyBeaconSvg(side: 'LEFT' | 'RIGHT'): string {
   const domeId = `wsv8RubyDome_${side}`;
   const chromeId = `wsv8ChromeBase_${side}`;
+  const isAmber = side === 'RIGHT';
+  const stop0 = isAmber ? '#FFF099' : '#FF785A';
+  const stop1 = isAmber ? '#F2A922' : '#E62E3D';
+  const stop2 = isAmber ? '#9E5606' : '#9A1121';
+  const ribStroke = isAmber ? '#FFE89C' : '#FF9E8A';
   const coneLeft = side === 'LEFT' ? 'M22 28 L-6 14 L-4 40 Z' : 'M22 28 L-4 16 L-2 38 Z';
   const coneRight = side === 'LEFT' ? 'M50 28 L76 16 L74 38 Z' : 'M50 28 L78 14 L76 40 Z';
   return `
     <svg class="wsv8-siren-dome-svg" viewBox="0 0 72 74" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="${domeId}" x1="20" y1="12" x2="52" y2="54" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#FF785A"/>
-          <stop offset="48%" stop-color="#E62E3D"/>
-          <stop offset="100%" stop-color="#9A1121"/>
+          <stop offset="0%" stop-color="${stop0}"/>
+          <stop offset="48%" stop-color="${stop1}"/>
+          <stop offset="100%" stop-color="${stop2}"/>
         </linearGradient>
         <linearGradient id="${chromeId}" x1="10" y1="52" x2="62" y2="68" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#FFFDF7"/>
@@ -998,20 +1015,20 @@ function renderChromeRubyBeaconSvg(side: 'LEFT' | 'RIGHT'): string {
         </linearGradient>
       </defs>
       <!-- Warm Tungsten Light-Cone Beams -->
-      <path d="${coneLeft}" fill="#FFD166" opacity="0.55"/>
-      <path d="${coneRight}" fill="#FF8A47" opacity="0.55"/>
+      <path d="${coneLeft}" fill="#FFD166" opacity="0.62"/>
+      <path d="${coneRight}" fill="#FF8A47" opacity="0.62"/>
       <line x1="36" y1="2" x2="36" y2="9" stroke="#E59A18" stroke-width="2.6" stroke-linecap="round"/>
       <line x1="15" y1="9" x2="20" y2="14" stroke="#FF6B35" stroke-width="2.4" stroke-linecap="round"/>
       <line x1="57" y1="9" x2="52" y2="14" stroke="#FF6B35" stroke-width="2.4" stroke-linecap="round"/>
-      <!-- Fluted Ruby Fresnel Glass Dome -->
+      <!-- Fluted Ruby / Amber Fresnel Glass Dome -->
       <path d="M19 52 V31 C19 19.5 26.5 12.5 36 12.5 C45.5 12.5 53 19.5 53 31 V52 Z"
             fill="url(#${domeId})" stroke="#D9A441" stroke-width="2.2"/>
-      <line x1="25" y1="26" x2="47" y2="26" stroke="#FF9E8A" stroke-opacity="0.45" stroke-width="1.4"/>
-      <line x1="22" y1="36" x2="50" y2="36" stroke="#FF9E8A" stroke-opacity="0.45" stroke-width="1.4"/>
+      <line x1="25" y1="26" x2="47" y2="26" stroke="${ribStroke}" stroke-opacity="0.52" stroke-width="1.4"/>
+      <line x1="22" y1="36" x2="50" y2="36" stroke="${ribStroke}" stroke-opacity="0.52" stroke-width="1.4"/>
       <!-- Internal Chrome Parabolic Rotor & Warm 2700K Filament -->
       <g class="wsv8-siren-rotor">
-        <ellipse cx="36" cy="34" rx="8.5" ry="10.5" fill="#FFE082" fill-opacity="0.92"/>
-        <circle cx="36" cy="34" r="4.8" fill="#FFFDF7"/>
+        <ellipse cx="36" cy="34" rx="9" ry="11" fill="#FFE082" fill-opacity="0.94"/>
+        <circle cx="36" cy="34" r="5" fill="#FFFDF7"/>
       </g>
       <!-- Curved Specular Glass Highlight -->
       <path d="M24 48 V30 C24 22.8 28.2 18 33.5 17" stroke="#FFFDF7" stroke-opacity="0.78" stroke-width="2.6" stroke-linecap="round"/>

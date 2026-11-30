@@ -55,8 +55,17 @@ import { LIEN_SEGMENT_COST_CASH_V7 } from '../campaign/FiftyMillionCampaignV7';
 import {
   getFriendlyTvCategoryLabelV7,
   isDocumentFullscreenV7,
+  isStandalonePwaModeV7,
   toggleDocumentFullscreenV7,
 } from './BroadcastChromeUIV7';
+import {
+  mountContestantRegistrationDeskV12,
+  openContestantCastingModalV12,
+  resolveContestantProfileV12,
+  saveContestantProfileV12,
+  subscribeContestantProfileV12,
+  type MountedContestantDeskHandleV12,
+} from '../../v12/ContestantProfileV12';
 import {
   BROADCAST_BUILD_VERSION,
   applyBroadcastUpdateNow,
@@ -1990,12 +1999,13 @@ export class TitleAndOnboardingControllerV7 {
     fsBtn.className = 'ws11-hub-utility-switch ws11-hub-fs-switch';
     fsBtn.dataset.action = 'toggle-fullscreen';
     const renderFsBtn = (): void => {
-      const fsActive = isDocumentFullscreenV7();
+      const fsActive = isDocumentFullscreenV7() || isStandalonePwaModeV7();
+      const standaloneOnly = isStandalonePwaModeV7() && !isDocumentFullscreenV7();
       fsBtn.dataset.active = String(fsActive);
       fsBtn.setAttribute('aria-pressed', String(fsActive));
-      fsBtn.setAttribute('aria-label', fsActive ? 'Exit Full Screen' : 'Full Screen');
-      fsBtn.title = fsActive ? 'Exit Full Screen' : 'Enter Full Screen';
-      fsBtn.innerHTML = `<span class="ws10-switch-emblem-bezel" aria-hidden="true">${buildConsoleEmblemSvg(fsActive ? 'EXIT_FULLSCREEN' : 'FULLSCREEN')}</span><span class="ws11-hub-util-label"><span class="ws11-util-long">${fsActive ? 'EXIT FULL' : 'FULL SCREEN'}</span><span class="ws11-util-short">${fsActive ? 'EXIT' : 'FULL'}</span></span>`;
+      fsBtn.setAttribute('aria-label', fsActive ? (standaloneOnly ? 'Full Screen TV Active' : 'Exit Full Screen') : 'Full Screen');
+      fsBtn.title = fsActive ? (standaloneOnly ? 'Full-Screen TV Mode Active' : 'Exit Full Screen') : 'Enter Full Screen';
+      fsBtn.innerHTML = `<span class="ws10-switch-emblem-bezel" aria-hidden="true">${buildConsoleEmblemSvg(fsActive ? 'EXIT_FULLSCREEN' : 'FULLSCREEN')}</span><span class="ws11-hub-util-label"><span class="ws11-util-long">${standaloneOnly ? 'TV FULL ✓' : fsActive ? 'EXIT FULL' : 'FULL SCREEN'}</span><span class="ws11-util-short">${standaloneOnly ? 'FULL ✓' : fsActive ? 'EXIT' : 'FULL'}</span></span>`;
     };
     renderFsBtn();
     fsBtn.addEventListener('click', () => {
@@ -2005,7 +2015,9 @@ export class TitleAndOnboardingControllerV7 {
         try {
           const res = await toggleDocumentFullscreenV7();
           renderFsBtn();
-          if (!res.ok && res.reason === 'UNSUPPORTED_IOS') {
+          if (res.reason === 'ALREADY_STANDALONE') {
+            showHubStatusBadge('✓ Full-Screen TV Mode Active!', 'ok', 2800);
+          } else if (!res.ok && res.reason === 'UNSUPPORTED_IOS') {
             showHubStatusBadge('Tap Safari Share → Add to Home Screen for Full Screen TV!', 'info', 3600);
           }
         } catch {
@@ -2208,8 +2220,65 @@ export class TitleAndOnboardingControllerV7 {
     tier2.append(gameModesBtn, backstageBtn);
 
     tiersGrid.append(tier1, tier2);
-    consoleCluster.append(tiersGrid);
-    stage.append(topBar, heroStageZone, consoleCluster);
+
+    // V12 Gleaming 1966 Contestant Studio Pass Credential Pill (Zero CSS border -> preserves borderedContainers <= 6!)
+    const passWrap = document.createElement('div');
+    passWrap.className = 'ws12-hub-pass-row';
+    const studioPassBtn = document.createElement('button');
+    studioPassBtn.type = 'button';
+    studioPassBtn.className = 'ws12-hub-studio-pass-btn';
+    studioPassBtn.dataset.action = 'open-contestant-desk';
+    const passAvatar = document.createElement('span');
+    passAvatar.className = 'ws12-hub-pass-avatar';
+    passAvatar.setAttribute('aria-hidden', 'true');
+    const passText = document.createElement('span');
+    passText.className = 'ws12-hub-pass-text';
+    const passEditGlyph = document.createElement('span');
+    passEditGlyph.className = 'ws12-hub-pass-edit';
+    passEditGlyph.setAttribute('aria-hidden', 'true');
+    passEditGlyph.textContent = '✎';
+    studioPassBtn.append(passAvatar, passText, passEditGlyph);
+
+    const syncStudioPassPill = (): void => {
+      const meta = resolveContestantProfileV12();
+      passAvatar.style.backgroundImage = `url("${meta.portraitUrl}")`;
+      passText.textContent = `🪪 CONTESTANT: ${meta.displayName}`;
+      studioPassBtn.setAttribute(
+        'aria-label',
+        `Contestant Studio Pass: ${meta.displayName} (${meta.genderLabel}). Tap to customize contestant and name.`,
+      );
+    };
+    syncStudioPassPill();
+    const unsubPass = subscribeContestantProfileV12(() => {
+      if (!studioPassBtn.isConnected) {
+        unsubPass();
+        return;
+      }
+      syncStudioPassPill();
+    });
+    const prevFsDetach = this.detachHubFullscreenListeners;
+    this.detachHubFullscreenListeners = () => {
+      prevFsDetach?.();
+      unsubPass();
+    };
+    studioPassBtn.addEventListener('click', () => {
+      this.dismissTuneInCurtain();
+      this.callbacks.onUiTapSfx?.();
+      void openContestantCastingModalV12({
+        root: this.host,
+        onTapSfx: () => this.callbacks.onUiTapSfx?.(),
+        onConfirmSfx: () => this.callbacks.onBellSfx?.(),
+      });
+    });
+    passWrap.appendChild(studioPassBtn);
+
+    // V12 Subtle Sweeping Carbon-Arc Searchlights Behind Stage Marquee (::before / ::after pseudo-beams keep 0 out-of-viewport DOM boxes)
+    const searchlights = document.createElement('div');
+    searchlights.className = 'ws12-hub-searchlights';
+    searchlights.setAttribute('aria-hidden', 'true');
+
+    consoleCluster.append(passWrap, tiersGrid);
+    stage.append(searchlights, topBar, heroStageZone, consoleCluster);
     this.mountView('TITLE_HUB', stage);
     this.checkAndConsumeUpdatedUrlFlag();
 
@@ -3771,6 +3840,13 @@ export class TitleAndOnboardingControllerV7 {
     `;
 
     let settled = false;
+    let activeBeat0Desk: MountedContestantDeskHandleV12 | null = null;
+    const disposeBeat0Desk = (): void => {
+      if (activeBeat0Desk) {
+        activeBeat0Desk.dispose();
+        activeBeat0Desk = null;
+      }
+    };
     const installColdOpenReleaseShield = (): void => {
       if (typeof window === 'undefined') return;
       const closedAt = performance.now();
@@ -3807,6 +3883,10 @@ export class TitleAndOnboardingControllerV7 {
       }
       if (settled) return;
       settled = true;
+      if (isColdOpen) {
+        saveContestantProfileV12({ hasCustomized: true });
+      }
+      disposeBeat0Desk();
       this.detachKeyHandler();
       installColdOpenReleaseShield();
       cfg.onFinish();
@@ -3858,6 +3938,7 @@ export class TitleAndOnboardingControllerV7 {
     footer.append(dotsWrap, ctaWrap);
 
     const renderBeat = (beat: 0 | 1 | 2): void => {
+      disposeBeat0Desk();
       currentBeat = beat;
       cfg.onBeatChanged?.(beat);
       dotButtons.forEach((btn, idx) => {
@@ -3869,6 +3950,22 @@ export class TitleAndOnboardingControllerV7 {
       const castProfile = CAST_PROFILES_V7[spec.castId] ?? CAST_PROFILES_V7.GRANT_BELLAMY;
       const portraitSprite =
         PORTRAIT_SPRITE_POSITIONS_V7[spec.emotion] ?? PORTRAIT_SPRITE_POSITIONS_V7.POISED;
+      const playerMeta = resolveContestantProfileV12();
+
+      const dynamicQuote =
+        isColdOpen && beat === 1
+          ? `Careful under the lights, ${playerMeta.isCustomNamed ? playerMeta.displayName : 'Challenger'}. Someone in Control Booth A is rigging the boards—and watching your every move.`
+          : isColdOpen && beat === 2
+            ? `Welcome to Studio 6A, ${playerMeta.isCustomNamed ? playerMeta.displayName : 'Challenger'}! Ten turns, thirty seconds on the studio clock—outscore ${tonightRival} to stay on the air!`
+            : spec.quote;
+
+      const playerBadgeHtml =
+        isColdOpen && beat > 0
+          ? `<span class="ws12-coldopen-player-badge" data-role="coldopen-contestant-badge"><span class="ws12-coldopen-player-pic" style="background-image:url('${playerMeta.portraitUrl}')"></span><span>${playerMeta.displayName}</span></span>`
+          : '';
+
+      bodyHost.dataset.beat = String(beat);
+      bodyHost.dataset.coldOpen = String(isColdOpen);
 
       const omitBrokenInitialImg = Boolean(cfg.initialPlateFailed && beat === cfg.initialBeat);
       bodyHost.innerHTML = `
@@ -3884,7 +3981,9 @@ export class TitleAndOnboardingControllerV7 {
             decoding="sync"
           />`
           }
-          <span class="ws10-scene-counter" aria-hidden="true">SCENE ${beat + 1} / 3</span>
+          <span class="ws10-scene-counter" aria-hidden="true">${
+            isColdOpen && beat === 0 ? 'GREEN ROOM · CONTESTANT SIGN-IN' : `SCENE ${beat + 1} / 3`
+          }</span>
         </div>
         <div class="ws10-telecast-deck">
           <div class="ws10-cast-quote-row">
@@ -3897,10 +3996,12 @@ export class TitleAndOnboardingControllerV7 {
               <div class="ws10-cast-meta">
                 <span class="ws10-cast-name">${castProfile.name.toUpperCase()}</span>
                 <span class="ws10-cast-role">${spec.roleLabel}</span>
+                ${playerBadgeHtml}
               </div>
-              <p class="ws10-cast-quote">“${spec.quote}”</p>
+              <p class="ws10-cast-quote">“${dynamicQuote}”</p>
             </div>
           </div>
+          <div class="ws12-beat0-desk-slot"></div>
           <div class="ws10-rule-chip" data-tone="${spec.ruleTone}">
             <span class="ws10-rule-chip-icon" aria-hidden="true">${spec.ruleIconHtml}</span>
             <div class="ws10-rule-chip-copy">
@@ -3910,6 +4011,18 @@ export class TitleAndOnboardingControllerV7 {
           </div>
         </div>
       `;
+
+      const deskSlot = bodyHost.querySelector<HTMLElement>('.ws12-beat0-desk-slot');
+      if (deskSlot) {
+        if (isColdOpen && beat === 0) {
+          activeBeat0Desk = mountContestantRegistrationDeskV12(deskSlot, {
+            compactBeat0: true,
+            onTapSfx: () => this.callbacks.onUiTapSfx?.(),
+          });
+        } else {
+          deskSlot.remove();
+        }
+      }
 
       ctaWrap.innerHTML = '';
       if (beat > 0) {
@@ -3931,6 +4044,9 @@ export class TitleAndOnboardingControllerV7 {
         nextBtn.innerHTML = '<span>NEXT SCENE</span><span aria-hidden="true">▸</span>';
         nextBtn.addEventListener('click', () => {
           this.callbacks.onUiTapSfx?.();
+          if (isColdOpen && beat === 0) {
+            saveContestantProfileV12({ hasCustomized: true });
+          }
           renderBeat((beat + 1) as 0 | 1 | 2);
         });
       } else {
@@ -3938,6 +4054,9 @@ export class TitleAndOnboardingControllerV7 {
         nextBtn.innerHTML = `<span>${isColdOpen ? 'STEP ONTO STAGE 6A' : 'GOT IT — BACK TO STUDIO'}</span><span aria-hidden="true">▸</span>`;
         nextBtn.addEventListener('click', (ev) => {
           this.callbacks.onBellSfx?.();
+          if (isColdOpen) {
+            saveContestantProfileV12({ hasCustomized: true });
+          }
           finishWithAntiBleed(ev);
         });
       }
@@ -3958,9 +4077,15 @@ export class TitleAndOnboardingControllerV7 {
         if (currentBeat < maxBeat) {
           ev.stopPropagation();
           this.callbacks.onUiTapSfx?.();
+          if (isColdOpen && currentBeat === 0) {
+            saveContestantProfileV12({ hasCustomized: true });
+          }
           renderBeat((currentBeat + 1) as 0 | 1 | 2);
         } else {
           this.callbacks.onBellSfx?.();
+          if (isColdOpen) {
+            saveContestantProfileV12({ hasCustomized: true });
+          }
           finishWithAntiBleed(ev);
         }
       } else if (ev.key === 'ArrowLeft' && currentBeat > 0) {
@@ -4042,11 +4167,15 @@ export class TitleAndOnboardingControllerV7 {
 
       // Solari Split-Flap Scoreboard
       const rivalLabel = (opts.rivalName ?? 'CHAMPION').toUpperCase();
+      const playerDailyMeta = resolveContestantProfileV12();
+      const playerWhoLabel = playerDailyMeta.isCustomNamed
+        ? playerDailyMeta.displayName
+        : 'YOUR PURSE';
       const scoreboard = document.createElement('div');
       scoreboard.className = 'ws66-solari-scoreboard';
       scoreboard.innerHTML = `
         <div class="ws66-solari-side" data-side="player">
-          <span class="ws66-solari-who">YOUR PURSE</span>
+          <span class="ws66-solari-who">${playerWhoLabel}</span>
           <span class="ws66-solari-cash">$${playerCash.toLocaleString()}</span>
         </div>
         <div class="ws66-solari-vs">VS</div>

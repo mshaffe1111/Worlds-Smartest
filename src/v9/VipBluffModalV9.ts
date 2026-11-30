@@ -1,11 +1,15 @@
 // ============================================================================
-// WORLD'S SMARTEST: 1966 IN LIVING COLOR (v9.0 Production Release)
+// WORLD'S SMARTEST: 1966 IN LIVING COLOR (v12.0 AAA Hardware Showpiece)
 // `src/v9/VipBluffModalV9.ts`
-// 1966 VIP Celebrity Bluff Square Showdown:
-//   - Renders packed 1:1 Gouache Portrait via `getAtlasSpriteEntryV9`
-//   - 2-word / compact Topic Strength badge & <= 14-word verbal tell quote
-//   - 1-Tap `[ 🤝 TRUST 'EM ]` (+1.0x / -0.5x) vs `[ 🚨 CALL BLUFF! ]` (-0.5x / +1.5x)
-//   - Zero dark-navy colors, zero procedural canvas or SVG placeholder drawings
+//
+// 1966 *Hollywood Squares* Illuminated VIP Celebrity Cubby Showdown:
+//   - Built around custom gouache `./assets/v12/vip_celebrity_cubby.webp`
+//     (lit sunlit-walnut & `#11` tungsten bulb celebrity cubby + RCA desk mic)
+//   - Seats the VIP's gouache portrait prominently inside the illuminated cubby
+//   - Crisp Two-Tone Peacock/Cobalt Broadcast Monitor clue strip (`>= 14px` type,
+//     ZERO `< 13px` micro-text!)
+//   - Sculpted backlit `🤝 TRUST 'EM` (emerald/gold) vs `🚨 CALL BLUFF!`
+//     (cerise/tangerine) contestant lock-in paddles
 // ============================================================================
 
 import {
@@ -16,6 +20,19 @@ import {
   getAtlasSpriteEntryV9,
   loadAtlasManifestV9,
 } from './ShowroomAndCatalogsV9';
+import { splitClueForTwoToneMonitorV10 } from '../v10/CluePresentationFormatterV10';
+
+function formatBlankSafeClueHtml(raw: string): string {
+  const escaped = raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+  return escaped.replace(
+    /(\[\s*_+\s*\][!?,.;:'"”’]*)/g,
+    '<span style="white-space:nowrap">$1</span>',
+  );
+}
 
 export type VipBluffOutcomeKindV9 =
   | 'HONEST_TRUSTED'
@@ -36,26 +53,12 @@ function createVipPortraitSpriteEl(
   vipName: string,
 ): HTMLElement {
   const frame = document.createElement('div');
-  frame.className = 'ws9-vip-portrait-frame';
+  frame.className = 'ws9-vip-portrait-frame ws12-vip-cubby-portrait';
   frame.setAttribute('role', 'img');
   frame.setAttribute('aria-label', `${vipName} 1966 Celebrity Portrait`);
-  frame.style.cssText = [
-    'width:120px',
-    'height:120px',
-    'flex:0 0 120px',
-    'border-radius:14px',
-    'border:3px solid var(--ws9-brass, #d9a441)',
-    'box-shadow:0 6px 14px rgba(92,48,27,0.32), inset 0 0 0 2px var(--ws9-cream-bright, #fffdf7)',
-    'background-color:var(--ws9-cream, #faf2df)',
-    'overflow:hidden',
-    'display:flex',
-    'align-items:center',
-    'justify-content:center',
-  ].join(';');
 
   if (!entry) {
-    frame.style.background = 'linear-gradient(135deg, #fffdf7 0%, #ede0c4 100%)';
-    frame.innerHTML = `<span style="padding:8px;text-align:center;font-weight:900;font-size:13px;color:var(--ws9-walnut-deep,#5c301b);">${vipName}</span>`;
+    frame.innerHTML = `<span class="ws12-vip-fallback-name">${vipName}</span>`;
     return frame;
   }
 
@@ -94,174 +97,143 @@ export async function openVipBluffModalV9(opts: {
 
   return new Promise<VipBluffDecisionResultV9>((resolve) => {
     const backdrop = document.createElement('div');
-    backdrop.className = 'ws9-modal-backdrop';
+    backdrop.className = 'ws9-modal-backdrop ws12-vip-modal-backdrop';
     backdrop.setAttribute('role', 'dialog');
     backdrop.setAttribute('aria-modal', 'true');
     backdrop.setAttribute('aria-label', `${scenario.vip.name} VIP Celebrity Bluff Square`);
 
     const card = document.createElement('div');
-    card.className = 'ws9-vip-bluff-card';
+    card.className = 'ws9-vip-bluff-card ws12-vip-bluff-card';
 
     const header = document.createElement('header');
-    header.className = 'ws9-shell-header';
+    header.className = 'ws9-shell-header ws12-vip-header';
     header.innerHTML = `
-      <div style="display:flex;flex-direction:column;gap:2px;">
-        <span style="font-size:11px;font-weight:800;letter-spacing:0.1em;color:var(--ws9-gold,#f2a922);">★ VIP CELEBRITY SQUARE ★</span>
-        <h2 style="margin:0;font-size:19px;font-weight:900;letter-spacing:0.03em;">TRUST OR CALL BLUFF?</h2>
+      <div class="ws12-vip-title-col">
+        <span class="ws12-vip-kicker">★ HOLLYWOOD CELEBRITY SQUARE ★</span>
+        <h2 class="ws12-vip-title">TRUST OR CALL BLUFF?</h2>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-        <span class="ws9-pill-badge">${scenario.category}</span>
-        <span class="ws9-pill-badge" style="background:var(--ws9-gold,#f2a922);color:var(--ws9-ink,#141b29);">$${safeVal.toLocaleString()}</span>
+      <div class="ws12-vip-header-pills">
+        <span class="ws9-pill-badge ws12-vip-cat-pill">${scenario.category}</span>
+        <span class="ws9-pill-badge ws12-vip-val-pill">$${safeVal.toLocaleString()}</span>
       </div>
     `;
 
     const body = document.createElement('div');
-    body.className = 'ws9-shell-body';
-    body.style.cssText = 'display:flex;flex-direction:column;gap:14px;';
+    body.className = 'ws9-shell-body ws12-vip-body';
 
-    // Clue Context Card (always show the question before TRUST / CALL BLUFF)
+    // 1. Crisp Two-Tone Peacock/Cobalt Broadcast Monitor Clue Strip (>= 14.5px type!)
     if (scenario.clueStem && scenario.clueStem.trim().length > 0) {
       const clueContextCard = document.createElement('div');
-      clueContextCard.className = 'ws9-vip-clue-card';
-      clueContextCard.style.cssText = [
-        'display:flex',
-        'flex-direction:column',
-        'gap:5px',
-        'padding:10px 12px',
-        'border-radius:12px',
-        'border:2px solid var(--ws9-peacock, #008b94)',
-        'background:var(--ws9-cream-bright, #fffdf7)',
-      ].join(';');
+      clueContextCard.className = 'ws9-vip-clue-card ws12-vip-twotone-clue';
 
-      const clueMetaRow = document.createElement('div');
-      clueMetaRow.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
-      const catBadge = document.createElement('span');
-      catBadge.className = 'ws9-pill-badge';
-      catBadge.style.cssText =
-        'background:var(--ws9-peacock,#008b94);color:var(--ws9-cream-bright,#fffdf7);border-color:var(--ws9-walnut-deep,#5c301b);font-size:11px;';
-      catBadge.textContent = scenario.category;
-      const clueKicker = document.createElement('span');
-      clueKicker.style.cssText =
-        'font-size:11px;font-weight:800;letter-spacing:0.06em;color:var(--ws9-walnut,#6e3b23);text-transform:uppercase;';
-      clueKicker.textContent = 'CLUE ON THE BOARD';
-      clueMetaRow.append(catBadge, clueKicker);
+      const clueTopBand = document.createElement('div');
+      clueTopBand.className = 'ws12-vip-clue-topband';
+      clueTopBand.innerHTML = `
+        <span class="ws12-vip-clue-badge">${scenario.category}</span>
+        <span class="ws12-vip-clue-kicker">ON THE BOARD · STUDIO MONITOR</span>
+      `;
+      clueContextCard.appendChild(clueTopBand);
 
-      const stemTextEl = document.createElement('div');
-      stemTextEl.style.cssText =
-        'font-size:14.5px;font-weight:800;line-height:1.35;color:var(--ws9-ink,#141b29);';
-      stemTextEl.textContent = scenario.clueStem.trim();
+      const twoTone = splitClueForTwoToneMonitorV10(scenario.clueStem.trim());
+      if (twoTone.contextLeadIn && twoTone.contextLeadIn.length > 0) {
+        const setupBand = document.createElement('div');
+        setupBand.className = 'ws12-vip-clue-context';
+        setupBand.innerHTML = formatBlankSafeClueHtml(twoTone.contextLeadIn);
+        clueContextCard.appendChild(setupBand);
+      }
 
-      clueContextCard.append(clueMetaRow, stemTextEl);
+      const stemRibbon = document.createElement('div');
+      stemRibbon.className = 'ws12-vip-clue-ribbon ws12-vip-clue-question';
+      stemRibbon.innerHTML = formatBlankSafeClueHtml(twoTone.coreQuestion);
+
+      clueContextCard.appendChild(stemRibbon);
       body.appendChild(clueContextCard);
     }
 
-    // Celebrity Profile Row
-    const profileRow = document.createElement('div');
-    profileRow.style.cssText = [
-      'display:flex',
-      'flex-wrap:wrap',
-      'align-items:center',
-      'gap:14px',
-      'padding:12px',
-      'border-radius:14px',
-      'border:2px solid var(--ws9-brass, #d9a441)',
-      'background:var(--ws9-cream-bright, #fffdf7)',
-    ].join(';');
+    // 2. Illuminated *Hollywood Squares* Celebrity Cubby Showcase (`vip_celebrity_cubby.webp`)
+    //    Layered 3-deep: cubby interior (z:1) -> VIP portrait (z:2) -> painted walnut desk & RCA mic foreground (z:3)!
+    const cubbyStage = document.createElement('div');
+    cubbyStage.className = 'ws12-vip-cubby-stage';
+
+    const cubbyArt = document.createElement('div');
+    cubbyArt.className = 'ws12-vip-cubby-box';
+
+    const cubbyBgImg = document.createElement('img');
+    cubbyBgImg.className = 'ws12-vip-cubby-img';
+    cubbyBgImg.src = './assets/v12/vip_celebrity_cubby.webp';
+    cubbyBgImg.alt = '';
+    cubbyBgImg.loading = 'eager';
+    cubbyBgImg.decoding = 'async';
+    cubbyArt.appendChild(cubbyBgImg);
 
     const portraitEl = createVipPortraitSpriteEl(portraitEntry, scenario.vip.name);
-    profileRow.appendChild(portraitEl);
+    cubbyArt.appendChild(portraitEl);
+
+    const cubbyFgDeskImg = document.createElement('img');
+    cubbyFgDeskImg.className = 'ws12-vip-cubby-fg';
+    cubbyFgDeskImg.src = './assets/v12/vip_celebrity_cubby.webp';
+    cubbyFgDeskImg.alt = '';
+    cubbyFgDeskImg.setAttribute('aria-hidden', 'true');
+    cubbyFgDeskImg.loading = 'eager';
+    cubbyFgDeskImg.decoding = 'async';
+    cubbyArt.appendChild(cubbyFgDeskImg);
+
+    const deskPlaque = document.createElement('div');
+    deskPlaque.className = 'ws12-vip-desk-nameplate';
+    deskPlaque.innerHTML = `
+      <span class="ws12-vip-desk-star">★</span>
+      <span class="ws12-vip-desk-name">${scenario.vip.name.toUpperCase()}</span>
+      <span class="ws12-vip-desk-star">★</span>
+    `;
+    cubbyArt.appendChild(deskPlaque);
 
     const bioCol = document.createElement('div');
-    bioCol.style.cssText = 'flex:1 1 220px;display:flex;flex-direction:column;gap:6px;min-width:0;';
-
-    const nameLine = document.createElement('div');
-    nameLine.style.cssText = 'display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;';
-    nameLine.innerHTML = `
-      <span style="font-size:20px;font-weight:900;color:var(--ws9-ink,#141b29);">${scenario.vip.name}</span>
-      <span style="font-size:13px;font-weight:700;color:var(--ws9-walnut,#6e3b23);">${scenario.vip.title}</span>
+    bioCol.className = 'ws12-vip-speech-col';
+    bioCol.innerHTML = `
+      <div class="ws12-vip-role-row">
+        <span class="ws12-vip-role-title">${scenario.vip.title}</span>
+        <span class="ws9-pill-badge ws12-vip-strength-pill">${scenario.vip.strengthBadge}</span>
+      </div>
+      <blockquote class="ws12-vip-quip-bubble">“${formatBlankSafeClueHtml(scenario.quip)}”</blockquote>
+      <div class="ws12-vip-pick-plaque">
+        <span class="ws12-vip-pick-tag">🎙️ CELEBRITY ANSWER:</span>
+        <span class="ws12-vip-pick-val">${scenario.suggestedChoiceLabel}</span>
+      </div>
     `;
 
-    const badgeLine = document.createElement('div');
-    badgeLine.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
-    const strengthPill = document.createElement('span');
-    strengthPill.className = 'ws9-pill-badge';
-    strengthPill.style.cssText =
-      'background:var(--ws9-peacock,#008b94);color:var(--ws9-cream-bright,#fffdf7);border-color:var(--ws9-walnut-deep,#5c301b);font-size:11.5px;';
-    strengthPill.textContent = scenario.vip.strengthBadge;
-    badgeLine.appendChild(strengthPill);
+    cubbyStage.append(cubbyArt, bioCol);
+    body.appendChild(cubbyStage);
 
-    const quipBubble = document.createElement('blockquote');
-    quipBubble.style.cssText = [
-      'margin:4px 0 0 0',
-      'padding:10px 12px',
-      'border-radius:12px',
-      'border-left:4px solid var(--ws9-tangerine, #ff6b35)',
-      'background:var(--ws9-cream, #faf2df)',
-      'font-size:15px',
-      'line-height:1.35',
-      'font-weight:800',
-      'color:var(--ws9-ink, #141b29)',
-    ].join(';');
-    quipBubble.textContent = `“${scenario.quip}”`;
-
-    const recLine = document.createElement('div');
-    recLine.style.cssText =
-      'font-size:12.5px;font-weight:800;color:var(--ws9-walnut-deep,#5c301b);letter-spacing:0.03em;';
-    recLine.textContent = `VIP PICK: ${scenario.suggestedChoiceLabel}`;
-
-    bioCol.appendChild(nameLine);
-    bioCol.appendChild(badgeLine);
-    bioCol.appendChild(quipBubble);
-    bioCol.appendChild(recLine);
-    profileRow.appendChild(bioCol);
-    body.appendChild(profileRow);
-
-    // Reveal Banner (hidden until chosen)
+    // 3. Reveal Banner (hidden until chosen)
     const outcomeBanner = document.createElement('div');
-    outcomeBanner.style.cssText = [
-      'display:none',
-      'padding:12px 14px',
-      'border-radius:12px',
-      'border:2px solid var(--ws9-walnut-deep, #5c301b)',
-      'text-align:center',
-      'font-weight:900',
-    ].join(';');
+    outcomeBanner.className = 'ws12-vip-outcome-banner';
+    outcomeBanner.style.display = 'none';
     body.appendChild(outcomeBanner);
 
-    // 1-Tap Action Buttons
+    // 4. Sculpted Backlit Contestant Lock-In Paddles (`TRUST 'EM` vs `CALL BLUFF!`)
     const btnGrid = document.createElement('div');
-    btnGrid.style.cssText = [
-      'display:grid',
-      'grid-template-columns:repeat(auto-fit, minmax(210px, 1fr))',
-      'gap:10px',
-    ].join(';');
+    btnGrid.className = 'ws12-vip-paddles-grid';
 
     const trustBtn = document.createElement('button');
     trustBtn.type = 'button';
-    trustBtn.className = 'ws9-btn ws9-btn-peacock';
-    trustBtn.style.cssText =
-      'flex-direction:column;gap:3px;min-height:62px;padding:10px 14px;';
+    trustBtn.className = 'ws9-btn ws9-btn-peacock ws12-vip-paddle is-trust';
     trustBtn.innerHTML = `
-      <span style="font-size:16px;font-weight:900;">🤝 TRUST 'EM</span>
-      <span style="font-size:11.5px;font-weight:700;opacity:0.95;text-transform:none;">Honest: +$${trustHonestDelta.toLocaleString()} · Bluff: -$${Math.abs(trustBluffDelta).toLocaleString()}</span>
+      <span class="ws12-vip-paddle-main">🤝 TRUST ’EM</span>
+      <span class="ws12-vip-paddle-sub">Honest: +$${trustHonestDelta.toLocaleString()} · Bluff: -$${Math.abs(trustBluffDelta).toLocaleString()}</span>
     `;
 
     const callBtn = document.createElement('button');
     callBtn.type = 'button';
-    callBtn.className = 'ws9-btn ws9-btn-cerise';
-    callBtn.style.cssText =
-      'flex-direction:column;gap:3px;min-height:62px;padding:10px 14px;';
+    callBtn.className = 'ws9-btn ws9-btn-cerise ws12-vip-paddle is-bluff';
     callBtn.innerHTML = `
-      <span style="font-size:16px;font-weight:900;">🚨 CALL BLUFF!</span>
-      <span style="font-size:11.5px;font-weight:700;opacity:0.95;text-transform:none;">Caught: +$${callBluffDelta.toLocaleString()} · Honest: -$${Math.abs(callHonestDelta).toLocaleString()}</span>
+      <span class="ws12-vip-paddle-main">🚨 CALL BLUFF!</span>
+      <span class="ws12-vip-paddle-sub">Caught: +$${callBluffDelta.toLocaleString()} · Honest: -$${Math.abs(callHonestDelta).toLocaleString()}</span>
     `;
 
-    btnGrid.appendChild(trustBtn);
-    btnGrid.appendChild(callBtn);
+    btnGrid.append(trustBtn, callBtn);
     body.appendChild(btnGrid);
 
-    card.appendChild(header);
-    card.appendChild(body);
+    card.append(header, body);
     backdrop.appendChild(card);
     host.appendChild(backdrop);
 
@@ -297,10 +269,7 @@ export async function openVipBluffModalV9(opts: {
 
       const won = deltaCash > 0;
       outcomeBanner.style.display = 'block';
-      outcomeBanner.style.background = won
-        ? 'var(--ws9-emerald, #15803d)'
-        : 'var(--ws9-cerise, #e6397a)';
-      outcomeBanner.style.color = 'var(--ws9-cream-bright, #fffdf7)';
+      outcomeBanner.dataset.won = String(won);
 
       const headline =
         outcomeKind === 'BLUFF_CAUGHT'
@@ -312,11 +281,14 @@ export async function openVipBluffModalV9(opts: {
               : `😬 FALSE ALARM — HONEST ANSWER! -$${Math.abs(deltaCash).toLocaleString()}`;
 
       outcomeBanner.innerHTML = `
-        <div style="font-size:17px;">${headline}</div>
-        <div style="font-size:12px;font-weight:700;margin-top:4px;opacity:0.95;">Tell Clue: ${scenario.vip.tellHint}</div>
+        <div class="ws12-vip-outcome-head">${headline}</div>
+        <div class="ws12-vip-outcome-tell">Studio Tell: ${scenario.vip.tellHint}</div>
       `;
 
+      let exited = false;
       const finish = (): void => {
+        if (exited) return;
+        exited = true;
         backdrop.remove();
         resolve({
           decision,
@@ -327,16 +299,17 @@ export async function openVipBluffModalV9(opts: {
         });
       };
 
-      // Brief 950ms reveal beat (tap anywhere on banner to advance faster)
-      const timer = window.setTimeout(finish, 950);
-      outcomeBanner.addEventListener(
-        'click',
-        () => {
-          window.clearTimeout(timer);
-          finish();
-        },
-        { once: true },
-      );
+      const timer = window.setTimeout(finish, 1900);
+      window.setTimeout(() => {
+        card.addEventListener(
+          'click',
+          () => {
+            window.clearTimeout(timer);
+            finish();
+          },
+          { once: true },
+        );
+      }, 150);
     };
 
     trustBtn.addEventListener('click', () => handlePick('TRUST'));

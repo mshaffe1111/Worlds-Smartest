@@ -22,9 +22,10 @@ export interface OfflinePackInfo {
   readonly assetCount: number;
 }
 
-export const OFFLINE_SHELL_CACHE = 'ws-fifty-million-shell-v7.6.0-goldmaster-r4';
-export const OFFLINE_DATA_CACHE = 'ws-fifty-million-data-v7.6.0-goldmaster-r4';
+export const OFFLINE_SHELL_CACHE = 'ws-fifty-million-shell-v12.0.0-living-color';
+export const OFFLINE_DATA_CACHE = 'ws-fifty-million-data-v12.0.0-living-color';
 export const OFFLINE_PACKS_STORAGE_KEY = 'ws_offline_packs_v2';
+export const SW_RELOAD_GUARD_KEY = 'ws_sw_upgraded_v7_r12';
 
 const SW_READY_TIMEOUT_MS = 20000;
 const SW_MESSAGE_TIMEOUT_MS = 15000;
@@ -880,7 +881,7 @@ export function subscribeOfflineStatus(cb: OfflineStatusListener): () => void {
 // Broadcast Build Update Check & Clean Cache Refresh (v10.1 Master Control)
 // ============================================================================
 
-export const BROADCAST_BUILD_VERSION = 'v10.1';
+export const BROADCAST_BUILD_VERSION = 'v12.0';
 
 export type BroadcastUpdateStatus =
   | 'UP_TO_DATE'

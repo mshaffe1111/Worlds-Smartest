@@ -48,7 +48,6 @@ import {
 } from '../contracts_v7';
 import {
   CAST_PROFILES_V7,
-  CHALLENGER_PORTRAIT_ASSET_V7,
   FOIL_SPECS_V7,
   LIVE_SCORE_BURN_SHOP_COST_V7,
   MAX_MULT_DRIVER_SLOTS_V7,
@@ -97,6 +96,11 @@ import {
 } from '../../pwa/OfflineServiceWorkerClient';
 import { icon1966 } from '../../v10/StudioIconsAndBadges1966V10';
 import { splitClueForTwoToneMonitorV10 } from '../../v10/CluePresentationFormatterV10';
+import {
+  openContestantCastingModalV12,
+  resolveContestantProfileV12,
+  subscribeContestantProfileV12,
+} from '../../v12/ContestantProfileV12';
 
 function escapeClueHtmlV11(raw: string): string {
   return raw
@@ -172,6 +176,19 @@ export function getFriendlyTvCategoryLabelV7(category: CategoryIdV7): string {
   return FRIENDLY_TV_CATEGORY_LABELS_V7[category] ?? category;
 }
 
+export function isStandalonePwaModeV7(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { standalone?: boolean }) : undefined;
+  if (nav?.standalone === true) return true;
+  try {
+    if (window.matchMedia?.('(display-mode: standalone)').matches) return true;
+    if (window.matchMedia?.('(display-mode: fullscreen)').matches) return true;
+  } catch {
+    // Ignore matchMedia errors
+  }
+  return false;
+}
+
 export function isDocumentFullscreenV7(): boolean {
   if (typeof document === 'undefined') return false;
   const doc = document as Document & {
@@ -183,7 +200,7 @@ export function isDocumentFullscreenV7(): boolean {
 export async function toggleDocumentFullscreenV7(): Promise<{
   readonly ok: boolean;
   readonly isFullscreen: boolean;
-  readonly reason?: 'UNSUPPORTED_IOS' | 'BLOCKED';
+  readonly reason?: 'UNSUPPORTED_IOS' | 'BLOCKED' | 'ALREADY_STANDALONE';
 }> {
   if (typeof document === 'undefined') {
     return { ok: false, isFullscreen: false, reason: 'BLOCKED' };
@@ -206,6 +223,10 @@ export async function toggleDocumentFullscreenV7(): Promise<{
       return { ok: true, isFullscreen: false };
     }
 
+    if (isStandalonePwaModeV7()) {
+      return { ok: true, isFullscreen: true, reason: 'ALREADY_STANDALONE' };
+    }
+
     if (typeof el.requestFullscreen === 'function') {
       await el.requestFullscreen({ navigationUI: 'hide' });
       return { ok: true, isFullscreen: true };
@@ -216,6 +237,9 @@ export async function toggleDocumentFullscreenV7(): Promise<{
     }
     return { ok: false, isFullscreen: false, reason: 'UNSUPPORTED_IOS' };
   } catch {
+    if (isStandalonePwaModeV7()) {
+      return { ok: true, isFullscreen: true, reason: 'ALREADY_STANDALONE' };
+    }
     return { ok: false, isFullscreen: isDocumentFullscreenV7(), reason: 'BLOCKED' };
   }
 }
@@ -759,6 +783,7 @@ export class BroadcastChromeUIV7 {
   private readonly boardModeRibbonEl: HTMLDivElement;
   private readonly boardModeTagEl: HTMLSpanElement;
   private readonly boardModeRuleEl: HTMLSpanElement;
+  private readonly playerTagEl: HTMLSpanElement;
 
   private activeUseFiftyFiftyHandler: (() => void) | null = null;
   private activeUseAudiencePollHandler: (() => void) | null = null;
@@ -863,7 +888,7 @@ export class BroadcastChromeUIV7 {
 
     // YOU Score (Peacock Teal Tally Bar + Contestant Crest + Mechanical Solari Split-Flap Drum)
     this.playerBoxEl = document.createElement('div');
-    this.playerBoxEl.className = 'ws7-solari-box';
+    this.playerBoxEl.className = 'ws7-solari-box ws7-pod-you';
     this.playerBoxEl.dataset.side = 'player';
     this.playerBoxEl.dataset.turnActive = 'true';
     const playerCrestEl = document.createElement('div');
@@ -878,6 +903,7 @@ export class BroadcastChromeUIV7 {
     const playerTag = document.createElement('span');
     playerTag.className = 'ws7-solari-tag';
     playerTag.textContent = 'YOU';
+    this.playerTagEl = playerTag;
     this.streakChipEl = document.createElement('span');
     this.streakChipEl.className = 'ws7-streak-chip';
     this.streakChipEl.dataset.active = 'false';
@@ -917,7 +943,7 @@ export class BroadcastChromeUIV7 {
 
     // CHAMPION Score (Vermilion Tally Lamp + Rival Name + Clean Brass Monitor Emoting Bust!)
     this.rivalBoxEl = document.createElement('div');
-    this.rivalBoxEl.className = 'ws7-solari-box';
+    this.rivalBoxEl.className = 'ws7-solari-box ws7-pod-rival';
     this.rivalBoxEl.dataset.side = 'rival';
     this.rivalBoxEl.dataset.turnActive = 'false';
     this.rivalBoxEl.title = 'Tap to inspect Champion Scouting Notebook & Dossier!';
@@ -1154,8 +1180,17 @@ export class BroadcastChromeUIV7 {
       }
     };
     document.addEventListener('pointerdown', closeDrawerOnOutside);
+    const unsubContestantV12 = subscribeContestantProfileV12(() => {
+      this.syncPlayerContestantChrome();
+    });
+    const onResizeSyncTag = (): void => {
+      this.syncPlayerContestantChrome();
+    };
+    window.addEventListener('resize', onResizeSyncTag);
     this.detachChromeListeners.push(() => {
       document.removeEventListener('pointerdown', closeDrawerOnOutside);
+      window.removeEventListener('resize', onResizeSyncTag);
+      unsubContestantV12();
     });
 
     this.hudActionStripEl = document.createElement('div');
@@ -1320,7 +1355,13 @@ export class BroadcastChromeUIV7 {
     this.blitzTimeDeltaEl.className = 'ws9-blitz-delta-burst ws7-hidden';
     this.blitzTimeDeltaEl.dataset.kind = 'gain';
 
+    const rcaOnAirJewel = document.createElement('span');
+    rcaOnAirJewel.className = 'ws12-rca-onair-jewel';
+    rcaOnAirJewel.setAttribute('aria-hidden', 'true');
+    rcaOnAirJewel.innerHTML = '<span class="ws12-rca-ruby-bulb"></span><span class="ws12-rca-onair-txt">ON AIR</span>';
+
     headerRight.append(
+      rcaOnAirJewel,
       this.clueStakesChipEl,
       this.clueTipBtnEl,
       this.clueTimerPillEl,
@@ -1633,21 +1674,23 @@ export class BroadcastChromeUIV7 {
   }
 
   public syncFullscreenButtonState(): void {
-    const active = isDocumentFullscreenV7();
+    const active = isDocumentFullscreenV7() || isStandalonePwaModeV7();
     const modalFsBtn = this.utilityModalStageEl?.querySelector<HTMLButtonElement>(
       'button[data-action="toggle-fullscreen"]',
     );
     if (modalFsBtn) {
       modalFsBtn.className = active ? 'ws7-teal-btn' : 'ws7-secondary-btn';
       modalFsBtn.setAttribute('aria-pressed', String(active));
-      modalFsBtn.innerHTML = `${icon1966(active ? 'EXIT_FULLSCREEN' : 'FULLSCREEN', 16)}<span>${active ? 'EXIT FULL SCREEN' : 'ENTER FULL SCREEN'}</span>`;
+      modalFsBtn.innerHTML = `${icon1966(active ? 'EXIT_FULLSCREEN' : 'FULLSCREEN', 16)}<span>${active ? (isStandalonePwaModeV7() && !isDocumentFullscreenV7() ? 'FULL-SCREEN TV ACTIVE' : 'EXIT FULL SCREEN') : 'ENTER FULL SCREEN'}</span>`;
     }
   }
 
   public async handleFullscreenToggle(): Promise<void> {
     const res = await toggleDocumentFullscreenV7();
     this.syncFullscreenButtonState();
-    if (!res.ok && res.reason === 'UNSUPPORTED_IOS') {
+    if (res.reason === 'ALREADY_STANDALONE') {
+      this.showLiveToast('✓ Full-Screen TV Mode Active!', 'emerald', 2800);
+    } else if (!res.ok && res.reason === 'UNSUPPORTED_IOS') {
       this.showLiveToast(
         'IPHONE FULL SCREEN: Tap Safari Share → “Add to Home Screen” for full-screen TV mode!',
         'brass',
@@ -1859,18 +1902,78 @@ export class BroadcastChromeUIV7 {
     );
   }
 
+  public syncPlayerContestantChrome(): void {
+    const meta = resolveContestantProfileV12();
+    this.playerCrestEl.style.backgroundImage = `url("${meta.portraitUrl}")`;
+    this.playerCrestEl.style.backgroundSize = 'cover';
+    this.playerCrestEl.style.backgroundPosition = 'center';
+    this.playerCrestEl.style.backgroundRepeat = 'no-repeat';
+
+    const fullTag = meta.displayName;
+    const words = fullTag.trim().split(/\s+/).filter(Boolean);
+    let compactTag = fullTag;
+    if (fullTag.length > 9 && words.length >= 2) {
+      if (words[0].length <= 6) {
+        compactTag = `${words[0]} ${words[1].charAt(0)}.`;
+      } else {
+        compactTag = words[0];
+      }
+    }
+    // Guard ultra-wide single-word tags (e.g. 12 'W'/'M' glyphs) so they never half-slice on 360px phones at 13px
+    if (typeof document !== 'undefined' && compactTag.length > 7) {
+      const mCanvas =
+        (BroadcastChromeUIV7 as unknown as { _tagMeasureCanvas?: HTMLCanvasElement })
+          ._tagMeasureCanvas ??
+        ((BroadcastChromeUIV7 as unknown as { _tagMeasureCanvas?: HTMLCanvasElement })
+          ._tagMeasureCanvas = document.createElement('canvas'));
+      const mCtx = mCanvas.getContext('2d');
+      if (mCtx) {
+        mCtx.font = '900 13px "Jost", "Plus Jakarta Sans", sans-serif';
+        const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
+        const maxBudgetPx = vw < 380 ? 82 : 93;
+        const trackedWidth = (s: string): number =>
+          mCtx.measureText(s).width - Math.max(0, s.length - 1) * 0.39;
+        if (trackedWidth(compactTag) > maxBudgetPx) {
+          let fit = compactTag;
+          while (fit.length > 5 && trackedWidth(fit) > maxBudgetPx - 1) {
+            fit = fit.slice(0, -1);
+          }
+          compactTag = fit.trim();
+        }
+      }
+    }
+
+    if (
+      this.playerTagEl.dataset.boundFull !== fullTag ||
+      this.playerTagEl.dataset.boundShort !== compactTag
+    ) {
+      this.playerTagEl.dataset.boundFull = fullTag;
+      this.playerTagEl.dataset.boundShort = compactTag;
+      this.playerTagEl.innerHTML = '';
+      const fullSpan = document.createElement('span');
+      fullSpan.className = 'ws7-champ-name-full';
+      fullSpan.textContent = fullTag;
+      const shortSpan = document.createElement('span');
+      shortSpan.className = 'ws7-champ-name-short';
+      shortSpan.textContent = compactTag;
+      this.playerTagEl.append(fullSpan, shortSpan);
+    }
+    this.playerTagEl.title = fullTag;
+    this.playerTagEl.dataset.nameLen =
+      fullTag.length > 8 ? 'long' : fullTag.length > 5 ? 'med' : 'short';
+  }
+
   public showTopBroadcastBug(
     visible: boolean = true,
     showRightWingControls: boolean = true,
   ): void {
-    if (visible && !this.topBugPortraitsBound) {
-      this.topBugPortraitsBound = true;
-      this.playerCrestEl.style.backgroundImage = `url("${CHALLENGER_PORTRAIT_ASSET_V7}")`;
-      this.playerCrestEl.style.backgroundSize = '200% 200%';
-      this.playerCrestEl.style.backgroundPosition = '0% 0%';
-      this.playerCrestEl.style.backgroundRepeat = 'no-repeat';
-      if (!this.rivalMedallionEl.dataset.castId) {
-        this.bindPortraitAsset(this.rivalMedallionEl, 'CARMEN_DELGADO', 'POISED');
+    if (visible) {
+      this.syncPlayerContestantChrome();
+      if (!this.topBugPortraitsBound) {
+        this.topBugPortraitsBound = true;
+        if (!this.rivalMedallionEl.dataset.castId) {
+          this.bindPortraitAsset(this.rivalMedallionEl, 'CARMEN_DELGADO', 'POISED');
+        }
       }
     }
     this.topBugWrapEl.classList.toggle('ws7-hidden', !visible);
@@ -2012,15 +2115,16 @@ export class BroadcastChromeUIV7 {
       const tapeBand = document.createElement('div');
       tapeBand.className = 'ws7-curtain-tape-band';
 
+      const playerMeta = resolveContestantProfileV12();
       const duelCirclesWrap = document.createElement('div');
       duelCirclesWrap.className = 'ws7-curtain-duel-circles';
       const youPic = document.createElement('div');
       youPic.className = 'ws7-gouache-medallion';
       youPic.dataset.size = 'lg';
       youPic.dataset.side = 'player';
-      youPic.style.backgroundImage = `url("${CHALLENGER_PORTRAIT_ASSET_V7}")`;
-      youPic.style.backgroundSize = '200% 200%';
-      youPic.style.backgroundPosition = '0% 0%';
+      youPic.style.backgroundImage = `url("${playerMeta.portraitUrl}")`;
+      youPic.style.backgroundSize = 'cover';
+      youPic.style.backgroundPosition = 'center';
       youPic.style.backgroundRepeat = 'no-repeat';
 
       const vsCoin = document.createElement('span');
@@ -2035,19 +2139,38 @@ export class BroadcastChromeUIV7 {
       duelCirclesWrap.append(youPic, vsCoin, pic);
 
       const rawQuote = (spec.quoteLine ?? profile.bio ?? profile.signatureTellText).trim();
-      const firstSentenceMatch = rawQuote.match(/^[^.!?]+[.!?]/);
-      const compactQuote =
-        rawQuote.length <= 115
-          ? rawQuote
-          : firstSentenceMatch && firstSentenceMatch[0].length <= 120
-            ? firstSentenceMatch[0]
-            : `${rawQuote.slice(0, 108).replace(/\s+\S*$/, '')}!`;
+      const formatCompletePhraseQuote = (text: string): string => {
+        if (text.length <= 122) return text;
+        const firstSent = text.match(/^[^.!?]+[.!?]/);
+        if (firstSent && firstSent[0].length <= 126) {
+          return firstSent[0];
+        }
+        const windowSlice = text.slice(0, 118);
+        const clauseBreak = Math.max(
+          windowSlice.lastIndexOf('; '),
+          windowSlice.lastIndexOf(' — '),
+          windowSlice.lastIndexOf('—'),
+          windowSlice.lastIndexOf(': '),
+          windowSlice.lastIndexOf(', '),
+        );
+        if (clauseBreak >= 42) {
+          const cleanClause = windowSlice.slice(0, clauseBreak).replace(/[,;:\s—–-]+$/, '').trim();
+          return /[.!?]$/.test(cleanClause) ? cleanClause : `${cleanClause}.`;
+        }
+        const wordSafe = windowSlice
+          .replace(/\s+\S*$/, '')
+          .replace(/\s+(?:and|or|but|with|from|into|over|under|while|where|when|who|that|which|the|a|an|of|in|on|at|to|for|by)$/i, '')
+          .replace(/[,;:\s—–-]+$/, '')
+          .trim();
+        return /[.!?]$/.test(wordSafe) ? wordSafe : `${wordSafe}.`;
+      };
+      const compactQuote = formatCompletePhraseQuote(rawQuote);
 
       const meta = document.createElement('div');
       meta.style.flex = '1 1 auto';
       meta.style.minWidth = '0';
       meta.innerHTML = `
-        <div class="ws7-curtain-role-kicker">YOU · CHALLENGER VS. ${shortRole}</div>
+        <div class="ws7-curtain-role-kicker">${playerMeta.displayName} · CHALLENGER VS. ${shortRole}</div>
         <div class="ws7-curtain-champ-name">${profile.name}</div>
         <div class="ws7-curtain-trait-pill">${traitTag}</div>
         <div class="ws7-curtain-quote">${formatOrphanProofCopyV7(compactQuote)}</div>
@@ -2338,6 +2461,7 @@ export class BroadcastChromeUIV7 {
     this.censorPaddleBtn.classList.toggle('ws7-hidden', isBlitz);
 
     this.liveMatchScoreForShop = Math.max(0, Math.floor(snap.playerCash));
+    this.syncPlayerContestantChrome();
     this.applyPodiumTrimToPlayerBox(snap.podiumTrimId);
     this.animateSolariScore(
       this.playerRoller,
@@ -3013,8 +3137,8 @@ export class BroadcastChromeUIV7 {
       const heading = document.createElement('h2');
       heading.className = 'ws7-display-title';
       heading.textContent = isBetweenEpisodes
-        ? 'Adjust Your Contestant Perks for Next Broadcast'
-        : 'Pick Your Contestant Style Before Going Live';
+        ? 'Adjust Your Day Job & Scoring Perk'
+        : 'Pick Your Day Job & Scoring Perk';
       masthead.append(topRow, heading);
 
       const body = document.createElement('div');
@@ -3043,8 +3167,8 @@ export class BroadcastChromeUIV7 {
             btn.className = 'ws7-stamp-option';
             btn.dataset.stamped = active ? 'true' : 'false';
             btn.innerHTML = `
-              <strong style="font-size:15.5px;color:#121a2b;">${item.title}</strong>
-              <span style="font-size:14px;color:#384660;font-weight:600;line-height:1.35;">${formatOrphanProofCopyV7(item.perk)}</span>
+              <strong style="font-size:14px;color:#121a2b;line-height:1.15;">${item.title}</strong>
+              <span style="font-size:13px;color:#384660;font-weight:600;line-height:1.22;">${formatOrphanProofCopyV7(item.perk)}</span>
               ${active ? '<span class="ws7-wet-ink-badge">SELECTED ✓</span>' : ''}
             `;
             btn.addEventListener('click', () => {
@@ -3191,6 +3315,7 @@ export class BroadcastChromeUIV7 {
         )
         .join(' · ');
 
+      const playerCallMeta = resolveContestantProfileV12();
       const rivalCard = document.createElement('div');
       rivalCard.className = 'ws7-cast-card';
       const duelPics = document.createElement('div');
@@ -3199,9 +3324,9 @@ export class BroadcastChromeUIV7 {
       youCallPic.className = 'ws7-gouache-medallion';
       youCallPic.dataset.size = 'lg';
       youCallPic.dataset.side = 'player';
-      youCallPic.style.backgroundImage = `url("${CHALLENGER_PORTRAIT_ASSET_V7}")`;
-      youCallPic.style.backgroundSize = '200% 200%';
-      youCallPic.style.backgroundPosition = '0% 0%';
+      youCallPic.style.backgroundImage = `url("${playerCallMeta.portraitUrl}")`;
+      youCallPic.style.backgroundSize = 'cover';
+      youCallPic.style.backgroundPosition = 'center';
       youCallPic.style.backgroundRepeat = 'no-repeat';
       const callVsCoin = document.createElement('span');
       callVsCoin.className = 'ws7-curtain-vs-coin';
@@ -3213,7 +3338,7 @@ export class BroadcastChromeUIV7 {
       duelPics.append(youCallPic, callVsCoin, rivalPic);
       const rivalMeta = document.createElement('div');
       rivalMeta.innerHTML = `
-        <div style="font-family:var(--ws7-font-broadcast);font-size:14px;color:#ff9c78;font-weight:800;letter-spacing:0.06em;">YOU VS. TONIGHT’S CHAMPION</div>
+        <div style="font-family:var(--ws7-font-broadcast);font-size:14px;color:#ff9c78;font-weight:800;letter-spacing:0.06em;">${playerCallMeta.displayName} VS. TONIGHT’S CHAMPION</div>
         <div style="font-size:19px;font-weight:800;color:#fff7e6;margin:2px 0;">${rivalProfile.name}</div>
         <div style="font-size:14px;color:#ffd56b;font-weight:700;">Scouted Weak Spots: ${friendlyWeakList}</div>
       `;
@@ -4410,10 +4535,12 @@ export class BroadcastChromeUIV7 {
       body.className = 'ws7-sheet-body ws7-final-wager-body';
 
       // Compact Host Grant Bellamy Strip
+      const wagerPlayerMeta = resolveContestantProfileV12();
       const hostStrip = document.createElement('div');
       hostStrip.className = 'ws7-host-desk-strip ws7-final-wager-host';
       const hostPic = document.createElement('div');
       hostPic.className = 'ws7-host-desk-avatar';
+      hostPic.dataset.size = 'md';
       hostPic.style.backgroundImage = `url("${EMCEE_MEDALLION_ASSET_V7}")`;
       hostPic.style.backgroundSize = '200% 200%';
       hostPic.style.backgroundPosition = EMCEE_SPRITE_POSITIONS_V7.INTENSE;
@@ -4430,7 +4557,7 @@ export class BroadcastChromeUIV7 {
       scoreBand.className = 'ws7-final-wager-scores';
       scoreBand.innerHTML = `
         <div class="ws7-final-score-cell" data-side="player">
-          <span class="ws7-final-score-tag">YOU${hasHouseFloor ? ' · $500 GRUDGE MAX' : ''}</span>
+          <span class="ws7-final-score-tag" style="display:inline-flex;align-items:center;gap:6px;"><span style="width:20px;height:20px;border-radius:50%;background:url('${wagerPlayerMeta.portraitUrl}') center/cover no-repeat;box-shadow:inset 0 0 0 1.5px #ffd56b;flex-shrink:0;"></span><span>${wagerPlayerMeta.displayName}${hasHouseFloor ? ' · $500 GRUDGE MAX' : ''}</span></span>
           <span class="ws7-final-score-val">$${playerCash.toLocaleString()}</span>
         </div>
         <div class="ws7-final-score-cell" data-side="rival">
@@ -4554,11 +4681,12 @@ export class BroadcastChromeUIV7 {
       card.style.cursor = 'pointer';
       card.style.setProperty('--ws7-dwell-ms', `${dwellMs}ms`);
 
+      const revealPlayerMeta = resolveContestantProfileV12();
       const crest = document.createElement('div');
       crest.className = 'ws7-theater-crest';
       crest.dataset.verdict = playerWonShow ? 'correct' : spec.playerCorrect ? 'partial' : 'wrong';
       crest.textContent = playerWonShow
-        ? '★ FINAL WAGER SHOWDOWN · YOU WIN! ★'
+        ? `★ FINAL WAGER SHOWDOWN · ${revealPlayerMeta.isCustomNamed ? `${revealPlayerMeta.displayName} WINS!` : 'YOU WIN!'} ★`
         : '★ FINAL BROADCAST WAGER TALLY ★';
 
       const creamBand = document.createElement('div');
@@ -4620,7 +4748,7 @@ export class BroadcastChromeUIV7 {
       playerCard.dataset.verdict = spec.playerCorrect ? 'hit' : 'miss';
       playerCard.innerHTML = `
         <div class="ws7-final-podium-top">
-          <span>★ YOU (PODIUM ONE)</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:18px;height:18px;border-radius:50%;background:url('${revealPlayerMeta.portraitUrl}') center/cover no-repeat;box-shadow:inset 0 0 0 1.5px #ffd56b;flex-shrink:0;"></span><span>★ ${revealPlayerMeta.displayName} (PODIUM ONE)</span></span>
           <span class="ws7-final-podium-wager">WAGERED $${spec.playerWager.toLocaleString()}</span>
         </div>
         <div class="ws7-final-podium-ans">“${spec.playerAnswerText}”</div>
@@ -4934,11 +5062,12 @@ export class BroadcastChromeUIV7 {
         }
 
         // Full-Bleed Pablo Ferro Score Showdown Split Banner
+        const ceremonyPlayerMeta = resolveContestantProfileV12();
         const playerSideTag = isCoChamp
-          ? '★ YOU (CO-CHAMPION)'
+          ? `★ ${ceremonyPlayerMeta.displayName} (CO-CHAMPION)`
           : summary.wonMatch
-            ? '★ YOU (WINNER)'
-            : 'YOU';
+            ? `★ ${ceremonyPlayerMeta.displayName} (WINNER)`
+            : ceremonyPlayerMeta.displayName;
         const rivalSideTag = isCoChamp
           ? `★ ${rivalName.toUpperCase()} (CO-CHAMPION)`
           : !summary.wonMatch && !isZeroZeroTie
@@ -4948,7 +5077,7 @@ export class BroadcastChromeUIV7 {
         versus.className = 'ws7-ceremony-versus';
         versus.innerHTML = `
           <div class="ws7-ceremony-side" data-side="player">
-            <span style="font-family:var(--ws7-font-broadcast);font-size:14px;font-weight:900;letter-spacing:0.08em;color:#ffd56b;">${playerSideTag}</span>
+            <span style="display:inline-flex;align-items:center;gap:6px;font-family:var(--ws7-font-broadcast);font-size:14px;font-weight:900;letter-spacing:0.08em;color:#ffd56b;"><span style="width:24px;height:24px;border-radius:50%;background:url('${ceremonyPlayerMeta.portraitUrl}') center/cover no-repeat;border:1.5px solid #ffd56b;flex-shrink:0;"></span><span>${playerSideTag}</span></span>
             <span class="ws7-ceremony-score-big">$${Math.floor(playerMatchScore).toLocaleString()}</span>
           </div>
           <div class="ws7-ceremony-side" data-side="rival">
@@ -4967,6 +5096,11 @@ export class BroadcastChromeUIV7 {
           ),
         );
         const epSerial = String(blueprint.episodeNumber).padStart(3, '0');
+        const payeeText = isCoChamp
+          ? `PAY TO THE ORDER OF: ${ceremonyPlayerMeta.isCustomNamed ? `${ceremonyPlayerMeta.displayName} · CO-CHAMPION` : 'STUDIO 6A CO-CHAMPION'}`
+          : summary.wonMatch
+            ? `PAY TO THE ORDER OF: ${ceremonyPlayerMeta.isCustomNamed ? ceremonyPlayerMeta.displayName : 'STUDIO 6A RETURNING CHAMPION'}`
+            : `CERTIFIED COMEBACK VOUCHER · HELD FOR ${ceremonyPlayerMeta.displayName}`;
         const checkEl = document.createElement('div');
         checkEl.className = 'ws7-winners-check-1966';
         checkEl.innerHTML = `
@@ -4984,13 +5118,7 @@ export class BroadcastChromeUIV7 {
               </svg>
               <div style="min-width:0;flex:1 1 auto;">
                 <div class="ws7-check-bank-kicker" style="font-family:var(--ws7-font-broadcast);font-size:14px;font-weight:900;color:#0f3a4d;letter-spacing:0.05em;">IBC · 30 ROCKEFELLER PLAZA, N.Y. · NO. 1966-${epSerial}</div>
-                <div class="ws7-check-payee-line" style="font-size:15px;font-weight:800;color:#121a2b;margin-top:1px;">${
-                  isCoChamp
-                    ? 'PAY TO THE ORDER OF: STUDIO 6A CO-CHAMPION'
-                    : summary.wonMatch
-                      ? 'PAY TO THE ORDER OF: STUDIO 6A RETURNING CHAMPION'
-                      : 'CERTIFIED COMEBACK VOUCHER · HELD FOR NEXT BROADCAST'
-                }</div>
+                <div class="ws7-check-payee-line" style="font-size:15px;font-weight:800;color:#121a2b;margin-top:1px;">${payeeText}</div>
               </div>
             </div>
             <div class="ws7-check-words-line">${this.formatCheckAmountWords1966(checkAmount)}</div>
@@ -5046,7 +5174,8 @@ export class BroadcastChromeUIV7 {
         wheelCaption.style.fontSize = '14px';
         wheelCaption.style.fontWeight = '900';
         wheelCaption.style.color = '#ffd56b';
-        wheelCaption.textContent = `NETWORK BUYOUT: ${save.lienSegmentsPaid} / 12 SPOKES`;
+        wheelCaption.style.lineHeight = '1.22';
+        wheelCaption.textContent = `NETWORK BUYOUT: ${save.lienSegmentsPaid}\u00A0/\u00A012\u00A0SPOKES`;
         wheelMeta.appendChild(wheelCaption);
 
         if (
@@ -5087,11 +5216,11 @@ export class BroadcastChromeUIV7 {
         summaryFoldStrip.innerHTML = `
           <div class="ws7-ceremony-summary-cell">
             <span class="ws7-ceremony-summary-kicker">PURSE &amp; BUYOUT WHEEL</span>
-            <span class="ws7-ceremony-summary-val">CLEAN +$${summary.cleanCashAdded.toLocaleString()} · SPOKES ${save.lienSegmentsPaid}/12</span>
+            <span class="ws7-ceremony-summary-val">CLEAN +$${summary.cleanCashAdded.toLocaleString()} · SPOKES\u00A0${save.lienSegmentsPaid}/12</span>
           </div>
           <div class="ws7-ceremony-summary-cell">
             <span class="ws7-ceremony-summary-kicker">${nextCliff ? `NEXT: ${nextCliff.episodeCode}` : `NEXT: ${formatEpisodeCodeV7(summary.nextEpisodeNumber)}`}</span>
-            <span class="ws7-ceremony-summary-val">${nextCliff ? `${nextCliff.title} · vs ${CAST_PROFILES_V7[nextCliff.rivalId]?.name ?? 'Champ'}` : `Backstage $${save.contrabandTrunkCash.toLocaleString()} · Grudge $${save.grudgeBountyPool.toLocaleString()}`}</span>
+            <span class="ws7-ceremony-summary-val">${nextCliff ? `<span style="display:block;">${formatOrphanProofCopyV7(nextCliff.title)}</span><span style="display:block;color:#ffd56b;font-size:13px;">vs\u00A0${formatOrphanProofCopyV7(CAST_PROFILES_V7[nextCliff.rivalId]?.name ?? 'Champ')}</span>` : formatOrphanProofCopyV7(`Backstage $${save.contrabandTrunkCash.toLocaleString()} · Grudge $${save.grudgeBountyPool.toLocaleString()}`)}</span>
           </div>
         `;
 
@@ -5282,7 +5411,8 @@ export class BroadcastChromeUIV7 {
           const statsBtn = document.createElement('button');
           statsBtn.type = 'button';
           statsBtn.className = 'ws7-secondary-btn';
-          statsBtn.textContent = 'STATS & CHARTS';
+          statsBtn.innerHTML =
+            '<span class="ws7-shop-full">STATS &amp; CHARTS</span><span class="ws7-shop-compact">STATS</span>';
           statsBtn.addEventListener('click', () => {
             this.callbacks.onOpenCareerStats?.();
           });
@@ -5293,7 +5423,8 @@ export class BroadcastChromeUIV7 {
           const creditsBtn = document.createElement('button');
           creditsBtn.type = 'button';
           creditsBtn.className = 'ws7-secondary-btn';
-          creditsBtn.textContent = '1966 CREDITS ▶';
+          creditsBtn.innerHTML =
+            '<span class="ws7-shop-full">1966 CREDITS ▶</span><span class="ws7-shop-compact">CREDITS ▶</span>';
           creditsBtn.addEventListener('click', () => {
             this.callbacks.onPlayEndCredits?.();
           });
@@ -5535,28 +5666,95 @@ export class BroadcastChromeUIV7 {
   }
 
   private buildBrassLienWheelSvg(paidCount: number): string {
-    const spokes: string[] = [];
+    const uid = `ws12Lien${Math.max(0, Math.min(12, paidCount))}`;
+    const wedges: string[] = [];
+    const ribs: string[] = [];
+    const bulbs: string[] = [];
+    const unpaidPalette = ['#008B94', '#1746A2', '#007580'] as const;
+    const cx = 74;
+    const cy = 74;
+    const rIn = 25.5;
+    const rBand = 46;
+    const rOut = 60.5;
+    const rBulb = 66.2;
+
     for (let i = 0; i < 12; i += 1) {
-      const a0 = ((i * 30 - 90) * Math.PI) / 180;
-      const a1 = (((i + 1) * 30 - 92) * Math.PI) / 180;
-      const rIn = 24;
-      const rOut = 60;
-      const x1 = 68 + Math.cos(a0) * rIn;
-      const y1 = 68 + Math.sin(a0) * rIn;
-      const x2 = 68 + Math.cos(a0) * rOut;
-      const y2 = 68 + Math.sin(a0) * rOut;
-      const x3 = 68 + Math.cos(a1) * rOut;
-      const y3 = 68 + Math.sin(a1) * rOut;
-      const x4 = 68 + Math.cos(a1) * rIn;
-      const y4 = 68 + Math.sin(a1) * rIn;
+      const deg0 = i * 30 - 90;
+      const deg1 = (i + 1) * 30 - 90;
+      const a0 = (deg0 * Math.PI) / 180;
+      const a1 = (deg1 * Math.PI) / 180;
+      const x1 = (cx + Math.cos(a0) * rIn).toFixed(2);
+      const y1 = (cy + Math.sin(a0) * rIn).toFixed(2);
+      const x2 = (cx + Math.cos(a0) * rOut).toFixed(2);
+      const y2 = (cy + Math.sin(a0) * rOut).toFixed(2);
+      const x3 = (cx + Math.cos(a1) * rOut).toFixed(2);
+      const y3 = (cy + Math.sin(a1) * rOut).toFixed(2);
+      const x4 = (cx + Math.cos(a1) * rIn).toFixed(2);
+      const y4 = (cy + Math.sin(a1) * rIn).toFixed(2);
+
+      const xb2 = (cx + Math.cos(a0) * rBand).toFixed(2);
+      const yb2 = (cy + Math.sin(a0) * rBand).toFixed(2);
+      const xb3 = (cx + Math.cos(a1) * rBand).toFixed(2);
+      const yb3 = (cy + Math.sin(a1) * rBand).toFixed(2);
+
       const paid = i < paidCount;
-      const fill = paid ? '#f4a91f' : '#13324d';
-      const stroke = paid ? '#fff7e6' : '#0096a6';
-      spokes.push(
-        `<polygon points="${x1.toFixed(1)},${y1.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)} ${x3.toFixed(1)},${y3.toFixed(1)} ${x4.toFixed(1)},${y4.toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>`,
+      const baseFill = paid
+        ? `url(#${uid}GoldWedge)`
+        : unpaidPalette[i % unpaidPalette.length];
+      const capFill = paid ? '#FFF6D6' : '#6FF2FF';
+      const capOpacity = paid ? '0.42' : '0.22';
+
+      wedges.push(
+        `<path d="M ${x1} ${y1} L ${x2} ${y2} A ${rOut} ${rOut} 0 0 1 ${x3} ${y3} L ${x4} ${y4} A ${rIn} ${rIn} 0 0 0 ${x1} ${y1} Z" fill="${baseFill}" stroke="#D99018" stroke-width="1.2"/>`,
+        `<path d="M ${xb2} ${yb2} L ${x2} ${y2} A ${rOut} ${rOut} 0 0 1 ${x3} ${y3} L ${xb3} ${yb3} A ${rBand} ${rBand} 0 0 0 ${xb2} ${yb2} Z" fill="${capFill}" fill-opacity="${capOpacity}"/>`,
+      );
+      ribs.push(
+        `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2A1408" stroke-opacity="0.6" stroke-width="2.6" stroke-linecap="round"/>`,
+        `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="url(#${uid}SpokeBrass)" stroke-width="1.45" stroke-linecap="round"/>`,
+      );
+
+      const bMid = (((deg0 + deg1) * 0.5) * Math.PI) / 180;
+      const bx = (cx + Math.cos(bMid) * rBulb).toFixed(2);
+      const by = (cy + Math.sin(bMid) * rBulb).toFixed(2);
+      bulbs.push(
+        `<circle cx="${bx}" cy="${by}" r="4.1" fill="#FFD166" fill-opacity="${paid ? '0.52' : '0.26'}"/>`,
+        `<circle cx="${bx}" cy="${by}" r="2.45" fill="${paid ? '#FFFDF4' : '#FFD166'}" stroke="#7A4608" stroke-width="0.7"/>`,
       );
     }
-    return `<svg class="ws7-lien-svg" viewBox="0 0 136 136" aria-label="12-Segment Network Buyout Wheel"><circle cx="68" cy="68" r="64" fill="#5c301b" stroke="#d9a441" stroke-width="2.5"/>${spokes.join('')}<circle cx="68" cy="68" r="21" fill="#3e2012" stroke="#f4a91f" stroke-width="2.2"/><text x="68" y="73" text-anchor="middle" fill="#fff7e6" font-family="Jost, sans-serif" font-size="14" font-weight="900">${paidCount}/12</text></svg>`;
+
+    return `<svg class="ws7-lien-svg" viewBox="0 0 148 148" aria-label="12-Segment Network Buyout Wheel">
+      <defs>
+        <linearGradient id="${uid}RimBrass" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#FFF2B8"/>
+          <stop offset="38%" stop-color="#F2A922"/>
+          <stop offset="76%" stop-color="#B87308"/>
+          <stop offset="100%" stop-color="#FFE082"/>
+        </linearGradient>
+        <linearGradient id="${uid}GoldWedge" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#FFE694"/>
+          <stop offset="55%" stop-color="#F4A91F"/>
+          <stop offset="100%" stop-color="#C87A0A"/>
+        </linearGradient>
+        <linearGradient id="${uid}SpokeBrass" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#FFE89E"/>
+          <stop offset="100%" stop-color="#C88212"/>
+        </linearGradient>
+        <radialGradient id="${uid}HubCap" cx="40%" cy="35%" r="68%">
+          <stop offset="0%" stop-color="#FFF6D6"/>
+          <stop offset="48%" stop-color="#E5A220"/>
+          <stop offset="100%" stop-color="#5C301B"/>
+        </radialGradient>
+      </defs>
+      <circle cx="${cx}" cy="${cy}" r="71.5" fill="#4A2411" stroke="url(#${uid}RimBrass)" stroke-width="3.2"/>
+      <circle cx="${cx}" cy="${cy}" r="62.2" fill="#2A1408" stroke="#FFD166" stroke-opacity="0.55" stroke-width="1.1"/>
+      ${wedges.join('')}
+      ${ribs.join('')}
+      ${bulbs.join('')}
+      <polygon points="${cx},${cy - 9} ${cx - 4.5},${cy - 1} ${cx + 4.5},${cy - 1}" fill="#FF6B35" stroke="#FFFDF7" stroke-width="0.9" transform="translate(0, -53)"/>
+      <circle cx="${cx}" cy="${cy}" r="24" fill="url(#${uid}HubCap)" stroke="#FFF3C4" stroke-width="1.8"/>
+      <circle cx="${cx}" cy="${cy}" r="19.2" fill="#3E1E0E" stroke="#F4A91F" stroke-width="1.4"/>
+      <text x="${cx}" y="${cy + 4.8}" text-anchor="middle" fill="#FFF8E7" font-family="Jost, sans-serif" font-size="13.5" font-weight="900">${paidCount}/12</text>
+    </svg>`;
   }
 
   // --------------------------------------------------------------------------
@@ -6492,7 +6690,9 @@ export class BroadcastChromeUIV7 {
         void (async () => {
           const res = await toggleDocumentFullscreenV7();
           this.syncFullscreenButtonState();
-          if (!res.ok) {
+          if (res.reason === 'ALREADY_STANDALONE') {
+            fsStatusNote = '✓ Full-Screen TV Mode Active!';
+          } else if (!res.ok) {
             fsStatusNote =
               res.reason === 'UNSUPPORTED_IOS'
                 ? 'Tap Safari Share then Add to Home Screen for full-screen mode on iPhone.'
@@ -6598,7 +6798,24 @@ export class BroadcastChromeUIV7 {
         }
       });
 
-      systemBtnRow.append(rulesOptBtn, statsOptBtn);
+      const contestantMeta = resolveContestantProfileV12();
+      const contestantOptBtn = document.createElement('button');
+      contestantOptBtn.type = 'button';
+      contestantOptBtn.dataset.action = 'open-contestant-desk';
+      contestantOptBtn.className = 'ws7-teal-btn';
+      contestantOptBtn.style.minHeight = '48px';
+      contestantOptBtn.style.fontSize = '13.5px';
+      contestantOptBtn.innerHTML = `<span style="width:22px;height:22px;border-radius:50%;background:url('${contestantMeta.portraitUrl}') center/cover no-repeat;border:1.5px solid #ffd56b;flex-shrink:0;"></span><span>🪪 CONTESTANT: ${contestantMeta.displayName} ✎</span>`;
+      contestantOptBtn.addEventListener('click', () => {
+        void openContestantCastingModalV12({
+          root: this.host,
+          onClose: () => {
+            if (this.isUtilityModalOpen()) render();
+          },
+        });
+      });
+
+      systemBtnRow.append(contestantOptBtn, rulesOptBtn, statsOptBtn);
       systemBand.append(systemMeta, systemBtnRow);
 
       if (fsStatusNote) {

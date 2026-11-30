@@ -24,6 +24,7 @@
 
 import type { DailyPercentileRankV8, SeasonIdV7 } from '../contracts_v7';
 import { getAtlasSpriteEntryV9, loadAtlasManifestV9 } from '../../v9/ShowroomAndCatalogsV9';
+import { resolveContestantProfileV12 } from '../../v12/ContestantProfileV12';
 
 export interface WalnutConsoleTvShareSpecV8 {
   readonly episodeNumber: number;
@@ -1650,10 +1651,13 @@ export function renderWalnutConsoleTvShareCanvasV8(
     ctx.restore();
   };
 
+  const sharePlayerMeta = resolveContestantProfileV12();
   drawContestantPodiumPlaque(
     leftDrumX,
-    'CHALLENGER · STUDIO 6A',
-    `YOU ${formatUsd(playerCash)}`,
+    sharePlayerMeta.isCustomNamed
+      ? `${sharePlayerMeta.displayName} · STUDIO 6A`
+      : 'CHALLENGER · STUDIO 6A',
+    `${formatUsd(playerCash)}`,
     true,
     playerCash >= rivalCash,
   );

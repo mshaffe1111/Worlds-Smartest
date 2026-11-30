@@ -89,10 +89,10 @@ function acquireFourShutterDeluxeStylesV8(): void {
     styleEl.id = STYLES_ID_V8;
     document.head.appendChild(styleEl);
   }
-  if (styleEl.dataset.version === 'v8.1-sunlit-shutter-wall') {
+  if (styleEl.dataset.version === 'v12.0-sunlit-shutter-wall') {
     return;
   }
-  styleEl.dataset.version = 'v8.1-sunlit-shutter-wall';
+  styleEl.dataset.version = 'v12.0-sunlit-shutter-wall';
   styleEl.textContent = `
     @keyframes ws8LouverSlideUp {
       0% {
@@ -703,18 +703,20 @@ function acquireFourShutterDeluxeStylesV8(): void {
     .ws8-choice-pad {
       --ws8-pad-accent: #008B94;
       position: relative;
+      overflow: hidden;
       min-height: 52px;
       padding: 6px 9px 6px 8px;
       border: none;
       border-radius: 12px;
       background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0) 45%),
-        linear-gradient(180deg, #FFFDF8 0%, #FFF6E3 68%, #EEDBB8 100%);
+        linear-gradient(128deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 46%),
+        radial-gradient(ellipse 84% 92% at 52% 42%, #FFFFFF 0%, #FFF7E2 60%, #EAD3A8 100%);
       box-shadow:
         inset 0 2px 0 #FFFFFF,
-        inset 5px 0 0 var(--ws8-pad-accent),
-        0 3.5px 0 #B89D6E,
-        0 6px 14px rgba(5, 14, 26, 0.3);
+        inset 5.5px 0 0 var(--ws8-pad-accent),
+        0 0 0 1.4px rgba(217, 164, 65, 0.7),
+        0 3.5px 0 #8F5B1E,
+        0 6px 14px rgba(28, 16, 8, 0.34);
       color: #141B29;
       cursor: pointer;
       text-align: left;
@@ -740,19 +742,25 @@ function acquireFourShutterDeluxeStylesV8(): void {
     }
 
     .ws8-pad-medallion {
-      flex: 0 0 28px;
-      width: 28px;
-      height: 28px;
+      flex: 0 0 30px;
+      width: 30px;
+      height: 30px;
       border-radius: 8px;
-      background: var(--ws8-pad-accent);
+      background:
+        radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.45) 0%, transparent 48%),
+        var(--ws8-pad-accent);
       color: #FFFDF7;
+      border: 1.5px solid #F6D379;
       font-family: var(--ws8-caps);
       font-size: 15px;
       font-weight: 900;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1.5px 3px rgba(10, 20, 34, 0.28);
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
+        0 0 0 1px #8A540C,
+        0 2px 4px rgba(28, 16, 8, 0.32);
     }
 
     .ws8-choice-pad[data-pad-tone="1"] .ws8-pad-medallion {
@@ -1657,12 +1665,14 @@ export function mountFourShutterLadderDeluxeV8(
     if (openCount >= 4) {
       peekBtnEl.disabled = true;
       peekBtnEl.dataset.allOpen = 'true';
+      peekBtnEl.style.display = 'none';
       peekBtnEl.setAttribute('aria-hidden', 'true');
       peekBtnEl.textContent = `ALL 4 SHUTTERS OPEN (${activeMult.toFixed(1)}×)`;
     } else {
       const nextMult = computeActiveShutterMultiplierV8(paidPeeks + 1);
       peekBtnEl.disabled = false;
       peekBtnEl.dataset.allOpen = 'false';
+      peekBtnEl.style.display = '';
       peekBtnEl.removeAttribute('aria-hidden');
       peekBtnEl.innerHTML = `${SHUTTER_KEY_LOUVER_ICON_SVG_V8}<span>PEEK NEXT SHUTTER (DROPS TO ${nextMult.toFixed(1)}×)</span>`;
       peekBtnEl.setAttribute(
@@ -1694,26 +1704,18 @@ export function mountFourShutterLadderDeluxeV8(
 
   const syncClosedDoorBadges = (): void => {
     shutterBays.forEach((bay, sIdx) => {
-      const doorBtn = bay.querySelector<HTMLButtonElement>('.ws8-louver-door:not(.is-retracting)');
-      if (!doorBtn) return;
+      const doorEl = bay.querySelector<HTMLElement>('.ws8-louver-door:not(.is-retracting)');
+      if (!doorEl) return;
       const isNext = sIdx === openCount;
-      doorBtn.dataset.next = isNext ? 'true' : 'false';
-      const subEl = doorBtn.querySelector('.ws8-louver-sub') as HTMLSpanElement | null;
+      doorEl.dataset.next = isNext ? 'true' : 'false';
+      const subEl = doorEl.querySelector('.ws8-louver-sub') as HTMLSpanElement | null;
       if (subEl) {
-        if (isNext) {
-          const nextMult = computeActiveShutterMultiplierV8(paidPeeks + 1);
-          subEl.textContent = `PEEK · ${nextMult.toFixed(1)}×`;
-        } else {
-          const stepsAhead = sIdx - openCount + 1;
-          const futureMult = computeActiveShutterMultiplierV8(paidPeeks + stepsAhead);
-          subEl.textContent = `${futureMult.toFixed(1)}×`;
-        }
+        const stepsAhead = sIdx - openCount + 1;
+        const futureMult = computeActiveShutterMultiplierV8(paidPeeks + stepsAhead);
+        subEl.textContent = isNext
+          ? `NEXT · ${futureMult.toFixed(1)}×`
+          : `TIER · ${futureMult.toFixed(1)}×`;
       }
-      const nextMultForAria = computeActiveShutterMultiplierV8(paidPeeks + 1);
-      doorBtn.setAttribute(
-        'aria-label',
-        `Peek next shutter (Shutter ${openCount + 1}, drops to ${nextMultForAria.toFixed(1)}x)`,
-      );
     });
   };
 
@@ -1728,15 +1730,14 @@ export function mountFourShutterLadderDeluxeV8(
     // Reveal the Warm Broadcast Cream clue plaque underneath, then retract the painted louver door!
     renderOpenPlaqueIntoBay(newlyOpenedIdx, true);
     const bay = shutterBays[newlyOpenedIdx];
-    const doorBtn = bay?.querySelector<HTMLButtonElement>('.ws8-louver-door');
-    if (doorBtn) {
-      doorBtn.disabled = true;
+    const doorEl = bay?.querySelector<HTMLElement>('.ws8-louver-door');
+    if (doorEl) {
       if (reducedMotion) {
-        doorBtn.remove();
+        doorEl.remove();
       } else {
-        doorBtn.classList.add('is-retracting');
+        doorEl.classList.add('is-retracting');
         const id = window.setTimeout(() => {
-          if (!disposed) doorBtn.remove();
+          if (!disposed) doorEl.remove();
         }, 280);
         timers.push(id);
       }
@@ -1746,7 +1747,7 @@ export function mountFourShutterLadderDeluxeV8(
     syncMarqueeAndPeekButton();
   };
 
-  // Mount the 4 physical shutter bays (only revealing clue copy for open shutters!)
+  // Mount the 4 physical shutter bays (single unified Peek button below — closed louvers are non-button plates!)
   for (let sIdx = 0; sIdx < 4; sIdx++) {
     const bay = document.createElement('div');
     bay.className = 'ws8-shutter-bay';
@@ -1758,20 +1759,19 @@ export function mountFourShutterLadderDeluxeV8(
       renderOpenPlaqueIntoBay(sIdx, false);
     } else {
       const spec = SHUTTER_DOOR_SPECS_V8[sIdx] ?? SHUTTER_DOOR_SPECS_V8[1];
-      const doorBtn = document.createElement('button');
-      doorBtn.type = 'button';
-      doorBtn.className = 'ws8-louver-door';
-      doorBtn.dataset.tone = spec.tone;
-      doorBtn.dataset.shutterDoorIdx = String(sIdx);
-      doorBtn.innerHTML = `
+      const doorPlate = document.createElement('div');
+      doorPlate.className = 'ws8-louver-door';
+      doorPlate.style.cursor = 'default';
+      doorPlate.style.pointerEvents = 'none';
+      doorPlate.dataset.tone = spec.tone;
+      doorPlate.dataset.shutterDoorIdx = String(sIdx);
+      doorPlate.setAttribute('aria-hidden', 'true');
+      doorPlate.innerHTML = `
         <span class="ws8-louver-hinges" aria-hidden="true"></span>
         <span class="ws8-louver-title">${spec.doorName}</span>
-        <span class="ws8-louver-sub">PEEK</span>
+        <span class="ws8-louver-sub">SEALED</span>
       `;
-      doorBtn.addEventListener('click', () => {
-        peekNextShutter();
-      });
-      bay.appendChild(doorBtn);
+      bay.appendChild(doorPlate);
     }
   }
 
@@ -1804,6 +1804,9 @@ export function mountFourShutterLadderDeluxeV8(
     if (resolved || locking || disposed || cutChoiceIndices.has(chosenIdx)) return;
     locking = true;
     root.classList.add('is-console-locked');
+    root.querySelectorAll<HTMLButtonElement>('button').forEach((btn) => {
+      btn.disabled = true;
+    });
 
     const activeMult = computeActiveShutterMultiplierV8(paidPeeks);
     const isCorrect = chosenIdx === clue.answerIdx;

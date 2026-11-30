@@ -295,9 +295,9 @@ export function ensureGremlinTheaterStylesV8(doc?: Document): void {
       background:
         radial-gradient(
           ellipse 84% 72% at 50% 44%,
-          rgba(28, 16, 10, 0.14) 0%,
-          rgba(28, 16, 10, 0.34) 64%,
-          rgba(20, 11, 7, 0.48) 100%
+          rgba(28, 16, 10, 0.18) 0%,
+          rgba(28, 16, 10, 0.44) 66%,
+          rgba(20, 11, 7, 0.62) 100%
         );
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
