@@ -5,8 +5,8 @@
  * `cache: 'no-store'` freshness on `localhost` / `127.0.0.1`!
  * ============================================================================ */
 
-const SHELL_CACHE = 'ws-fifty-million-shell-v11.0.0-living-color';
-const DATA_CACHE = 'ws-fifty-million-data-v11.0.0-living-color';
+const SHELL_CACHE = 'ws-fifty-million-shell-v12.0.0-living-color';
+const DATA_CACHE = 'ws-fifty-million-data-v12.0.0-living-color';
 const VALID_CACHES = new Set([SHELL_CACHE, DATA_CACHE]);
 const IS_LOCALHOST =
   self.location.hostname === '127.0.0.1' || self.location.hostname === 'localhost';
@@ -71,6 +71,12 @@ self.addEventListener('activate', (event) => {
       await self.clients.claim();
     })(),
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('fetch', (event) => {
