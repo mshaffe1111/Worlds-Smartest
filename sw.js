@@ -5,8 +5,8 @@
  * `cache: 'no-store'` freshness on `localhost` / `127.0.0.1`!
  * ============================================================================ */
 
-const SHELL_CACHE = 'ws-fifty-million-shell-v10.1.0-living-color';
-const DATA_CACHE = 'ws-fifty-million-data-v10.1.0-living-color';
+const SHELL_CACHE = 'ws-fifty-million-shell-v11.0.0-living-color';
+const DATA_CACHE = 'ws-fifty-million-data-v11.0.0-living-color';
 const VALID_CACHES = new Set([SHELL_CACHE, DATA_CACHE]);
 const IS_LOCALHOST =
   self.location.hostname === '127.0.0.1' || self.location.hostname === 'localhost';
