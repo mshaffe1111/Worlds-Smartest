@@ -24,6 +24,7 @@ import {
   type CareerMedalIdV7,
   type CastIdV7,
   type CategoryIdV7,
+  type ChatterFrequencyV11,
   type ClassicTvTileTwistV7,
   type ClassicTvTileTwistV9,
   type ClueRecordV7,
@@ -38,6 +39,7 @@ import {
   type LienGoalIdV7,
   type NextEpisodeCliffhangerTeaserV7,
   type PortraitEmotionV7,
+  type QuestionCardStyleV7,
   type RivalIdV7,
   type StageViceIdV7,
   type ToyIdV7,
@@ -94,6 +96,38 @@ import {
   type BroadcastUpdateCheckResult,
 } from '../../pwa/OfflineServiceWorkerClient';
 import { icon1966 } from '../../v10/StudioIconsAndBadges1966V10';
+import { splitClueForTwoToneMonitorV10 } from '../../v10/CluePresentationFormatterV10';
+
+function escapeClueHtmlV11(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderTwoToneMonitorMarkupV11(
+  rawStem: string,
+  cardStyle?: QuestionCardStyleV7,
+): { readonly html: string; readonly isLongCore: boolean } {
+  const split = splitClueForTwoToneMonitorV10(rawStem, cardStyle);
+  const leadHtml = split.contextLeadIn
+    ? `<div class="ws11-context-lead-in" data-role="context-lead-in">${escapeClueHtmlV11(formatOrphanProofCopyV7(split.contextLeadIn))}</div>`
+    : '';
+  const rawCoreFormatted = formatOrphanProofCopyV7(split.coreQuestion);
+  const escapedCore = escapeClueHtmlV11(rawCoreFormatted)
+    .replace(
+      /\[\s*_+\s*\]/g,
+      (m) => `<span class="ws7-blank-nowrap ws11-ribbon-blank">${m.replace(/\s+/g, '\u00A0')}</span>`,
+    )
+    .replace(/([?!]+)(["”'’)]*)$/, '<span class="ws11-ribbon-qpop">$1</span>$2');
+  const isLongCore = rawCoreFormatted.length > 115;
+  const ribbonHtml = `<div class="ws11-core-question-ribbon" data-role="core-question-ribbon" data-long="${isLongCore ? 'true' : 'false'}">${escapedCore}</div>`;
+  return {
+    html: `${leadHtml}${ribbonHtml}`,
+    isLongCore,
+  };
+}
 
 // ----------------------------------------------------------------------------
 // 1. Orphan-Proof Copy & Friendly 1966 TV Category + Twist Flare Specs
@@ -382,6 +416,14 @@ export interface BroadcastChromeCallbacksV7 {
   readonly onBlitzPass?: () => void;
   readonly onArmHotMic?: () => void;
   readonly onReplayShowIntro?: () => void;
+  readonly onGetActiveBandstandTrack?: () => {
+    readonly displayTitle: string;
+    readonly jukeboxNumber: number;
+  };
+  readonly onCycleNextBandstandTrack?: () => {
+    readonly displayTitle: string;
+    readonly jukeboxNumber: number;
+  };
 }
 
 export interface TopBugSnapshotV7 {
@@ -437,6 +479,7 @@ export interface QuestionChassisOpenSpecV7 {
   readonly hostIntroLine?: string;
   readonly hostMood?: EmceeMoodV7;
   readonly toyId?: ToyIdV7;
+  readonly cardStyle?: QuestionCardStyleV7;
 }
 
 export interface MatchCurtainRaiserSpecV7 {
@@ -699,8 +742,9 @@ export class BroadcastChromeUIV7 {
   private readonly hostDeskQuipEl: HTMLSpanElement;
   private readonly plainMicroTipEl: HTMLDivElement;
   private readonly clueStemKickerEl: HTMLDivElement;
-  private readonly clueStemEl: HTMLParagraphElement;
+  private readonly clueStemEl: HTMLDivElement;
   private readonly clueStakesMetaEl: HTMLDivElement;
+  private activeRevealDrawerCleanup: (() => void) | null = null;
   private readonly lifelineBarEl: HTMLDivElement;
   private readonly fiftyFiftyBtnEl: HTMLButtonElement;
   private readonly audiencePollBtnEl: HTMLButtonElement;
@@ -1321,11 +1365,11 @@ export class BroadcastChromeUIV7 {
     this.clueStemKickerEl = document.createElement('div');
     this.clueStemKickerEl.className = 'ws7-stem-kicker-pill ws7-hidden';
 
-    this.clueStemEl = document.createElement('p');
-    this.clueStemEl.className = 'ws7-balanced-copy';
+    this.clueStemEl = document.createElement('div');
+    this.clueStemEl.className = 'ws7-balanced-copy ws7-clue-stem ws11-twotone-monitor';
 
     this.clueStakesMetaEl = document.createElement('div');
-    this.clueStakesMetaEl.className = 'ws7-clue-meta-line';
+    this.clueStakesMetaEl.className = 'ws7-clue-meta-line ws7-hidden';
 
     clueBody.append(
       this.plainMicroTipEl,
@@ -1334,7 +1378,7 @@ export class BroadcastChromeUIV7 {
       this.clueStakesMetaEl,
     );
 
-    // Clean borderless lifeline links at bottom (50/50 · Ask Audience · Free Swap)
+    // Compact 1966 Brushed-Brass Micro-Switch Lifelines (50/50 · Audience · Swap)
     this.lifelineBarEl = document.createElement('div');
     this.lifelineBarEl.className = 'ws7-lifeline-bar';
     this.lifelineBarEl.dataset.cols = '3';
@@ -1371,12 +1415,13 @@ export class BroadcastChromeUIV7 {
 
     paddlesGrid.append(this.fiftyFiftyBtnEl, this.audiencePollBtnEl, this.freeSwapBtnEl);
     this.lifelineBarEl.append(paddlesGrid);
+    // Host chatter row purged from inside Question Monitor (Grant speaks via VO for 100% zero-scroll clarity!)
+    this.hostDeskStripEl.classList.add('ws7-hidden');
     vellumPane.append(
       this.twistFlareStripEl,
       this.blitzHudBannerEl,
       this.clueHeaderRowEl,
       timerTrack,
-      this.hostDeskStripEl,
       clueBody,
       this.lifelineBarEl,
     );
@@ -1655,6 +1700,14 @@ export class BroadcastChromeUIV7 {
     animateChangedChars: boolean,
   ): void {
     drumEl.innerHTML = '';
+    drumEl.dataset.lenTier =
+      formatted.length >= 8
+        ? 'xl'
+        : formatted.length >= 7
+          ? 'lg'
+          : formatted.length >= 6
+            ? 'md'
+            : 'sm';
     const lenDiff = formatted.length - prevFormatted.length;
     for (let i = 0; i < formatted.length; i += 1) {
       const ch = formatted[i];
@@ -1668,6 +1721,25 @@ export class BroadcastChromeUIV7 {
       span.textContent = ch;
       drumEl.appendChild(span);
     }
+  }
+
+  public setTopScoresImmediate(playerCash: number, rivalCash: number): void {
+    this.animateSolariScore(
+      this.playerRoller,
+      this.playerDrumEl,
+      this.playerBoxEl,
+      this.playerDeltaPopEl,
+      playerCash,
+      false,
+    );
+    this.animateSolariScore(
+      this.rivalRoller,
+      this.rivalDrumEl,
+      this.rivalBoxEl,
+      this.rivalDeltaPopEl,
+      rivalCash,
+      false,
+    );
   }
 
   private animateSolariScore(
@@ -3290,10 +3362,10 @@ export class BroadcastChromeUIV7 {
     const toyFiftyCopy = ((): { readonly title: string; readonly availSub: string } => {
       switch (this.activeQuestionToyId) {
         case 'TOY_05_RELIEF_GLOBE_3D':
-          return { title: 'HEMISPHERE LOCK', availSub: 'Narrow Globe' };
+          return { title: 'GLOBE LOCK', availSub: 'Narrow Globe' };
         case 'TOY_03_VERNIER_DIAL':
         case 'TOY_10_CLIFFHANGERS_THROTTLE':
-          return { title: 'NARROW RANGE', availSub: 'Highlight Zone' };
+          return { title: '50/50 RANGE', availSub: 'Highlight Zone' };
         case 'TOY_04_BALANCE_SCALE':
         case 'TOY_07_MAIL_SORTER':
         case 'TOY_08_CHRONOLOGY_RAIL':
@@ -3301,7 +3373,7 @@ export class BroadcastChromeUIV7 {
         case 'TOY_12_CONSPIRACY_LASSO':
           return { title: 'SPOT MATCH', availSub: 'Reveal 1 Pair' };
         case 'TOY_14_FOUR_SHUTTER_REEL':
-          return { title: 'SHUTTER PEEK', availSub: 'Next Clue' };
+          return { title: 'PEEK CLUE', availSub: 'Next Clue' };
         default:
           return { title: '50/50 CUT', availSub: 'Cuts 2 Wrong' };
       }
@@ -3314,8 +3386,8 @@ export class BroadcastChromeUIV7 {
 
     this.audiencePollBtnEl.disabled = !audiencePollAvailable;
     this.audiencePollBtnEl.innerHTML = audiencePollAvailable
-      ? renderPaddle(SVG_POLL_BARS_1966, 'ASK AUDIENCE', '50M TV Poll')
-      : renderPaddle(SVG_POLL_BARS_1966, 'ASK AUDIENCE', 'Used This Show');
+      ? renderPaddle(SVG_POLL_BARS_1966, 'AUDIENCE', '50M TV Poll')
+      : renderPaddle(SVG_POLL_BARS_1966, 'AUDIENCE', 'Used This Show');
 
     this.freeSwapBtnEl.disabled = !freeSwapAvailable;
     this.freeSwapBtnEl.innerHTML = freeSwapAvailable
@@ -3324,10 +3396,9 @@ export class BroadcastChromeUIV7 {
   }
 
   public setQuestionPollSummary(summaryText: string): void {
-    const existing = this.clueStakesMetaEl.dataset.baseTags ?? '';
-    this.clueStakesMetaEl.textContent = existing
-      ? `${existing}  ·  ${summaryText}`
-      : summaryText;
+    const clean = summaryText.trim();
+    this.clueStakesMetaEl.textContent = clean;
+    this.clueStakesMetaEl.classList.toggle('ws7-hidden', !clean || this.blitzModeActive);
   }
 
   public updateQuestionHostLine(
@@ -3342,6 +3413,12 @@ export class BroadcastChromeUIV7 {
   }
 
   public openQuestionChassis(spec: QuestionChassisOpenSpecV7): HTMLDivElement {
+    if (this.activeRevealDrawerCleanup) {
+      this.activeRevealDrawerCleanup();
+      this.activeRevealDrawerCleanup = null;
+    }
+    this.questionChassisEl.dataset.revealOpen = 'false';
+
     const activeTwist: ClassicTvTileTwistV9 =
       spec.tvTwist && spec.tvTwist !== 'NONE'
         ? spec.tvTwist
@@ -3418,15 +3495,32 @@ export class BroadcastChromeUIV7 {
     }
 
     const friendlyCat = getFriendlyTvCategoryLabelV7(spec.clue.category);
-    const headerCatLabel = friendlyCat;
     this.domainPillEl.innerHTML = '';
     const catWrapEl = document.createElement('span');
     catWrapEl.className = 'ws7-cat-label-wrap';
-    catWrapEl.textContent = headerCatLabel;
+    catWrapEl.textContent = friendlyCat;
     const cashPillEl = document.createElement('span');
     cashPillEl.className = 'ws7-cat-cash-pill';
     cashPillEl.textContent = `$${spec.baseChips}`;
     this.domainPillEl.append(catWrapEl, cashPillEl);
+
+    // Compact 20px-tall inline gold/teal pill badges tucked cleanly beside Category/$Header!
+    if (!this.blitzModeActive) {
+      if (spec.isWheelhouse) {
+        const weakPill = document.createElement('span');
+        weakPill.className = 'ws11-inline-bonus-pill ws11-inline-bonus-pill--gold';
+        weakPill.textContent = '★ WEAK +0.5×';
+        weakPill.title = 'Champion Weak Spot (+0.5× Multiplier Bonus)';
+        this.domainPillEl.appendChild(weakPill);
+      }
+      if (spec.hasAmberTruce) {
+        const trucePill = document.createElement('span');
+        trucePill.className = 'ws11-inline-bonus-pill ws11-inline-bonus-pill--teal';
+        trucePill.textContent = '✦ TRUCE +0.35×';
+        trucePill.title = 'Studio Truce Bonus (+0.35× Multiplier Bonus)';
+        this.domainPillEl.appendChild(trucePill);
+      }
+    }
 
     // Keep header stakes chip razor-compact & 1:1 exact with Post-Answer totalMult (e.g. 1.35x -> 1.35x, 1.50x -> 1.5x!)
     const chipParts: string[] = [];
@@ -3442,55 +3536,28 @@ export class BroadcastChromeUIV7 {
     this.clueStakesChipEl.textContent = chipParts.join(' ');
     this.clueStakesChipEl.classList.toggle('ws7-hidden', this.blitzModeActive || chipParts.length === 0);
 
-    // Live Host Grant Bellamy 1-Line Studio Desk Setup
-    const defaultHostIntro = spec.isFinalWager
-      ? `Final Wager on the line—$${spec.baseChips.toLocaleString()} riding on ${friendlyCat}!`
-      : `${friendlyCat} for $${spec.baseChips}—thirty seconds on the Studio 6A clock!`;
-    const hideHostStripForBlitz = this.blitzModeActive && !spec.hostIntroLine;
-    this.hostDeskStripEl.classList.toggle('ws7-hidden', hideHostStripForBlitz);
-    if (!hideHostStripForBlitz) {
-      this.updateQuestionHostLine(
-        spec.hostIntroLine || defaultHostIntro,
-        spec.hostMood ?? (spec.isFinalWager || spec.isMatchPointTurn ? 'INTENSE' : 'POISED'),
-        false,
-      );
-    }
+    // Host chatter row remains purged (Grant speaks via VO!).
+    this.hostDeskStripEl.classList.add('ws7-hidden');
 
-    // Optional `? TIP` Button (Clean unified cue card — omit bordered helper boxes!)
+    // Optional `? TIP` Button
     this.activeOpenQuestionCoachHandler = spec.onOpenQuestionCoach ?? null;
     this.clueTipBtnEl.classList.toggle('ws7-hidden', !spec.onOpenQuestionCoach);
     this.plainMicroTipEl.textContent = '';
     this.plainMicroTipEl.classList.add('ws7-hidden');
+    this.clueStemKickerEl.textContent = '';
+    this.clueStemKickerEl.classList.add('ws7-hidden');
 
-    // Big, Arm's-Length Readable Clue Stem (clean borderless kicker typography when present)
+    // v11 Two-Tone Split Monitor + High-Contrast Dark Broadcast Ribbon (`data-role="core-question-ribbon"`)
     const rawStem = spec.clue.stem.trim();
     this.clueStemEl.dataset.rawStem = rawStem;
-    const prefixRe =
-      /^(Before or After|Odd One Out|Who or What Am I|Higher or Lower|Spot the Myth|Finish the Line)(?:\s*[!?:—-]+|\s+(?=[A-Z“"']))\s*/i;
-    const prefixMatch = prefixRe.exec(rawStem);
-    const extractedRemainder = prefixMatch ? rawStem.slice(prefixMatch[0].length).trim() : '';
-    let stemForDisplay = rawStem;
-    if (prefixMatch && extractedRemainder.length >= 16) {
-      this.clueStemKickerEl.textContent = prefixMatch[1].toUpperCase();
-      this.clueStemKickerEl.classList.remove('ws7-hidden');
-      stemForDisplay = extractedRemainder.replace(/^[a-z]/, (c) => c.toUpperCase());
-    } else {
-      this.clueStemKickerEl.textContent = '';
-      this.clueStemKickerEl.classList.add('ws7-hidden');
-    }
-    const formattedStem = formatOrphanProofCopyV7(stemForDisplay);
-    this.clueStemEl.textContent = formattedStem;
-    this.clueStemEl.dataset.long = formattedStem.length > 155 ? 'true' : 'false';
+    const effectiveCardStyle = spec.cardStyle ?? spec.clue.cardStyle;
+    const twoTone = renderTwoToneMonitorMarkupV11(rawStem, effectiveCardStyle);
+    this.clueStemEl.innerHTML = twoTone.html;
+    this.clueStemEl.dataset.long = twoTone.isLongCore ? 'true' : 'false';
 
-    const bonusTags: string[] = [];
-    if (!this.blitzModeActive) {
-      if (spec.isWheelhouse) bonusTags.push('★ CHAMPION WEAK SPOT (+0.5× BONUS)');
-      if (spec.hasAmberTruce) bonusTags.push('✦ STUDIO TRUCE BONUS (+0.35×)');
-    }
-    const baseTags = bonusTags.join('  ·  ');
-    this.clueStakesMetaEl.dataset.baseTags = baseTags;
-    this.clueStakesMetaEl.textContent = baseTags;
-    this.clueStakesMetaEl.classList.toggle('ws7-hidden', this.blitzModeActive || baseTags.length === 0);
+    this.clueStakesMetaEl.dataset.baseTags = '';
+    this.clueStakesMetaEl.textContent = '';
+    this.clueStakesMetaEl.classList.add('ws7-hidden');
 
     this.activeQuestionToyId = spec.toyId ?? null;
     this.activeUseFiftyFiftyHandler = this.blitzModeActive ? null : (spec.onUseFiftyFifty ?? null);
@@ -3525,6 +3592,7 @@ export class BroadcastChromeUIV7 {
     this.questionOpenedAtMs = nowMs;
     this.toyBayArmedAtMs = nowMs + 300;
     this.sawFreshPointerDownInToyBay = false;
+    this.toyBayEl.classList.remove('ws7-hidden');
     this.toyBayEl.innerHTML = '';
     this.questionStageEl.classList.remove('ws7-hidden');
     this.syncBoardModeRibbonVisibility();
@@ -3555,6 +3623,11 @@ export class BroadcastChromeUIV7 {
   }
 
   public closeQuestionChassis(): void {
+    if (this.activeRevealDrawerCleanup) {
+      this.activeRevealDrawerCleanup();
+      this.activeRevealDrawerCleanup = null;
+    }
+    this.questionChassisEl.dataset.revealOpen = 'false';
     this.questionStageEl.classList.add('ws7-hidden');
     this.questionChassisEl.dataset.twist = 'NONE';
     this.activeUseFiftyFiftyHandler = null;
@@ -3562,6 +3635,7 @@ export class BroadcastChromeUIV7 {
     this.activeUseFreeSwapHandler = null;
     this.activeOpenQuestionCoachHandler = null;
     this.activeNoTimerMode = false;
+    this.toyBayEl.classList.remove('ws7-hidden');
     this.toyBayEl.innerHTML = '';
     this.syncBoardModeRibbonVisibility();
   }
@@ -3589,9 +3663,8 @@ export class BroadcastChromeUIV7 {
 
     if (!this.blitzModeActive) {
       this.blitzTimeDeltaEl.classList.add('ws7-hidden');
-      this.hostDeskStripEl.classList.remove('ws7-hidden');
+      this.hostDeskStripEl.classList.add('ws7-hidden');
       this.clueStakesChipEl.classList.remove('ws7-hidden');
-      this.clueStakesMetaEl.classList.remove('ws7-hidden');
       this.syncBoardModeRibbonVisibility();
       return;
     }
@@ -3856,12 +3929,9 @@ export class BroadcastChromeUIV7 {
           <span class="ws9-pill-badge" style="background:var(--ws9-gold);color:var(--ws9-ink);">CLUE ${idx + 1}/6 · +$${value}</span>
         `;
 
-        const stemEl = document.createElement('p');
-        stemEl.style.margin = '0';
-        stemEl.style.fontSize = 'clamp(17px, 4.2vw, 21px)';
-        stemEl.style.fontWeight = '800';
-        stemEl.style.lineHeight = '1.35';
-        stemEl.textContent = formatOrphanProofCopyV7(clue.stem);
+        const stemEl = document.createElement('div');
+        stemEl.className = 'ws11-twotone-monitor';
+        stemEl.innerHTML = renderTwoToneMonitorMarkupV11(clue.stem, clue.cardStyle).html;
 
         const optGrid = document.createElement('div');
         optGrid.style.display = 'grid';
@@ -3934,141 +4004,179 @@ export class BroadcastChromeUIV7 {
   }
 
   // --------------------------------------------------------------------------
-  // Screen 5: 2.20s High-Contrast Post-Answer Solari Showcase (Tap-to-Skip >=500ms)
+  // Screen 5: v11 Dedicated "WHY IT'S RIGHT + $CASH" Post-Answer Reveal Drawer
+  // (`~2.3s` auto-advance / `~0.9s` Turbo / `0ms` tap-anywhere instant dismiss)
   // --------------------------------------------------------------------------
 
   public playPostAnswerTheater(spec: PostAnswerTheaterSpecV7): Promise<void> {
-    this.closeQuestionChassis();
-    const minDwell = spec.turboMode ? 550 : 1850;
-    const dwellMs = Math.max(minDwell, spec.dwellMs ?? (spec.turboMode ? 650 : 2200));
+    if (this.activeRevealDrawerCleanup) {
+      this.activeRevealDrawerCleanup();
+      this.activeRevealDrawerCleanup = null;
+    }
+
+    const dwellMs = spec.turboMode
+      ? Math.min(950, Math.max(700, spec.dwellMs ?? 900))
+      : Math.max(1900, spec.dwellMs ?? 2300);
+
+    // Keep the Question Monitor + highlighted true answer visible (and disable active inputs so
+    // the E2E harness knows QUESTION_PROMPT has transitioned into POST_ANSWER_THEATER!).
+    this.questionStageEl.classList.remove('ws7-hidden');
+    this.questionChassisEl.dataset.revealOpen = 'true';
+    this.lifelineBarEl.classList.add('ws7-hidden');
+    this.twistFlareStripEl.classList.add('ws7-hidden');
+
+    const hasChoicePads = Boolean(
+      this.toyBayEl.querySelector(
+        '.ws7-studio-pad, .ws7-pneumatic-row, .ws7-fuse-wire-btn, .ws7-vowel-drum, .ws7-shutter-key-btn, .ws8-choice-pad',
+      ),
+    );
+    if (hasChoicePads) {
+      const alreadyHighlighted = Boolean(
+        this.toyBayEl.querySelector('.is-reveal-correct, [data-reveal="correct"]'),
+      );
+      if (!alreadyHighlighted && spec.resolution.trueAnswerDisplay) {
+        const targetNorm = spec.resolution.trueAnswerDisplay.trim().toLowerCase();
+        const candidatePads = Array.from(
+          this.toyBayEl.querySelectorAll<HTMLElement>(
+            '.ws7-studio-pad, .ws7-pneumatic-row, .ws7-fuse-wire-btn, .ws7-vowel-drum, .ws7-shutter-key-btn, .ws8-choice-pad',
+          ),
+        );
+        for (const pad of candidatePads) {
+          const labelEl = pad.querySelector<HTMLElement>(
+            '.ws7-pad-label, .ws7-choice-copy, .ws8-choice-text',
+          );
+          const padTxt = (labelEl?.textContent ?? pad.textContent ?? '').trim().toLowerCase();
+          if (padTxt && (padTxt === targetNorm || padTxt.includes(targetNorm))) {
+            pad.classList.add('is-reveal-correct');
+            break;
+          }
+        }
+      }
+      this.toyBayEl.querySelectorAll<HTMLButtonElement>('button').forEach((btn) => {
+        btn.disabled = true;
+      });
+      this.toyBayEl.querySelectorAll<HTMLElement>('[data-zone-idx]').forEach((z) => {
+        z.removeAttribute('data-zone-idx');
+      });
+      this.toyBayEl.querySelectorAll<HTMLCanvasElement>('canvas').forEach((cv) => {
+        cv.remove();
+      });
+    } else {
+      // Non-choice contraptions (e.g. disposed WebGL Globe / Scale / Rail) fold away cleanly so
+      // the Two-Tone Question Ribbon + WHY IT'S RIGHT Drawer fit with 100% zero scroll!
+      this.toyBayEl.innerHTML = '';
+      this.toyBayEl.classList.add('ws7-hidden');
+    }
 
     return new Promise((resolve) => {
       let resolved = false;
       let autoTimeout: number | null = null;
-      const openedAt = typeof performance !== 'undefined' ? performance.now() : 0;
 
-      const card = document.createElement('div');
-      card.className = 'ws7-theater-card';
-      card.style.cursor = 'pointer';
-      card.style.setProperty('--ws7-dwell-ms', `${dwellMs}ms`);
+      const verdict: 'correct' | 'partial' | 'wrong' = spec.resolution.isCorrect
+        ? 'correct'
+        : spec.economy.scored
+          ? 'partial'
+          : 'wrong';
 
-      const crest = document.createElement('div');
-      crest.className = 'ws7-theater-crest';
-      if (spec.resolution.isCorrect) {
-        crest.dataset.verdict = 'correct';
-        crest.textContent = '★ DING! CORRECT! ★';
-      } else if (spec.economy.scored) {
-        crest.dataset.verdict = 'partial';
-        crest.textContent = `CLOSE CALL · ${Math.round(spec.resolution.accuracyRatio * 100)}%`;
+      const drawer = document.createElement('div');
+      drawer.className =
+        'ws11-post-answer-drawer ws7-theater-card ws7-reveal-banner ws7-post-answer-card';
+      drawer.dataset.role = 'post-answer-reveal-drawer';
+      drawer.dataset.verdict = verdict;
+      drawer.style.setProperty('--ws7-dwell-ms', `${dwellMs}ms`);
+
+      const headerRow = document.createElement('div');
+      headerRow.className = 'ws11-reveal-drawer-header';
+      headerRow.dataset.verdict = verdict;
+
+      const headerTitle = document.createElement('div');
+      headerTitle.className = 'ws11-reveal-drawer-title';
+      const trueAns = spec.resolution.trueAnswerDisplay || '';
+      if (verdict === 'correct') {
+        headerTitle.textContent = trueAns
+          ? `★ WHY IT’S RIGHT · ${trueAns}`
+          : '★ DING! WHY IT’S RIGHT';
+      } else if (verdict === 'partial') {
+        headerTitle.textContent = `★ CLOSE CALL (${Math.round(spec.resolution.accuracyRatio * 100)}%) · TRUE ANSWER: ${trueAns}`;
       } else {
-        crest.dataset.verdict = 'wrong';
-        crest.textContent = spec.resolution.triggeredKlaxon
-          ? 'BUZZER TRAP — WRONG!'
-          : 'TIME / MISS';
+        headerTitle.textContent = spec.resolution.triggeredKlaxon
+          ? `✗ BUZZER TRAP — TRUE ANSWER: ${trueAns}`
+          : `✗ TRUE ANSWER: ${trueAns}`;
       }
 
-      const creamBand = document.createElement('div');
-      creamBand.className = 'ws7-theater-cream-band';
+      const badgesCluster = document.createElement('div');
+      badgesCluster.className = 'ws11-reveal-badges';
 
-      if (spec.hostQuip) {
-        const hostRow = document.createElement('div');
-        hostRow.className = 'ws7-theater-host-row';
-        const hostPic = document.createElement('div');
-        hostPic.className = 'ws7-host-desk-avatar';
-        hostPic.dataset.size = 'md';
-        const mood: EmceeMoodV7 =
-          spec.hostMood ??
-          (spec.resolution.isCorrect
-            ? 'WINK'
-            : spec.resolution.triggeredKlaxon
-              ? 'GASP'
-              : 'POISED');
-        hostPic.style.backgroundImage = `url("${EMCEE_MEDALLION_ASSET_V7}")`;
-        hostPic.style.backgroundSize = '200% 200%';
-        hostPic.style.backgroundPosition = EMCEE_SPRITE_POSITIONS_V7[mood];
+      const finalOdometerTarget = spec.totalTurnNetCash ?? spec.economy.netCashDelta;
+      const cashFlap = document.createElement('span');
+      cashFlap.className = 'ws11-reveal-cash-flap ws7-odometer-cell';
+      cashFlap.dataset.total = 'true';
+      if (finalOdometerTarget < 0) {
+        cashFlap.dataset.negative = 'true';
+      } else if (finalOdometerTarget === 0) {
+        cashFlap.dataset.zero = 'true';
+      }
+      cashFlap.textContent =
+        finalOdometerTarget > 0
+          ? `+$${finalOdometerTarget.toLocaleString()}`
+          : finalOdometerTarget === 0
+            ? '$0'
+            : `-$${Math.abs(finalOdometerTarget).toLocaleString()}`;
+      badgesCluster.appendChild(cashFlap);
 
-        const hostBubble = document.createElement('div');
-        hostBubble.className = 'ws7-theater-host-copy';
-        hostBubble.innerHTML = `<span class="ws7-theater-host-name">GRANT BELLAMY:</span> “${formatOrphanProofCopyV7(spec.hostQuip)}”`;
-        hostRow.append(hostPic, hostBubble);
-        creamBand.appendChild(hostRow);
+      if (spec.economy.scored && spec.economy.nextStreak >= 2) {
+        const streakBadge = document.createElement('span');
+        streakBadge.className = 'ws11-reveal-streak-badge';
+        streakBadge.textContent = `${spec.economy.nextStreak}× STREAK`;
+        badgesCluster.appendChild(streakBadge);
+      } else if (spec.economy.totalMult > 1.04 && spec.economy.scored) {
+        const multBadge = document.createElement('span');
+        multBadge.className = 'ws11-reveal-streak-badge';
+        multBadge.textContent = `${spec.economy.totalMult.toFixed(2).replace(/\.00$/, '.0')}×`;
+        badgesCluster.appendChild(multBadge);
       }
 
-      const answerKicker = document.createElement('div');
-      answerKicker.className = 'ws7-theater-answer-kicker';
-      answerKicker.textContent = spec.resolution.isCorrect
-        ? 'OFFICIAL STUDIO ANSWER'
-        : 'THE CORRECT ANSWER WAS';
+      headerRow.append(headerTitle, badgesCluster);
 
-      const answerPlaque = document.createElement('div');
-      answerPlaque.className = 'ws7-theater-answer';
-      answerPlaque.textContent = spec.resolution.trueAnswerDisplay;
+      const bodyWrap = document.createElement('div');
+      bodyWrap.className = 'ws11-reveal-drawer-body';
 
-      const ahaRibbon = document.createElement('div');
-      ahaRibbon.className = 'ws7-aha-ribbon';
-      ahaRibbon.textContent = formatOrphanProofCopyV7(spec.ahaFactoid);
-
-      creamBand.append(answerKicker, answerPlaque, ahaRibbon);
+      const whyCopy = document.createElement('div');
+      whyCopy.className = 'ws11-reveal-why-copy ws7-aha-ribbon';
+      whyCopy.textContent = formatOrphanProofCopyV7(spec.ahaFactoid);
+      bodyWrap.appendChild(whyCopy);
 
       if (spec.discoveryCallout) {
         const discEl = document.createElement('div');
-        discEl.style.fontFamily = 'var(--ws7-font-broadcast)';
-        discEl.style.fontSize = '14.5px';
-        discEl.style.fontWeight = '900';
-        discEl.style.color = '#0e7c40';
+        discEl.className = 'ws11-reveal-discovery';
         discEl.textContent = spec.discoveryCallout;
-        creamBand.appendChild(discEl);
+        bodyWrap.appendChild(discEl);
       }
 
-      // High-Contrast Solari Odometer Row — Crisp & Visible Immediately (Rolls at t+120ms!)
-      const odoRow = document.createElement('div');
-      odoRow.className = 'ws7-odometer-row';
-
-      const chipsCell = document.createElement('span');
-      chipsCell.className = 'ws7-odometer-cell';
-      chipsCell.textContent = `$${spec.economy.totalChips}`;
-
-      const multSign = document.createElement('span');
-      multSign.textContent = '×';
-
-      const multCell = document.createElement('span');
-      multCell.className = 'ws7-odometer-cell';
-      multCell.textContent = `${spec.economy.totalMult.toFixed(2)}×`;
-
-      const eqSign = document.createElement('span');
-      eqSign.textContent = '=';
-
-      const finalOdometerTarget = spec.totalTurnNetCash ?? spec.economy.netCashDelta;
-      const cashCell = document.createElement('span');
-      cashCell.className = 'ws7-odometer-cell';
-      cashCell.dataset.total = 'true';
-      if (finalOdometerTarget < 0) {
-        cashCell.dataset.negative = 'true';
-      } else if (finalOdometerTarget === 0) {
-        cashCell.dataset.zero = 'true';
-      }
-      cashCell.textContent = finalOdometerTarget > 0 ? '+$0' : '$0';
-
-      if (spec.extraBonusLabel) {
-        const bonusCell = document.createElement('span');
-        bonusCell.className = 'ws7-odometer-cell';
-        bonusCell.textContent = spec.extraBonusLabel;
-        odoRow.append(chipsCell, multSign, multCell, bonusCell, eqSign, cashCell);
-      } else {
-        odoRow.append(chipsCell, multSign, multCell, eqSign, cashCell);
-      }
+      const footerRow = document.createElement('div');
+      footerRow.className = 'ws11-reveal-footer-row';
 
       const dwellTrack = document.createElement('div');
-      dwellTrack.className = 'ws7-theater-dwell-track';
+      dwellTrack.className = 'ws7-theater-dwell-track ws11-reveal-dwell-track';
       const dwellBar = document.createElement('div');
       dwellBar.className = 'ws7-theater-dwell-bar';
       dwellTrack.appendChild(dwellBar);
 
-      const skipHint = document.createElement('div');
-      skipHint.className = 'ws7-theater-skip-hint';
-      skipHint.textContent = 'TAP ANYWHERE TO CONTINUE';
+      const skipHint = document.createElement('span');
+      skipHint.className = 'ws7-theater-skip-hint ws11-reveal-skip-hint';
+      skipHint.textContent = 'TAP ANYWHERE TO CONTINUE →';
 
-      card.append(crest, creamBand, odoRow, dwellTrack, skipHint);
+      footerRow.append(dwellTrack, skipHint);
+      drawer.append(headerRow, bodyWrap, footerRow);
+      this.questionChassisEl.appendChild(drawer);
+
+      const detachRevealListeners = (): void => {
+        this.questionStageEl.removeEventListener('click', onInstantDismiss);
+        window.removeEventListener('keydown', onKeyDismiss);
+        if (drawer.parentElement) {
+          drawer.remove();
+        }
+      };
 
       const finishTheater = (): void => {
         if (resolved) return;
@@ -4077,35 +4185,46 @@ export class BroadcastChromeUIV7 {
           this.clearFlowTimeout(autoTimeout);
           autoTimeout = null;
         }
-        this.hideModalStage();
+        detachRevealListeners();
+        this.activeRevealDrawerCleanup = null;
+        this.closeQuestionChassis();
         resolve();
       };
 
-      card.addEventListener('click', () => {
-        const elapsed =
-          typeof performance !== 'undefined' ? performance.now() - openedAt : 999;
-        if (elapsed >= 500) {
+      const onInstantDismiss = (ev: MouseEvent): void => {
+        ev.stopPropagation();
+        finishTheater();
+      };
+      const onKeyDismiss = (ev: KeyboardEvent): void => {
+        if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape') {
+          ev.preventDefault();
           finishTheater();
         }
-      });
+      };
 
-      this.mountModalContent(card, () => {
-        const elapsed =
-          typeof performance !== 'undefined' ? performance.now() - openedAt : 999;
-        if (elapsed >= 500) {
-          finishTheater();
+      this.activeRevealDrawerCleanup = () => {
+        resolved = true;
+        if (autoTimeout !== null) {
+          this.clearFlowTimeout(autoTimeout);
+          autoTimeout = null;
         }
-      });
+        detachRevealListeners();
+      };
+
+      // Resolve immediately (0ms) on ANY tap/click on drawer, card, or stage!
+      drawer.addEventListener('click', onInstantDismiss);
+      this.questionStageEl.addEventListener('click', onInstantDismiss);
+      window.addEventListener('keydown', onKeyDismiss);
 
       const target = finalOdometerTarget;
-      const start = performance.now();
-      const rollDuration = 200;
+      const start = typeof performance !== 'undefined' ? performance.now() : 0;
+      const rollDuration = 180;
       const stepRoll = (now: number): void => {
         if (resolved) return;
         const p = Math.max(0, Math.min(1, (now - start) / rollDuration));
         const eased = 1 - Math.pow(1 - p, 3);
         const cur = p >= 1 ? target : Math.round(target * eased) || 0;
-        cashCell.textContent =
+        cashFlap.textContent =
           cur > 0
             ? `+$${cur.toLocaleString()}`
             : cur === 0
@@ -6544,6 +6663,89 @@ export class BroadcastChromeUIV7 {
         row.append(nameSpan, input, valSpan);
         faderBlock.appendChild(row);
       }
+
+      // Studio 6A Bandstand Jukebox (20 Live 1960s Ensemble Recordings — above the fold!)
+      const bandstandBlock = document.createElement('div');
+      bandstandBlock.className = 'ws11-bandstand-console';
+      bandstandBlock.dataset.role = 'studio-bandstand-console';
+      const activeTrack = this.callbacks.onGetActiveBandstandTrack?.() ?? {
+        displayTitle: '01 · Studio 6A Prime-Time Brass',
+        jukeboxNumber: 1,
+      };
+      const bandstandMeta = document.createElement('div');
+      bandstandMeta.className = 'ws11-bandstand-meta';
+      const bandstandKicker = document.createElement('div');
+      bandstandKicker.className = 'ws11-bandstand-kicker';
+      bandstandKicker.textContent = '♪ STUDIO 6A BANDSTAND · 20 LIVE CHARTS';
+      const bandstandTitle = document.createElement('div');
+      bandstandTitle.className = 'ws11-bandstand-title';
+      bandstandTitle.dataset.role = 'bandstand-now-playing';
+      bandstandTitle.textContent = `NOW PLAYING: ${activeTrack.displayTitle}`;
+      bandstandMeta.append(bandstandKicker, bandstandTitle);
+
+      const nextChartBtn = document.createElement('button');
+      nextChartBtn.type = 'button';
+      nextChartBtn.className = 'ws7-gold-btn';
+      nextChartBtn.dataset.action = 'bandstand-next-chart';
+      nextChartBtn.style.minHeight = '44px';
+      nextChartBtn.style.padding = '8px 14px';
+      nextChartBtn.style.fontSize = '13.5px';
+      nextChartBtn.textContent = '⏭ NEXT CHART';
+      nextChartBtn.addEventListener('click', () => {
+        const nextSpec = this.callbacks.onCycleNextBandstandTrack?.();
+        if (nextSpec) {
+          bandstandTitle.textContent = `NOW PLAYING: ${nextSpec.displayTitle}`;
+        }
+      });
+      bandstandBlock.append(bandstandMeta, nextChartBtn);
+      body.appendChild(bandstandBlock);
+
+      // Studio Chatter Frequency (Lively TV / Key Moments / Off — above the fold!)
+      const chatterBand = document.createElement('div');
+      chatterBand.className = 'ws7-sheet-band';
+      chatterBand.dataset.surface = 'cream';
+      chatterBand.dataset.role = 'chatter-frequency-band';
+      const chatterHdr = document.createElement('div');
+      chatterHdr.style.fontFamily = 'var(--ws7-font-broadcast)';
+      chatterHdr.style.fontSize = '13px';
+      chatterHdr.style.fontWeight = '900';
+      chatterHdr.style.letterSpacing = '0.06em';
+      chatterHdr.style.color = '#1E140E';
+      chatterHdr.textContent = '🎙 CHATTER FREQUENCY (HOST & RIVAL VO)';
+      const chatterRow = document.createElement('div');
+      chatterRow.className = 'ws11-chatter-pill-row';
+      const activeChatter: ChatterFrequencyV11 =
+        settings.chatterFrequency === 'KEY_MOMENTS' || settings.chatterFrequency === 'OFF'
+          ? settings.chatterFrequency
+          : 'LIVELY';
+      const chatterSpecs: ReadonlyArray<{
+        readonly id: ChatterFrequencyV11;
+        readonly label: string;
+      }> = [
+        { id: 'LIVELY', label: 'LIVELY TV' },
+        { id: 'KEY_MOMENTS', label: 'KEY MOMENTS' },
+        { id: 'OFF', label: 'OFF' },
+      ];
+      for (const opt of chatterSpecs) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ws11-chatter-btn';
+        btn.dataset.action = 'set-chatter-frequency';
+        btn.dataset.chatter = opt.id;
+        btn.dataset.active = activeChatter === opt.id ? 'true' : 'false';
+        btn.setAttribute('aria-pressed', activeChatter === opt.id ? 'true' : 'false');
+        btn.textContent = opt.label;
+        btn.addEventListener('click', () => {
+          const updated = this.campaign.updateSettings({ chatterFrequency: opt.id });
+          this.applySettingsAttributes(updated);
+          this.callbacks.onSettingsChanged?.(updated);
+          render();
+        });
+        chatterRow.appendChild(btn);
+      }
+      chatterBand.append(chatterHdr, chatterRow);
+      body.appendChild(chatterBand);
+
       body.appendChild(faderBlock);
 
       // 5-Speed Studio Question Clock Selector (NO TIMER · 90s · 45s · 30s · 15s)

@@ -169,7 +169,7 @@ export const CAST_PROFILES_V7: Record<CastIdV7, CastProfileV7> = {
     signatureTellText:
       'Twists her blue triage ballpoint pen cleanly between her fingers whenever a Truce square opens—honor her truce and she keeps the broadcast spotless.',
     cheatChannel: 'HONEST',
-    baseAccuracy: 0.42,
+    baseAccuracy: 0.48,
     playstyle: 'PROFESSOR',
     temperament: 'STEADY',
     seasonTier: 1,
@@ -190,7 +190,7 @@ export const CAST_PROFILES_V7: Record<CastIdV7, CastProfileV7> = {
     signatureTellText:
       'Lifts his brass inspection lens and cocks an ear toward the floor cables whenever Control Booth A juices a square—calm, rock-steady blocker who seals off your rows like a Manhattan circuit breaker.',
     cheatChannel: 'HONEST',
-    baseAccuracy: 0.44,
+    baseAccuracy: 0.52,
     playstyle: 'BLOCKER',
     temperament: 'STEADY',
     seasonTier: 1,
@@ -211,7 +211,7 @@ export const CAST_PROFILES_V7: Record<CastIdV7, CastProfileV7> = {
     signatureTellText:
       'Peers calmly over her tortoiseshell cat-eye glasses and stirs her porcelain teacup before dissecting a tricky clue—ice-veined even when the Turn-10 bell looms.',
     cheatChannel: 'HONEST',
-    baseAccuracy: 0.46,
+    baseAccuracy: 0.55,
     playstyle: 'PROFESSOR',
     temperament: 'ICE_VEINED',
     seasonTier: 1,
@@ -232,7 +232,7 @@ export const CAST_PROFILES_V7: Record<CastIdV7, CastProfileV7> = {
     signatureTellText:
       'Pats her honey-blonde bouffant twice and beams at Camera One whenever a Mystery Curtain or pantry bargain gleams—plays strictly by Kansas church-supper rules.',
     cheatChannel: 'HONEST',
-    baseAccuracy: 0.46,
+    baseAccuracy: 0.57,
     playstyle: 'GAMBLER',
     temperament: 'SHOWBOAT',
     seasonTier: 1,
@@ -253,7 +253,7 @@ export const CAST_PROFILES_V7: Record<CastIdV7, CastProfileV7> = {
     signatureTellText:
       'Blows rosin dust off his bowling thumb before charging straight at the fattest top-row plaque—turns red as a Milwaukee tavern neon sign if you poach his lane!',
     cheatChannel: 'HONEST',
-    baseAccuracy: 0.47,
+    baseAccuracy: 0.58,
     playstyle: 'HIGH_ROLLER',
     temperament: 'HOTHEAD',
     seasonTier: 1,
@@ -274,7 +274,7 @@ export const CAST_PROFILES_V7: Record<CastIdV7, CastProfileV7> = {
     signatureTellText:
       'Tilts her sky-blue Pan Am pillbox cap whenever the Big Wheel or a Mystery Curtain lights up—treats every spin like a first-class champagne upgrade.',
     cheatChannel: 'HONEST',
-    baseAccuracy: 0.48,
+    baseAccuracy: 0.59,
     playstyle: 'GAMBLER',
     temperament: 'SHOWBOAT',
     seasonTier: 1,
@@ -1314,16 +1314,17 @@ export const CAST_TV_GUIDE_BIOS_V7: Record<CastIdV7, string> = {
     'TV GUIDE CLOSE-UP: Standards & Practices’ sleepless investigator pays clean certified bounties to challengers who expose booth rigging on camera.',
 };
 
-/** Helper returning smooth onboarding Rival accuracy (S01E01 ~42% breezy -> S04 85% Masterminds). */
+/** Helper returning smooth onboarding Rival accuracy (Ep 1 48%, Ep 2 52%, Ep 3 55%, Ep 4 57% -> S04 85% Masterminds). */
 export function getEpisodeRivalAccuracyV7(
   rivalId: RivalIdV7,
   episodeNumber: number,
 ): number {
-  const base = CAST_PROFILES_V7[rivalId]?.baseAccuracy ?? 0.56;
-  if (episodeNumber <= 1) return Math.min(base, 0.42);
-  if (episodeNumber === 2) return Math.min(base, 0.44);
-  if (episodeNumber === 3) return Math.min(base, 0.46);
-  if (episodeNumber <= 6) return Math.min(base, 0.48);
+  const base = CAST_PROFILES_V7[rivalId]?.baseAccuracy ?? 0.58;
+  if (episodeNumber <= 1) return Math.min(base, 0.48);
+  if (episodeNumber === 2) return Math.min(base, 0.52);
+  if (episodeNumber === 3) return Math.min(base, 0.55);
+  if (episodeNumber === 4) return Math.min(base, 0.57);
+  if (episodeNumber <= 6) return Math.min(base, 0.59);
   return base;
 }
 

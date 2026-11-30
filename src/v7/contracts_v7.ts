@@ -656,6 +656,8 @@ export const QUESTION_TIMER_MODES_V8: readonly QuestionTimerModeV8[] = [
   15,
 ] as const;
 
+export type ChatterFrequencyV11 = 'LIVELY' | 'KEY_MOMENTS' | 'OFF';
+
 export interface BroadcastSettingsV7 {
   masterVolume: number; // 0..100
   musicVolume: number; // 0..100
@@ -663,6 +665,7 @@ export interface BroadcastSettingsV7 {
   crowdVolume: number; // 0..100
   ambienceVolume: number; // 0..100
   voiceVolume?: number; // 0..100 (default 88 — Studio Announcer, Grant Bellamy & Gremlin VO)
+  chatterFrequency?: ChatterFrequencyV11; // 'LIVELY' (default) | 'KEY_MOMENTS' | 'OFF'
   questionTimerMode?: QuestionTimerModeV8; // 'OFF' (No Timer) | 90 | 45 | 30 (default) | 15
   autoPlayShowIntro?: boolean; // Plays 10s 1966 Network TV Show Intro before broadcasts (default true)
   muteFirstTimeTips?: boolean; // Allows muting 1st-occurrence contextual explainer cards (default false)
@@ -1082,7 +1085,72 @@ export type StudioVoiceCueIdV8 =
   | 'VO_W3_RIV_FEM_INTRO'
   | 'VO_W3_RIV_FEM_CLAIM_1'
   | 'VO_W3_RIV_FEM_CLAIM_2'
-  | 'VO_W3_RIV_FEM_TRAILED';
+  | 'VO_W3_RIV_FEM_TRAILED'
+  // --- Wave 4 & Wave 5 Studio 6A Ribbon-Mastered Expansion (+64 Cues = 277 Total!) ---
+  | 'VO_W4_CURTAIN_GRAND_1'
+  | 'VO_W4_CURTAIN_GRAND_2'
+  | 'VO_W4_CURTAIN_GRAND_3'
+  | 'VO_W4_CURTAIN_MID_1'
+  | 'VO_W4_CURTAIN_MID_2'
+  | 'VO_W4_CURTAIN_ZONK_1'
+  | 'VO_W4_CURTAIN_ZONK_2'
+  | 'VO_W4_CURTAIN_ZONK_3'
+  | 'VO_W4_CURTAIN_ZONK_4'
+  | 'VO_W4_CURTAIN_ZONK_5'
+  | 'VO_W4_COUCH_PASS_1'
+  | 'VO_W4_COUCH_PASS_2'
+  | 'VO_W4_COUCH_PASS_3'
+  | 'VO_W4_COUCH_PASS_4'
+  | 'VO_W4_COUCH_LEAD_1'
+  | 'VO_W4_COUCH_LEAD_2'
+  | 'VO_W4_COUCH_WIN_1'
+  | 'VO_W4_COUCH_WIN_2'
+  | 'VO_W4_DAILY_WIN_1'
+  | 'VO_W4_DAILY_WIN_2'
+  | 'VO_W4_DAILY_WIN_3'
+  | 'VO_W4_DAILY_STREAK_1'
+  | 'VO_W4_DAILY_STREAK_2'
+  | 'VO_W4_DAILY_CLOSE_1'
+  | 'VO_W4_FINAL_TURN_1'
+  | 'VO_W4_FINAL_TURN_2'
+  | 'VO_W4_FINAL_TURN_3'
+  | 'VO_W4_COMEBACK_CLUTCH_1'
+  | 'VO_W4_COMEBACK_CLUTCH_2'
+  | 'VO_W4_COMEBACK_CLUTCH_3'
+  | 'VO_W4_COMEBACK_CLUTCH_4'
+  | 'VO_W4_ACT2_MAMBO_OPEN'
+  | 'VO_W5_HOST_MARGIN_WIDE_1'
+  | 'VO_W5_HOST_MARGIN_WIDE_2'
+  | 'VO_W5_HOST_MARGIN_TRAIL_1'
+  | 'VO_W5_HOST_NEARMISS_1'
+  | 'VO_W5_HOST_NEARMISS_2'
+  | 'VO_W5_HOST_WITTY_WRONG_1'
+  | 'VO_W5_HOST_WITTY_WRONG_2'
+  | 'VO_W5_HOST_WITTY_WRONG_3'
+  | 'VO_W5_HOST_STREAK_HYPE_1'
+  | 'VO_W5_HOST_STREAK_HYPE_2'
+  | 'VO_W5_HOST_STREAK_HYPE_3'
+  | 'VO_W5_HOST_VAULT_DRAMA_1'
+  | 'VO_W5_HOST_BARGAIN_TEASE_1'
+  | 'VO_W5_HOST_CAT_FLAVOR_1'
+  | 'VO_W5_HOST_CAT_FLAVOR_2'
+  | 'VO_W5_RIV_CARMEN_RESPECT'
+  | 'VO_W5_RIV_CARMEN_STEAL'
+  | 'VO_W5_RIV_TOBY_RESPECT'
+  | 'VO_W5_RIV_TOBY_NERVOUS'
+  | 'VO_W5_RIV_INEZ_RESPECT'
+  | 'VO_W5_RIV_INEZ_STEAL'
+  | 'VO_W5_RIV_KERR_RESPECT'
+  | 'VO_W5_RIV_KERR_NERVOUS'
+  | 'VO_W5_RIV_REX_RESPECT'
+  | 'VO_W5_RIV_MILES_RESPECT'
+  | 'VO_W5_RIV_DOTTY_NERVOUS'
+  | 'VO_W5_RIV_CHET_STEAL'
+  | 'VO_W5_ROZ_RATINGS_1'
+  | 'VO_W5_ROZ_RATINGS_2'
+  | 'VO_W5_ROZ_BARGAIN_1'
+  | 'VO_W5_ANN_BANDSTAND_1'
+  | 'VO_W5_ANN_STREAK_OVATION';
 
 export type StudioVoicePoolIdV8 =
   | 'POOL_TV_INTRO'
@@ -1128,7 +1196,12 @@ export type StudioVoicePoolIdV8 =
   | 'POOL_HOST_TOP_SHELF'
   | 'POOL_HOST_CLOCK_5S'
   | 'POOL_HOST_LEAD_SWING'
-  | 'POOL_HOST_NECK';
+  | 'POOL_HOST_NECK'
+  | 'POOL_CURTAIN_GRAND'
+  | 'POOL_CURTAIN_ZONK'
+  | 'POOL_DAILY_WIN'
+  | 'POOL_FINAL_TURN'
+  | 'POOL_RIVAL_RESPECT';
 
 export interface StudioVoiceCueSpecV8 {
   readonly cueId: StudioVoiceCueIdV8;

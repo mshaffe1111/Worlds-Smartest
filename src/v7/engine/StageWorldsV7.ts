@@ -29,6 +29,7 @@ import {
   createBorosilicateGlassMaterial,
   createChamferedArch,
   createChamferedBox,
+  createCircularPortraitMedallionRig,
   createContactShadowDisc,
   createCurvedParabolicCove,
   createFilletedShaft,
@@ -43,6 +44,7 @@ import {
   createTungstenBulbHaloSprite,
   createTurnedOrb,
   createVolumetricLightCone,
+  createWaistUpStandeeRig1966,
   createWalnutMaterial,
   disposeObject3DTree,
   getBrushedAnodizedTexture,
@@ -661,6 +663,37 @@ function compactStaticMeshesInGroup(
 // 2. Built Stage Handle & Sub-Component Contracts
 // ----------------------------------------------------------------------------
 
+export type GrantStandeePoseV11 = 'WELCOME' | 'POINTING' | 'APPLAUDING' | 'SUSPENSE';
+export type ChallengerStandeePoseV11 = 'IDLE' | 'LOCKING' | 'CELEBRATING' | 'SWEATING';
+
+export interface StandeeDiagnosticsV11 {
+  readonly grant: {
+    readonly mounted: boolean;
+    readonly loaded: boolean;
+    readonly pose: GrantStandeePoseV11;
+    readonly aspectRatio: number;
+    readonly offset: readonly [number, number];
+  };
+  readonly challenger: {
+    readonly mounted: boolean;
+    readonly loaded: boolean;
+    readonly pose: ChallengerStandeePoseV11;
+    readonly aspectRatio: number;
+    readonly offset: readonly [number, number];
+    readonly readout: string;
+    readonly tallyLit: boolean;
+  };
+  readonly champion: {
+    readonly mounted: boolean;
+    readonly loaded: boolean;
+    readonly pack: 'A' | 'B';
+    readonly aspectRatio: number;
+    readonly offset: readonly [number, number];
+    readonly readout: string;
+    readonly tallyLit: boolean;
+  };
+}
+
 export interface BuiltStageWorldV7 {
   readonly stageId: StageWorldIdV7;
   readonly season: SeasonIdV7;
@@ -694,7 +727,15 @@ export interface BuiltStageWorldV7 {
     rivalName?: string,
     rivalPortraitAsset?: string,
     isHubMode?: boolean,
+    activeTurnSide?: 'PLAYER' | 'RIVAL' | 'BOTH',
   ): void;
+  setStageCharacterPoses?(
+    grantPose: GrantStandeePoseV11,
+    challengerPose: ChallengerStandeePoseV11,
+    holdSec?: number,
+  ): void;
+  triggerStageCelebrationWave?(durationSec?: number): void;
+  getStandeeDiagnosticsV11?(): StandeeDiagnosticsV11;
   spinLeftWingWheel?(boostRadPerSec?: number): void;
   setMarqueeCrownY?(yMeters: number): void;
   setPortraitFraming?(isPortrait: boolean, aspect?: number, viewportHeight?: number): void;
@@ -4749,9 +4790,12 @@ export function buildStageWorldV7(
     initialReadout: string,
     accentHex: number,
     accentCss: string,
+    tallyHex: number,
   ): {
     group: THREE.Group;
-    repaint: (headerText: string, readoutText: string) => void;
+    repaint: (headerText: string, readoutText: string, tallyLit?: boolean) => void;
+    setTallyActive: (active: boolean) => void;
+    getState: () => { readonly readout: string; readonly tallyLit: boolean };
     tex: THREE.CanvasTexture | null;
   } => {
     const pg = new THREE.Group();
@@ -4790,58 +4834,182 @@ export function buildStageWorldV7(
       clearcoat: 0.85,
     });
     const frontInsert = createChamferedBox({
-      width: 0.78,
-      height: 0.74,
+      width: 0.8,
+      height: 0.76,
       depth: 0.06,
       cornerRadius: 0.04,
       material: frontGlowMat,
     });
     frontInsert.position.set(0, 0.56, 0.3);
 
+    // Physical 3D Illuminated Podium Tally Light Strips (Left/Right Vertical Rails + Top Desk Tally Bar)
+    const tallyStripMat = new THREE.MeshStandardMaterial({
+      color: tallyHex,
+      emissive: tallyHex,
+      emissiveIntensity: 1.85,
+      roughness: 0.18,
+      metalness: 0.15,
+    });
+    const leftTallyStrip = createChamferedBox({
+      width: 0.042,
+      height: 0.78,
+      depth: 0.045,
+      cornerRadius: 0.015,
+      material: tallyStripMat,
+      castShadow: false,
+    });
+    leftTallyStrip.position.set(-0.44, 0.56, 0.318);
+    const rightTallyStrip = createChamferedBox({
+      width: 0.042,
+      height: 0.78,
+      depth: 0.045,
+      cornerRadius: 0.015,
+      material: tallyStripMat,
+      castShadow: false,
+    });
+    rightTallyStrip.position.set(0.44, 0.56, 0.318);
+    const topTallyBar = createChamferedBox({
+      width: 0.92,
+      height: 0.042,
+      depth: 0.055,
+      cornerRadius: 0.016,
+      material: tallyStripMat,
+      castShadow: false,
+    });
+    topTallyBar.position.set(0, 1.035, 0.34);
+
+    let lastHeader = initialHeader;
+    let lastReadout = initialReadout;
+    let isTallyLit = true;
     let pTex: THREE.CanvasTexture | null = null;
     let pc: HTMLCanvasElement | null = null;
-    const paintFace = (headerText: string, readoutText: string) => {
+
+    const paintFace = (headerText: string, readoutText: string, tallyLit = isTallyLit) => {
+      lastHeader = headerText;
+      lastReadout = readoutText;
+      isTallyLit = tallyLit;
       if (!pc) return;
       const pctx = pc.getContext('2d');
       if (!pctx) return;
       const cw = pc.width;
       const ch = pc.height;
-      pctx.fillStyle = '#F6EDDA';
+      // Brushed brass outer bezel + recessed cream faceplate
+      pctx.fillStyle = '#E0AA3E';
       pctx.fillRect(0, 0, cw, ch);
+      pctx.fillStyle = '#F7EEDB';
+      pctx.fillRect(10, 10, cw - 20, ch - 20);
+
+      // Top Illuminated Contestant Nameplate + Live Tally Lamp
       pctx.fillStyle = accentCss;
-      pctx.fillRect(14, 14, cw - 28, 80);
-      pctx.strokeStyle = '#D9A441';
-      pctx.lineWidth = 10;
-      pctx.strokeRect(8, 8, cw - 16, ch - 16);
+      pctx.fillRect(18, 18, cw - 36, 72);
+      if (tallyLit) {
+        pctx.fillStyle = '#FFE082';
+        pctx.beginPath();
+        pctx.arc(46, 54, 11, 0, Math.PI * 2);
+        pctx.fill();
+        pctx.strokeStyle = '#FFFDF7';
+        pctx.lineWidth = 3;
+        pctx.stroke();
+      }
       pctx.fillStyle = '#FFFDF7';
       pctx.font = '900 36px "Jost", Arial, sans-serif';
       pctx.textAlign = 'center';
       pctx.textBaseline = 'middle';
-      pctx.fillText(headerText, cw * 0.5, 55, cw - 52);
-      // Split-flap horizontal divider seam across cash readout
-      pctx.fillStyle = 'rgba(20, 27, 41, 0.09)';
-      pctx.fillRect(22, 174, cw - 44, 3);
-      pctx.fillStyle = '#141B29';
+      pctx.fillText(headerText, cw * 0.5 + (tallyLit ? 12 : 0), 55, cw - 92);
+
+      // Recessed 1966 Mechanical Solari Split-Flap Drum Housing
+      const drumX = 20;
+      const drumY = 100;
+      const drumW = cw - 40;
+      const drumH = ch - 118;
+      pctx.fillStyle = '#1B140E';
+      pctx.fillRect(drumX, drumY, drumW, drumH);
+      pctx.strokeStyle = tallyLit ? '#F4A91F' : '#8A6327';
+      pctx.lineWidth = 4;
+      pctx.strokeRect(drumX + 2, drumY + 2, drumW - 4, drumH - 4);
+
       const isCash = readoutText.startsWith('$');
-      pctx.font = isCash
-        ? '900 92px "Jost", Arial, sans-serif'
-        : '900 66px "Jost", Arial, sans-serif';
-      pctx.fillText(readoutText, cw * 0.5, 178, cw - 52);
+      if (isCash) {
+        // Individual illuminated split-flap digit cards ($0 -> $350 -> $1,250)
+        const chars = Array.from(readoutText);
+        const slotGap = 6;
+        const padX = 14;
+        const availW = drumW - padX * 2 - slotGap * Math.max(0, chars.length - 1);
+        const cardW = Math.min(84, Math.floor(availW / Math.max(1, chars.length)));
+        const totalCardsW = cardW * chars.length + slotGap * Math.max(0, chars.length - 1);
+        let curX = drumX + Math.floor((drumW - totalCardsW) * 0.5);
+        const cardY = drumY + 12;
+        const cardH = drumH - 24;
+        const midY = cardY + Math.floor(cardH * 0.5);
+
+        for (const chDigit of chars) {
+          pctx.fillStyle = '#2A1F17';
+          pctx.fillRect(curX, cardY, cardW, cardH);
+          pctx.fillStyle = '#38291E';
+          pctx.fillRect(curX + 2, cardY + 2, cardW - 4, Math.floor(cardH * 0.48));
+          pctx.strokeStyle = 'rgba(255, 224, 130, 0.34)';
+          pctx.lineWidth = 2;
+          pctx.strokeRect(curX + 1, cardY + 1, cardW - 2, cardH - 2);
+
+          pctx.fillStyle = chDigit === '$' ? '#FFD56B' : '#FFF8E7';
+          const fontPx =
+            chars.length >= 8
+              ? 50
+              : chars.length >= 7
+                ? 58
+                : chars.length >= 6
+                  ? 66
+                  : chars.length >= 5
+                    ? 78
+                    : 88;
+          pctx.font = `900 ${fontPx}px "Jost", Arial, sans-serif`;
+          pctx.fillText(chDigit, curX + cardW * 0.5, midY + 3, cardW - 6);
+
+          // Split-flap horizontal axle seam + silver hinge pins
+          pctx.fillStyle = '#120C08';
+          pctx.fillRect(curX, midY - 2, cardW, 4);
+          pctx.fillStyle = '#D8DEE9';
+          pctx.fillRect(curX + 2, midY - 4, 4, 8);
+          pctx.fillRect(curX + cardW - 6, midY - 4, 4, 8);
+
+          curX += cardW + slotGap;
+        }
+      } else {
+        // Hub Callsign Mode ('YOU' / 'DELGADO') in bright backlit split-flap style
+        const midY = drumY + Math.floor(drumH * 0.5);
+        pctx.fillStyle = '#2A1F17';
+        pctx.fillRect(drumX + 12, drumY + 12, drumW - 24, drumH - 24);
+        pctx.fillStyle = '#FFE082';
+        pctx.font = '900 70px "Jost", Arial, sans-serif';
+        pctx.fillText(readoutText, cw * 0.5, midY + 3, drumW - 44);
+        pctx.fillStyle = '#120C08';
+        pctx.fillRect(drumX + 12, midY - 2, drumW - 24, 4);
+      }
       if (pTex) pTex.needsUpdate = true;
+    };
+
+    const setTallyActive = (active: boolean): void => {
+      const changed = isTallyLit !== active;
+      isTallyLit = active;
+      tallyStripMat.emissiveIntensity = active ? 2.15 : 0.26;
+      frontGlowMat.emissiveIntensity = active ? 0.78 : 0.34;
+      if (changed) {
+        paintFace(lastHeader, lastReadout, active);
+      }
     };
 
     if (typeof document !== 'undefined') {
       pc = document.createElement('canvas');
       pc.width = 512;
-      pc.height = 264; // Exact 1.939:1 match to PlaneGeometry(0.7, 0.36) = 1.944:1
+      pc.height = 288;
       pTex = new THREE.CanvasTexture(pc);
       pTex.colorSpace = THREE.SRGBColorSpace;
-      paintFace(initialHeader, initialReadout);
+      paintFace(initialHeader, initialReadout, true);
       const pFace = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.7, 0.36),
+        new THREE.PlaneGeometry(0.74, 0.416),
         new THREE.MeshBasicMaterial({ map: pTex, toneMapped: false }),
       );
-      pFace.position.set(0, 0.68, 0.34);
+      pFace.position.set(0, 0.64, 0.34);
       pg.add(pFace);
     }
 
@@ -4852,189 +5020,374 @@ export function buildStageWorldV7(
       material: goldMat,
       castShadow: false,
     });
-    buzzer.position.set(0, 1.16, 0.06);
-    pg.add(plinth, body, deskTop, frontInsert, buzzer);
-    return { group: pg, repaint: paintFace, tex: pTex };
+    buzzer.position.set(0, 1.16, 0.08);
+    pg.add(plinth, body, deskTop, frontInsert, leftTallyStrip, rightTallyStrip, topTallyBar, buzzer);
+    return {
+      group: pg,
+      repaint: paintFace,
+      setTallyActive,
+      getState: () => ({ readout: lastReadout, tallyLit: isTallyLit }),
+      tex: pTex,
+    };
   };
 
-  const challengerRig = buildContestantPodium1966('CHALLENGER', 'YOU', 0x0f8a96, '#0F8A96');
+  const challengerRig = buildContestantPodium1966('CHALLENGER', 'YOU', 0x0f8a96, '#0F8A96', 0x22d3ee);
   const challengerPodium = challengerRig.group;
   challengerPodium.name = 'ChallengerPodium_1v1';
   challengerPodium.position.set(-3.44, 0, -0.22);
   challengerPodium.rotation.y = 0.34;
   challengerPodium.scale.setScalar(0.86);
 
-  const championRig = buildContestantPodium1966('CHAMPION', 'DELGADO', 0xc8372d, '#C8372D');
+  const championRig = buildContestantPodium1966('CHAMPION', 'DELGADO', 0xc8372d, '#C8372D', 0xffbf3c);
   const championPodium = championRig.group;
   championPodium.name = 'ChampionPodium_1v1';
   championPodium.position.set(3.14, 0, -0.18);
   championPodium.rotation.y = -0.34;
   championPodium.scale.setScalar(0.86);
 
-  // Grant Bellamy's Sleek Mid-Century Walnut & Brass Host Lectern + Stand Mic
+  // Grant Bellamy's Sleek Mid-Century Walnut & Brass Host Lectern + Waist-Up 1966 Standee
   const hostLectern = new THREE.Group();
   hostLectern.name = 'GrantBellamyHostLectern';
   hostLectern.position.set(-2.64, 0, -0.04);
-  hostLectern.rotation.y = 0.28;
+  hostLectern.rotation.y = 0.24;
   hostLectern.scale.setScalar(0.8);
-  hostLectern.add(createContactShadowDisc({ radius: 0.42, opacity: 0.52, yOffset: 0.004 }));
-  const lecBase = createFilletedShaft({ radius: 0.24, topRadius: 0.08, height: 0.09, material: goldMat });
-  const lecStem = createFilletedShaft({ radius: 0.048, height: 0.98, material: aluminumMat });
+  hostLectern.add(createContactShadowDisc({ radius: 0.44, opacity: 0.54, yOffset: 0.004 }));
+  const lecBase = createFilletedShaft({ radius: 0.26, topRadius: 0.11, height: 0.09, material: goldMat });
+  const lecStem = createFilletedShaft({ radius: 0.052, height: 0.96, material: aluminumMat });
   lecStem.position.y = 0.09;
   const lecDesk = createChamferedBox({
-    width: 0.58,
-    height: 0.08,
+    width: 0.62,
+    height: 0.085,
     depth: 0.44,
     cornerRadius: 0.04,
     material: walnutMat,
   });
-  lecDesk.position.y = 1.08;
-  lecDesk.rotation.x = 0.26;
-  const lecFrontPlaque = createChamferedBox({
-    width: 0.46,
-    height: 0.52,
-    depth: 0.05,
+  lecDesk.position.y = 1.06;
+  lecDesk.rotation.x = 0.22;
+  const lecFrontApron = createChamferedBox({
+    width: 0.52,
+    height: 0.34,
+    depth: 0.055,
     cornerRadius: 0.04,
-    material: peacockEnamelMat,
+    material: walnutMat,
   });
-  lecFrontPlaque.position.set(0, 0.74, 0.14);
-  const micHead = createTurnedOrb({ radius: 0.045, heightScale: 1.45, material: goldMat, castShadow: false });
-  micHead.position.set(0, 1.28, -0.04);
-  hostLectern.add(lecBase, lecStem, lecDesk, lecFrontPlaque, micHead);
+  lecFrontApron.position.set(0, 0.84, 0.14);
+  const lecBrassTrim = createChamferedBox({
+    width: 0.46,
+    height: 0.24,
+    depth: 0.03,
+    cornerRadius: 0.03,
+    material: goldMat,
+    castShadow: false,
+  });
+  lecBrassTrim.position.set(0, 0.84, 0.165);
+  let hostNameplateTex: THREE.CanvasTexture | null = null;
+  if (typeof document !== 'undefined') {
+    const npc = document.createElement('canvas');
+    npc.width = 256;
+    npc.height = 128;
+    const npctx = npc.getContext('2d');
+    if (npctx) {
+      npctx.fillStyle = '#F6EDDA';
+      npctx.fillRect(0, 0, 256, 128);
+      npctx.fillStyle = '#D99B26';
+      npctx.fillRect(8, 8, 240, 44);
+      npctx.strokeStyle = '#6E3B23';
+      npctx.lineWidth = 5;
+      npctx.strokeRect(5, 5, 246, 118);
+      npctx.fillStyle = '#FFFDF7';
+      npctx.font = '900 24px "Jost", Arial, sans-serif';
+      npctx.textAlign = 'center';
+      npctx.textBaseline = 'middle';
+      npctx.fillText('EMCEE', 128, 31, 224);
+      npctx.fillStyle = '#141B29';
+      npctx.font = '900 38px "Jost", Arial, sans-serif';
+      npctx.fillText('BELLAMY', 128, 88, 228);
+    }
+    hostNameplateTex = new THREE.CanvasTexture(npc);
+    hostNameplateTex.colorSpace = THREE.SRGBColorSpace;
+    const npMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.42, 0.2),
+      new THREE.MeshBasicMaterial({ map: hostNameplateTex, toneMapped: false }),
+    );
+    npMesh.position.set(0, 0.84, 0.184);
+    hostLectern.add(npMesh);
+  }
+  const micStemSide = createFilletedShaft({
+    radius: 0.014,
+    height: 0.16,
+    material: goldMat,
+    castShadow: false,
+  });
+  micStemSide.position.set(0.22, 1.09, 0.04);
+  const micHead = createTurnedOrb({ radius: 0.042, heightScale: 1.42, material: goldMat, castShadow: false });
+  micHead.position.set(0.22, 1.27, 0.04);
+  hostLectern.add(lecBase, lecStem, lecDesk, lecFrontApron, lecBrassTrim, micStemSide, micHead);
 
-  // 2x2 UV-Sliced (`repeat(0.5, 0.5)`, `offset(0, 0.5)` POISED quadrant) 3D Cast Portrait Medallions
-  // Challenger (`YOU`), Grant Bellamy (`MC`), and Champion (`DELGADO`) all mount crisp brass-bezel circular cameos!
+  // --------------------------------------------------------------------------
+  // 1:1 Un-Stretched Waist-Up 1966 Gouache Character Standees Behind Podiums
+  // (`standee_you_4pose.webp`, `standee_grant_4pose.webp`, `standee_rivals_a.webp`,
+  //  and lazy-loaded `standee_rivals_b.webp`)
+  // --------------------------------------------------------------------------
+  const GRANT_POSE_UV_V11: Record<GrantStandeePoseV11, readonly [number, number]> = {
+    WELCOME: [0.0, 0.5],
+    POINTING: [0.5, 0.5],
+    APPLAUDING: [0.0, 0.0],
+    SUSPENSE: [0.5, 0.0],
+  };
+  const CHALLENGER_POSE_UV_V11: Record<ChallengerStandeePoseV11, readonly [number, number]> = {
+    IDLE: [0.0, 0.5],
+    LOCKING: [0.5, 0.5],
+    CELEBRATING: [0.0, 0.0],
+    SWEATING: [0.5, 0.0],
+  };
+
+  const resolveRivalStandeeSlotV11 = (
+    assetFile: string,
+  ): { readonly pack: 'A' | 'B'; readonly uv: readonly [number, number] } => {
+    const slug = assetFile.toLowerCase();
+    // Pack B Rivals (lazy-loaded on demand so Cold Boot stays < 3.90 MB!)
+    if (slug.includes('seo_yun') || slug.includes('clara_von')) {
+      return { pack: 'B', uv: [0.0, 0.5] }; // TL: Seo-Yun Kang
+    }
+    if (slug.includes('rex_calloway') || slug.includes('hank_mccoy') || slug.includes('vince_castellano')) {
+      return { pack: 'B', uv: [0.5, 0.5] }; // TR: Rex Calloway
+    }
+    if (slug.includes('miles_ellington')) {
+      return { pack: 'B', uv: [0.0, 0.0] }; // BL: Miles Ellington
+    }
+    if (slug.includes('vera_karp') || slug.includes('margo_sterling') || slug.includes('roz_korman')) {
+      return { pack: 'B', uv: [0.5, 0.0] }; // BR: Vera Karp
+    }
+    // Pack A Rivals
+    if (slug.includes('toby_okafor') || slug.includes('chet_kowalski') || slug.includes('buzz_halvorsen')) {
+      return { pack: 'A', uv: [0.5, 0.5] }; // TR: Toby Okafor
+    }
+    if (
+      slug.includes('inez_callahan') ||
+      slug.includes('dotty_vance') ||
+      slug.includes('betty_lou') ||
+      slug.includes('lana_starling') ||
+      slug.includes('gigi_st_clair') ||
+      slug.includes('norma_jean')
+    ) {
+      return { pack: 'A', uv: [0.0, 0.0] }; // BL: Inez Callahan
+    }
+    if (
+      slug.includes('alastair_kerr') ||
+      slug.includes('walter_pringle') ||
+      slug.includes('arthur_pendleton') ||
+      slug.includes('sterling_vance') ||
+      slug.includes('victor_lazar')
+    ) {
+      return { pack: 'A', uv: [0.5, 0.0] }; // BR: Dr. Alastair Kerr
+    }
+    return { pack: 'A', uv: [0.0, 0.5] }; // TL: Carmen Delgado (default Episode 1)
+  };
+
   let challengerPortraitTex: THREE.Texture | null = null;
   let hostPortraitTex: THREE.Texture | null = null;
-  let champPortraitTex: THREE.Texture | null = null;
+  let rivalsPackATex: THREE.Texture | null = null;
+  let rivalsPackBTex: THREE.Texture | null = null;
+  let rivalsPackBFetching = false;
   let challengerStandinTex: THREE.CanvasTexture | null = null;
   let hostStandinTex: THREE.CanvasTexture | null = null;
   let champStandinTex: THREE.CanvasTexture | null = null;
-  let champFaceMatRef: THREE.MeshBasicMaterial | null = null;
+
+  let activeGrantPose: GrantStandeePoseV11 = 'WELCOME';
+  let activeChallengerPose: ChallengerStandeePoseV11 = 'IDLE';
+  let poseHoldRemainingSec = 0;
+  let celebrationBoostSec = 0;
   let activeChampAssetFile = 'carmen_delgado.jpg';
+  let activeChampSlot = resolveRivalStandeeSlotV11(activeChampAssetFile);
+
+  let challengerStandeeRig: ReturnType<typeof createWaistUpStandeeRig1966> | null = null;
+  let grantStandeeRig: ReturnType<typeof createWaistUpStandeeRig1966> | null = null;
+  let championStandeeRig: ReturnType<typeof createWaistUpStandeeRig1966> | null = null;
+
+  const applyGrantPoseUv = (): void => {
+    if (!hostPortraitTex) return;
+    const uv = GRANT_POSE_UV_V11[activeGrantPose];
+    hostPortraitTex.offset.set(uv[0], uv[1]);
+  };
+  const applyChallengerPoseUv = (): void => {
+    if (!challengerPortraitTex) return;
+    const uv = CHALLENGER_POSE_UV_V11[activeChallengerPose];
+    challengerPortraitTex.offset.set(uv[0], uv[1]);
+  };
+  const applyChampionSlotTextureAndUv = (): void => {
+    if (!championStandeeRig) return;
+    const targetTex = activeChampSlot.pack === 'B' ? rivalsPackBTex : rivalsPackATex;
+    if (targetTex) {
+      targetTex.offset.set(activeChampSlot.uv[0], activeChampSlot.uv[1]);
+      if (championStandeeRig.faceMaterial.map !== targetTex) {
+        championStandeeRig.faceMaterial.map = targetTex;
+        championStandeeRig.faceMaterial.needsUpdate = true;
+      }
+    }
+  };
+
+  let ensureRivalsPackBLoaded = (): void => {};
   const deferredPortraitLoaders: Array<() => void> = [];
   if (typeof window !== 'undefined') {
-    const portraitBaseUrl = (
+    const standeeBaseUrl = (
       (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL || './'
     ).replace(/\/?$/, '/');
     const pLoader = new THREE.TextureLoader();
 
-    const buildCrestStandinTex = (bgHex: string, roleLabel: string): THREE.CanvasTexture => {
+    const buildTransparentSilhouetteTex = (coatHex: string, lapelHex: string): THREE.CanvasTexture => {
       const c = document.createElement('canvas');
       c.width = 128;
       c.height = 128;
       const ctx = c.getContext('2d');
       if (ctx) {
-        ctx.fillStyle = bgHex;
-        ctx.fillRect(0, 0, 128, 128);
-        ctx.strokeStyle = '#FFD166';
-        ctx.lineWidth = 6;
+        ctx.clearRect(0, 0, 128, 128);
+        // Clean waist-up painted silhouette (0% rectangular box!) while 85 KB WebP decodes
+        ctx.fillStyle = coatHex;
         ctx.beginPath();
-        ctx.arc(64, 64, 56, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillStyle = '#FFD166';
-        ctx.font = '900 22px "Jost", Arial, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(roleLabel, 64, 66);
+        ctx.moveTo(22, 128);
+        ctx.quadraticCurveTo(24, 76, 46, 68);
+        ctx.lineTo(82, 68);
+        ctx.quadraticCurveTo(104, 76, 106, 128);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#F2C59B';
+        ctx.beginPath();
+        ctx.arc(64, 42, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = lapelHex;
+        ctx.beginPath();
+        ctx.moveTo(54, 68);
+        ctx.lineTo(64, 102);
+        ctx.lineTo(74, 68);
+        ctx.closePath();
+        ctx.fill();
       }
       const stTex = new THREE.CanvasTexture(c);
       stTex.colorSpace = THREE.SRGBColorSpace;
       return stTex;
     };
 
-    const mountSlicedPortraitMedallion = (
-      parent: THREE.Group,
-      assetFile: string,
-      standinTex: THREE.CanvasTexture,
-      radius: number,
-      pos: [number, number, number],
-      onTexLoaded: (t: THREE.Texture) => void,
-    ): THREE.MeshBasicMaterial => {
-      const backing = createFilletedShaft({
-        radius: radius + 0.018,
-        height: 0.024,
-        radialSegments: 28,
-        centered: true,
-        material: walnutMat,
-        castShadow: false,
-      });
-      backing.rotation.x = Math.PI * 0.5;
-      backing.position.set(pos[0], pos[1], pos[2] - 0.01);
-      const bezel = new THREE.Mesh(
-        new THREE.TorusGeometry(radius + 0.026, 0.024, 12, 32),
-        goldMat,
-      );
-      bezel.position.set(pos[0], pos[1], pos[2]);
-      const faceMat = new THREE.MeshBasicMaterial({
-        color: 0xffffff,
-        map: standinTex,
-        toneMapped: false,
-      });
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(radius, 32), faceMat);
-      disc.position.set(pos[0], pos[1], pos[2] + 0.014);
-      parent.add(backing, bezel, disc);
-
-      deferredPortraitLoaders.push(() => {
-        pLoader.load(
-          `${portraitBaseUrl}assets/v7/portraits/${assetFile}`,
-          (tex) => {
-            if (isDisposed) {
-              tex.dispose();
-              return;
-            }
-            tex.colorSpace = THREE.SRGBColorSpace;
-            tex.wrapS = THREE.ClampToEdgeWrapping;
-            tex.wrapT = THREE.ClampToEdgeWrapping;
-            tex.repeat.set(0.5, 0.5);
-            tex.offset.set(0, 0.5);
-            tex.needsUpdate = true;
-            onTexLoaded(tex);
-            faceMat.map = tex;
-            faceMat.needsUpdate = true;
-            onAsyncAssetLoaded?.();
-          },
-          undefined,
-          () => {},
-        );
-      });
-      return faceMat;
+    const configure2x2StandeeTex = (tex: THREE.Texture, uv: readonly [number, number]): void => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = false;
+      tex.repeat.set(0.5, 0.5);
+      tex.offset.set(uv[0], uv[1]);
+      tex.needsUpdate = true;
     };
 
-    challengerStandinTex = buildCrestStandinTex('#0E6E78', 'YOU');
-    hostStandinTex = buildCrestStandinTex('#124A56', 'MC');
-    champStandinTex = buildCrestStandinTex('#7A1E24', 'VS');
+    challengerStandinTex = buildTransparentSilhouetteTex('#C49358', '#1746A2');
+    hostStandinTex = buildTransparentSilhouetteTex('#1C1F26', '#FFF7E6');
+    champStandinTex = buildTransparentSilhouetteTex('#F4EFE6', '#E0533C');
 
-    mountSlicedPortraitMedallion(
-      challengerPodium,
-      'challenger_you.jpg',
-      challengerStandinTex,
-      0.195,
-      [0, 1.34, 0.18],
-      (t) => {
-        challengerPortraitTex = t;
-      },
-    );
-    mountSlicedPortraitMedallion(
-      hostLectern,
-      'grant_bellamy.jpg',
-      hostStandinTex,
-      0.165,
-      [0, 0.78, 0.175],
-      (t) => {
-        hostPortraitTex = t;
-      },
-    );
-    champFaceMatRef = mountSlicedPortraitMedallion(
-      championPodium,
-      'carmen_delgado.jpg',
-      champStandinTex,
-      0.195,
-      [0, 1.34, 0.18],
-      (t) => {
-        champPortraitTex = t;
-      },
-    );
+    challengerStandeeRig = createWaistUpStandeeRig1966({
+      size: 1.18,
+      standinTexture: challengerStandinTex,
+      haloTintHex: 0x6ff2ff,
+      name: 'ChallengerWaistUpStandee1966',
+    });
+    challengerStandeeRig.group.position.set(0, 1.03, -0.12);
+    challengerPodium.add(challengerStandeeRig.group);
+
+    grantStandeeRig = createWaistUpStandeeRig1966({
+      size: 1.24,
+      standinTexture: hostStandinTex,
+      haloTintHex: 0xffe08a,
+      name: 'GrantBellamyWaistUpStandee1966',
+    });
+    grantStandeeRig.group.position.set(0, 0.99, -0.09);
+    hostLectern.add(grantStandeeRig.group);
+
+    championStandeeRig = createWaistUpStandeeRig1966({
+      size: 1.18,
+      standinTexture: champStandinTex,
+      haloTintHex: 0xffcf70,
+      name: 'ChampionWaistUpStandee1966',
+    });
+    championStandeeRig.group.position.set(0, 1.03, -0.12);
+    championPodium.add(championStandeeRig.group);
+
+    ensureRivalsPackBLoaded = (): void => {
+      if (rivalsPackBTex || rivalsPackBFetching || isDisposed) return;
+      rivalsPackBFetching = true;
+      pLoader.load(
+        `${standeeBaseUrl}assets/v10/standees/standee_rivals_b.webp`,
+        (tex) => {
+          rivalsPackBFetching = false;
+          if (isDisposed) {
+            tex.dispose();
+            return;
+          }
+          configure2x2StandeeTex(tex, activeChampSlot.uv);
+          rivalsPackBTex = tex;
+          applyChampionSlotTextureAndUv();
+          onAsyncAssetLoaded?.();
+        },
+        undefined,
+        () => {
+          rivalsPackBFetching = false;
+        },
+      );
+    };
+
+    deferredPortraitLoaders.push(() => {
+      pLoader.load(
+        `${standeeBaseUrl}assets/v10/standees/standee_you_4pose.webp`,
+        (tex) => {
+          if (isDisposed || !challengerStandeeRig) {
+            tex.dispose();
+            return;
+          }
+          configure2x2StandeeTex(tex, CHALLENGER_POSE_UV_V11[activeChallengerPose]);
+          challengerPortraitTex = tex;
+          challengerStandeeRig.faceMaterial.map = tex;
+          challengerStandeeRig.faceMaterial.needsUpdate = true;
+          onAsyncAssetLoaded?.();
+        },
+        undefined,
+        () => {},
+      );
+
+      pLoader.load(
+        `${standeeBaseUrl}assets/v10/standees/standee_grant_4pose.webp`,
+        (tex) => {
+          if (isDisposed || !grantStandeeRig) {
+            tex.dispose();
+            return;
+          }
+          configure2x2StandeeTex(tex, GRANT_POSE_UV_V11[activeGrantPose]);
+          hostPortraitTex = tex;
+          grantStandeeRig.faceMaterial.map = tex;
+          grantStandeeRig.faceMaterial.needsUpdate = true;
+          onAsyncAssetLoaded?.();
+        },
+        undefined,
+        () => {},
+      );
+
+      pLoader.load(
+        `${standeeBaseUrl}assets/v10/standees/standee_rivals_a.webp`,
+        (tex) => {
+          if (isDisposed || !championStandeeRig) {
+            tex.dispose();
+            return;
+          }
+          configure2x2StandeeTex(tex, activeChampSlot.uv);
+          rivalsPackATex = tex;
+          applyChampionSlotTextureAndUv();
+          if (activeChampSlot.pack === 'B') {
+            ensureRivalsPackBLoaded();
+          }
+          onAsyncAssetLoaded?.();
+        },
+        undefined,
+        () => {},
+      );
+    });
   }
 
   const ensureStagePortraitsLoaded = (): void => {
@@ -7321,7 +7674,7 @@ export function buildStageWorldV7(
     }
     if (paintedCycMesh && paintedStage1Tex) {
       paintedCycMesh.visible = true;
-      pleatInst.visible = false;
+      pleatInst.visible = true;
       auditoriumRiserGroup.visible = false;
     }
     if (isStudioHubMode || isBoardActive) {
@@ -7556,6 +7909,10 @@ export function buildStageWorldV7(
     if (paintedStage1Mat) {
       paintedStage1Mat.color.setScalar(Math.max(0.45, apertureDimFactor));
     }
+    const standeeDim = Math.max(0.55, apertureDimFactor);
+    challengerStandeeRig?.faceMaterial.color.setScalar(standeeDim);
+    grantStandeeRig?.faceMaterial.color.setScalar(standeeDim);
+    championStandeeRig?.faceMaterial.color.setScalar(standeeDim);
     for (let i = 0; i < bespokeSet.dimmableAcryliteMats.length; i++) {
       bespokeSet.dimmableAcryliteMats[i].emissiveIntensity = 0.82 * apertureDimFactor;
     }
@@ -7777,48 +8134,86 @@ export function buildStageWorldV7(
       rivalName = 'CHAMPION',
       rivalPortraitAsset?: string,
       hubMode = isStudioHubMode,
+      activeTurnSide: 'PLAYER' | 'RIVAL' | 'BOTH' = hubMode ? 'BOTH' : 'PLAYER',
     ): void {
       const shortChamp = rivalName.trim().split(/\s+/).slice(-1)[0]?.toUpperCase() || 'CHAMP';
+      const playerTally = activeTurnSide === 'PLAYER' || activeTurnSide === 'BOTH';
+      const rivalTally = activeTurnSide === 'RIVAL' || activeTurnSide === 'BOTH';
+      challengerRig.setTallyActive(playerTally);
+      championRig.setTallyActive(rivalTally);
       if (hubMode) {
-        challengerRig.repaint('CHALLENGER', 'YOU');
-        championRig.repaint('CHAMPION', shortChamp);
+        challengerRig.repaint('CHALLENGER', 'YOU', playerTally);
+        championRig.repaint('CHAMPION', shortChamp, rivalTally);
       } else {
-        challengerRig.repaint('YOU', `$${Math.max(0, Math.round(playerCash)).toLocaleString()}`);
-        championRig.repaint(shortChamp, `$${Math.max(0, Math.round(rivalCash)).toLocaleString()}`);
-      }
-      if (
-        rivalPortraitAsset &&
-        rivalPortraitAsset !== activeChampAssetFile &&
-        champFaceMatRef &&
-        typeof window !== 'undefined'
-      ) {
-        activeChampAssetFile = rivalPortraitAsset;
-        const portraitBaseUrl = (
-          (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL || './'
-        ).replace(/\/?$/, '/');
-        new THREE.TextureLoader().load(
-          `${portraitBaseUrl}assets/v7/portraits/${rivalPortraitAsset}`,
-          (tex) => {
-            if (isDisposed || !champFaceMatRef) {
-              tex.dispose();
-              return;
-            }
-            tex.colorSpace = THREE.SRGBColorSpace;
-            tex.wrapS = THREE.ClampToEdgeWrapping;
-            tex.wrapT = THREE.ClampToEdgeWrapping;
-            tex.repeat.set(0.5, 0.5);
-            tex.offset.set(0, 0.5);
-            tex.needsUpdate = true;
-            champPortraitTex?.dispose();
-            champPortraitTex = tex;
-            champFaceMatRef.map = tex;
-            champFaceMatRef.needsUpdate = true;
-            onAsyncAssetLoaded?.();
-          },
-          undefined,
-          () => {},
+        challengerRig.repaint(
+          'YOU',
+          `$${Math.max(0, Math.round(playerCash)).toLocaleString()}`,
+          playerTally,
+        );
+        championRig.repaint(
+          shortChamp,
+          `$${Math.max(0, Math.round(rivalCash)).toLocaleString()}`,
+          rivalTally,
         );
       }
+      if (rivalPortraitAsset && rivalPortraitAsset !== activeChampAssetFile) {
+        activeChampAssetFile = rivalPortraitAsset;
+        activeChampSlot = resolveRivalStandeeSlotV11(rivalPortraitAsset);
+        if (activeChampSlot.pack === 'B') {
+          ensureRivalsPackBLoaded();
+        }
+        applyChampionSlotTextureAndUv();
+      }
+    },
+
+    setStageCharacterPoses(
+      grantPose: GrantStandeePoseV11,
+      challengerPose: ChallengerStandeePoseV11,
+      holdSec = 0,
+    ): void {
+      activeGrantPose = grantPose;
+      activeChallengerPose = challengerPose;
+      poseHoldRemainingSec = holdSec > 0 ? holdSec : 0;
+      applyGrantPoseUv();
+      applyChallengerPoseUv();
+    },
+
+    triggerStageCelebrationWave(durationSec = 2.4): void {
+      celebrationBoostSec = Math.max(celebrationBoostSec, Math.max(0.6, durationSec));
+    },
+
+    getStandeeDiagnosticsV11(): StandeeDiagnosticsV11 {
+      const grantUv = GRANT_POSE_UV_V11[activeGrantPose];
+      const challUv = CHALLENGER_POSE_UV_V11[activeChallengerPose];
+      const challState = challengerRig.getState();
+      const champState = championRig.getState();
+      return {
+        grant: {
+          mounted: Boolean(grantStandeeRig && grantStandeeRig.planeMesh.parent),
+          loaded: Boolean(hostPortraitTex),
+          pose: activeGrantPose,
+          aspectRatio: 1,
+          offset: [grantUv[0], grantUv[1]],
+        },
+        challenger: {
+          mounted: Boolean(challengerStandeeRig && challengerStandeeRig.planeMesh.parent),
+          loaded: Boolean(challengerPortraitTex),
+          pose: activeChallengerPose,
+          aspectRatio: 1,
+          offset: [challUv[0], challUv[1]],
+          readout: challState.readout,
+          tallyLit: challState.tallyLit,
+        },
+        champion: {
+          mounted: Boolean(championStandeeRig && championStandeeRig.planeMesh.parent),
+          loaded: Boolean(activeChampSlot.pack === 'B' ? rivalsPackBTex : rivalsPackATex),
+          pack: activeChampSlot.pack,
+          aspectRatio: 1,
+          offset: [activeChampSlot.uv[0], activeChampSlot.uv[1]],
+          readout: champState.readout,
+          tallyLit: champState.tallyLit,
+        },
+      };
     },
 
     spinLeftWingWheel(boostRadPerSec = 9.5): void {
@@ -7851,25 +8246,34 @@ export function buildStageWorldV7(
       const isCompactPhonePortrait = isPortrait && aspect < 0.72;
       if (!isPortrait) {
         challengerPodium.position.set(-3.44, 0, -0.22);
-        challengerPodium.scale.setScalar(0.84);
+        challengerPodium.scale.setScalar(0.86);
         championPodium.position.set(3.14, 0, -0.18);
         championPodium.scale.setScalar(0.86);
-        hostLectern.position.set(-2.64, 0, -0.04);
-        hostLectern.scale.setScalar(0.8);
+        hostLectern.position.set(-2.52, 0, -0.06);
+        hostLectern.scale.setScalar(0.82);
       } else if (isCompactPhonePortrait && isStudioHubMode) {
-        challengerPodium.position.set(-2.28, 0, -0.14);
-        challengerPodium.scale.setScalar(0.72);
-        championPodium.position.set(2.06, 0, -0.06);
-        championPodium.scale.setScalar(0.76);
-        hostLectern.position.set(-1.66, 0, 0.08);
-        hostLectern.scale.setScalar(0.68);
+        challengerPodium.position.set(-2.22, 0, 0.04);
+        challengerPodium.scale.setScalar(0.74);
+        championPodium.position.set(2.04, 0, 0.04);
+        championPodium.scale.setScalar(0.75);
+        hostLectern.position.set(-1.5, 0, 0.22);
+        hostLectern.scale.setScalar(0.7);
+      } else if (isCompactPhonePortrait) {
+        // Mobile Portrait BOARD_SELECT: frame Challenger & Champion upstage-wide behind board margins (0% tile occlusion!)
+        challengerPodium.position.set(-1.68, 0, -0.68);
+        challengerPodium.scale.setScalar(0.64);
+        championPodium.position.set(1.68, 0, -0.68);
+        championPodium.scale.setScalar(0.64);
+        hostLectern.position.set(-2.38, 0, -0.78);
+        hostLectern.scale.setScalar(0.62);
       } else {
-        challengerPodium.position.set(-2.48, 0, -0.1);
-        challengerPodium.scale.setScalar(0.84);
-        championPodium.position.set(2.18, 0, -0.06);
-        championPodium.scale.setScalar(0.84);
-        hostLectern.position.set(-1.74, 0, 0.08);
-        hostLectern.scale.setScalar(0.78);
+        // Tablet Portrait (e.g. 768x1024)
+        challengerPodium.position.set(-2.36, 0, -0.28);
+        challengerPodium.scale.setScalar(0.8);
+        championPodium.position.set(2.18, 0, -0.24);
+        championPodium.scale.setScalar(0.8);
+        hostLectern.position.set(-1.72, 0, -0.18);
+        hostLectern.scale.setScalar(0.74);
       }
 
       if (!isPortrait) {
@@ -7912,8 +8316,21 @@ export function buildStageWorldV7(
       fovDeg: number,
       aspect: number,
     ): void {
-      if (paintedCycMesh && !reducedMotionMode) {
-        paintedCycMesh.rotation.y = -camPos.x * 0.012;
+      if (paintedCycMesh) {
+        const isStage1HubOrCenter =
+          stageId === 'STAGE_01_IBC_DAYTIME_FUNK' &&
+          (isStudioHubMode ||
+            activeCameraZone === 'HUB_WIDE' ||
+            activeCameraZone === 'CENTER_TOTE');
+        const stage1AudienceYaw = isStage1HubOrCenter
+          ? aspect < 0.85
+            ? -0.45
+            : aspect < 1.15
+              ? -0.32
+              : -0.18
+          : 0;
+        const parallaxYaw = reducedMotionMode ? 0 : -camPos.x * 0.012;
+        paintedCycMesh.rotation.y = stage1AudienceYaw + parallaxYaw;
       }
 
       tmpCamFwd.subVectors(lookAt, camPos);
@@ -7958,26 +8375,77 @@ export function buildStageWorldV7(
         }
       }
 
-      const chasePhase = elapsedSec * 4.5;
+      if (poseHoldRemainingSec > 0) {
+        poseHoldRemainingSec = Math.max(0, poseHoldRemainingSec - dtSec);
+        if (poseHoldRemainingSec <= 0) {
+          activeGrantPose = 'WELCOME';
+          activeChallengerPose = 'IDLE';
+          applyGrantPoseUv();
+          applyChallengerPoseUv();
+        }
+      }
+      if (celebrationBoostSec > 0) {
+        celebrationBoostSec = Math.max(0, celebrationBoostSec - dtSec);
+      }
+      const celebBoost01 = celebrationBoostSec > 0 ? Math.min(1, celebrationBoostSec / 0.6) : 0;
+
+      // 60fps Waist-Pivoted Standee Breathing, Empathetic Lean & Celebration Hop
+      if (!reducedMotionMode) {
+        if (challengerStandeeRig) {
+          const isCeleb = activeChallengerPose === 'CELEBRATING' || celebBoost01 > 0.1;
+          const breathe = Math.sin(elapsedSec * 2.2) * 0.014;
+          const hop = isCeleb ? Math.abs(Math.sin(elapsedSec * 8.4)) * 0.045 : 0;
+          const lean =
+            activeChallengerPose === 'LOCKING'
+              ? -0.025
+              : activeChallengerPose === 'SWEATING'
+                ? Math.sin(elapsedSec * 9.5) * 0.018
+                : Math.sin(elapsedSec * 1.1) * 0.008;
+          challengerStandeeRig.planeMesh.scale.set(1.0 - breathe * 0.35, 1.0 + breathe, 1.0);
+          challengerStandeeRig.planeMesh.position.y = hop;
+          challengerStandeeRig.planeMesh.rotation.z = lean;
+        }
+        if (grantStandeeRig) {
+          const isApplaud = activeGrantPose === 'APPLAUDING' || celebBoost01 > 0.1;
+          const breathe = Math.sin(elapsedSec * 2.0 + 1.1) * 0.013;
+          const hop = isApplaud ? Math.abs(Math.sin(elapsedSec * 7.6)) * 0.032 : 0;
+          const lean =
+            activeGrantPose === 'POINTING'
+              ? -0.024
+              : Math.sin(elapsedSec * 1.05 + 0.6) * 0.01;
+          grantStandeeRig.planeMesh.scale.set(1.0 - breathe * 0.35, 1.0 + breathe, 1.0);
+          grantStandeeRig.planeMesh.position.y = hop;
+          grantStandeeRig.planeMesh.rotation.z = lean;
+        }
+        if (championStandeeRig) {
+          const breathe = Math.sin(elapsedSec * 1.9 + 2.3) * 0.013;
+          const lean = Math.sin(elapsedSec * 0.95 + 1.8) * 0.009;
+          championStandeeRig.planeMesh.scale.set(1.0 - breathe * 0.35, 1.0 + breathe, 1.0);
+          championStandeeRig.planeMesh.rotation.z = lean;
+        }
+      }
+
+      const chaseSpeed = 4.5 + celebBoost01 * 7.5;
+      const chasePhase = elapsedSec * chaseSpeed;
       for (let g = 0; g < chasingBulbGroups.length; g++) {
         const bulbs = chasingBulbGroups[g];
         for (let b = 0; b < bulbs.length; b++) {
           const wave = 0.5 + 0.5 * Math.sin(chasePhase - b * 0.95 + g * 0.6);
           const dimClamp = Math.max(0.45, apertureDimFactor);
-          const emissive = (0.44 + wave * 1.35) * dimClamp;
+          const emissive = (0.44 + wave * (1.35 + celebBoost01 * 0.95)) * dimClamp;
           bulbs[b].emissiveIntensity = emissive;
           const ud = bulbs[b].userData as {
             haloSprite?: THREE.Sprite;
             haloMat?: THREE.MeshBasicMaterial;
           };
           if (ud.haloSprite) {
-            ud.haloSprite.material.opacity = (0.2 + wave * 0.68) * dimClamp;
+            ud.haloSprite.material.opacity = (0.2 + wave * (0.68 + celebBoost01 * 0.25)) * dimClamp;
             const baseS = ((ud.haloSprite.userData as { baseScale?: number }).baseScale ?? 0.22);
-            const s = baseS * (0.86 + wave * 0.26);
+            const s = baseS * (0.86 + wave * (0.26 + celebBoost01 * 0.16));
             ud.haloSprite.scale.set(s, s, 1);
           }
           if (ud.haloMat) {
-            ud.haloMat.opacity = (0.2 + wave * 0.68) * dimClamp;
+            ud.haloMat.opacity = (0.2 + wave * (0.68 + celebBoost01 * 0.25)) * dimClamp;
           }
         }
       }
@@ -8051,11 +8519,13 @@ export function buildStageWorldV7(
         }
       }
 
-      const spotAmpScale = reducedMotionMode ? 0.15 : 1.0;
+      const spotAmpScale = reducedMotionMode ? 0.15 : 1.0 + celebBoost01 * 2.1;
+      const spotSpeed = 0.42 + celebBoost01 * 2.2;
       for (let i = 0; i < volCones.length; i++) {
         const vc = volCones[i];
         vc.mesh.rotation.z =
-          vc.baseRotZ + Math.sin(elapsedSec * 0.42 + vc.phase) * vc.sweepAmp * spotAmpScale;
+          vc.baseRotZ + Math.sin(elapsedSec * spotSpeed + vc.phase) * vc.sweepAmp * spotAmpScale;
+        vc.mat.opacity = vc.baseOpacity * (1.0 + celebBoost01 * 0.42) * apertureDimFactor;
       }
 
       if (fresnelTimerSec >= 0) {
@@ -8114,8 +8584,10 @@ export function buildStageWorldV7(
       challengerPortraitTex = null;
       hostPortraitTex?.dispose();
       hostPortraitTex = null;
-      champPortraitTex?.dispose();
-      champPortraitTex = null;
+      rivalsPackATex?.dispose();
+      rivalsPackATex = null;
+      rivalsPackBTex?.dispose();
+      rivalsPackBTex = null;
       challengerStandinTex?.dispose();
       challengerStandinTex = null;
       hostStandinTex?.dispose();
@@ -8124,6 +8596,8 @@ export function buildStageWorldV7(
       champStandinTex = null;
       challengerRig.tex?.dispose();
       championRig.tex?.dispose();
+      hostNameplateTex?.dispose();
+      hostNameplateTex = null;
       boothGlassTex?.dispose();
       paintedStage1Tex?.dispose();
       paintedStage1Tex = null;

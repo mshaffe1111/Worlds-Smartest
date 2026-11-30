@@ -2433,7 +2433,7 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
     grid-column: auto;
     justify-self: stretch;
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) auto minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     gap: 4px;
     min-width: 0;
@@ -2461,7 +2461,8 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
   }
 
   .ws7-top-bug-wrap[data-blitz='true'] .ws7-solari-box[data-side='player'] {
-    display: inline-flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     width: 100%;
     min-width: 0;
     max-width: 100%;
@@ -2485,14 +2486,15 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
     width: 100%;
     min-height: 46px;
     max-height: 48px;
-    padding: 2px 5px 2px 9px;
+    padding: 2px 5px 2px 8px;
     gap: 4px;
     overflow: hidden;
   }
 
   .ws7-top-bug-wrap .ws7-solari-box[data-side='player'] {
-    display: inline-flex;
-    grid-template-columns: none;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
   }
 
   .ws7-top-bug-wrap .ws7-solari-box::before,
@@ -2503,9 +2505,11 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
   }
 
   .ws7-top-bug-wrap .ws7-solari-box[data-side='rival'] {
+    display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
     gap: 4px;
-    padding: 2px 9px 2px 5px;
+    padding: 2px 8px 2px 5px;
   }
 
   .ws7-top-bug-wrap .ws7-rival-bug-cluster {
@@ -2513,29 +2517,43 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
   }
 
   .ws7-top-bug-wrap .ws7-gouache-medallion {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
     border-radius: 50%;
   }
 
   .ws7-top-bug-wrap .ws7-score-stack {
+    width: 100%;
     min-width: 0;
-    flex: 0 1 auto;
-    overflow: hidden;
+    flex: 1 1 auto;
+    overflow: visible;
   }
 
   .ws7-top-bug-wrap .ws7-solari-tag {
-    font-size: 12.5px;
+    font-size: 12px;
     letter-spacing: 0;
     line-height: 1.05;
     white-space: nowrap;
+    overflow: hidden;
   }
 
   .ws7-top-bug-wrap .ws7-solari-drum {
-    font-size: clamp(14px, 3.8vw, 17px);
+    font-size: clamp(14.5px, 3.8vw, 17px);
     line-height: 1.05;
+  }
+
+  .ws7-top-bug-wrap .ws7-solari-drum[data-len-tier='md'] {
+    font-size: clamp(14px, 3.6vw, 16px);
+  }
+
+  .ws7-top-bug-wrap .ws7-solari-drum[data-len-tier='lg'] {
+    font-size: clamp(13.2px, 3.4vw, 15px);
+  }
+
+  .ws7-top-bug-wrap .ws7-solari-drum[data-len-tier='xl'] {
+    font-size: clamp(12.2px, 3.2vw, 14px);
   }
 
   .ws7-top-bug-wrap .ws7-turn-pill {
@@ -2620,7 +2638,7 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
   }
 
   .ws7-top-bug-wrap .ws7-solari-pair {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr);
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 3px;
   }
 
@@ -2647,11 +2665,11 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
 
   .ws7-top-bug-wrap .ws7-solari-box {
     padding: 2px 4px 2px 7px;
-    gap: 3px;
+    gap: 4px;
   }
 
   .ws7-top-bug-wrap .ws7-solari-box[data-side='rival'] {
-    gap: 3px;
+    gap: 4px;
     padding: 2px 7px 2px 4px;
   }
 
@@ -2659,9 +2677,41 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
     padding: 2px 5px;
   }
 
+  .ws7-top-bug-wrap .ws7-turn-pill[data-rebound='false'] .ws7-turn-top-row {
+    flex-direction: column;
+    align-items: center;
+    gap: 0px;
+  }
+
+  .ws7-top-bug-wrap .ws7-player-podium-crest,
+  .ws7-top-bug-wrap .ws7-rival-bug-cluster .ws7-gouache-medallion,
+  .ws7-top-bug-wrap .ws7-gouache-medallion {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+  }
+
   .ws7-top-bug-wrap .ws7-solari-tag {
-    font-size: 12px;
-    letter-spacing: -0.02em;
+    font-size: 11.5px;
+    letter-spacing: -0.01em;
+    overflow: hidden;
+  }
+
+  .ws7-top-bug-wrap .ws7-solari-drum {
+    font-size: 16px;
+  }
+
+  .ws7-top-bug-wrap .ws7-solari-drum[data-len-tier='md'] {
+    font-size: 14.8px;
+  }
+
+  .ws7-top-bug-wrap .ws7-solari-drum[data-len-tier='lg'] {
+    font-size: 13.8px;
+  }
+
+  .ws7-top-bug-wrap .ws7-solari-drum[data-len-tier='xl'] {
+    font-size: 12.6px;
   }
 
   .ws7-top-bug-wrap .ws7-bug-actions {
@@ -2672,41 +2722,78 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
     min-width: 48px;
     min-height: 48px;
     padding: 3px 4px;
-    font-size: 12px;
+    font-size: 11.5px;
     letter-spacing: -0.01em;
   }
 }
 
 /* Ultra-narrow Phones (<= 365px: 360x640) */
 @media (max-width: 365px) {
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-pair,
   .ws7-top-bug-wrap .ws7-solari-pair {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 2px;
   }
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-box,
+  .ws7-top-bug-wrap .ws7-solari-box {
+    padding: 2px 3px 2px 6px;
+    gap: 3px;
+  }
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-box[data-side='rival'],
+  .ws7-top-bug-wrap .ws7-solari-box[data-side='rival'] {
+    padding: 2px 6px 2px 3px;
+    gap: 3px;
+  }
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-tag,
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-streak-chip,
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-turn-kicker,
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-turn-num,
   .ws7-top-bug-wrap .ws7-solari-tag,
   .ws7-top-bug-wrap .ws7-streak-chip,
   .ws7-top-bug-wrap .ws7-turn-kicker,
   .ws7-top-bug-wrap .ws7-turn-num {
-    font-size: 11.5px;
-    letter-spacing: -0.03em;
+    font-size: 12px;
+    letter-spacing: -0.02em;
   }
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-drum,
   .ws7-top-bug-wrap .ws7-solari-drum {
-    font-size: 13.5px;
+    font-size: 14.5px;
+  }
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-drum[data-len-tier='md'],
+  .ws7-top-bug-wrap .ws7-solari-drum[data-len-tier='md'] {
+    font-size: 13.6px;
+  }
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-drum[data-len-tier='lg'],
+  .ws7-top-bug-wrap .ws7-solari-drum[data-len-tier='lg'] {
+    font-size: 12.6px;
+    letter-spacing: -0.01em;
+  }
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-solari-drum[data-len-tier='xl'],
+  .ws7-top-bug-wrap .ws7-solari-drum[data-len-tier='xl'] {
+    font-size: 12px;
+    letter-spacing: -0.02em;
   }
   .ws7-top-bug-wrap .ws7-rebound-flap {
     font-size: 10px;
     padding: 1px 4px;
   }
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-hud-menu-btn,
   .ws7-top-bug-wrap .ws7-hud-menu-btn {
-    min-width: 48px;
-    min-height: 48px;
-    padding: 3px 4px;
+    min-width: 46px;
+    min-height: 46px;
+    padding: 3px 3px;
     font-size: 12px;
   }
-  .ws7-top-bug-wrap .ws7-rival-bug-cluster .ws7-gouache-medallion {
-    width: 42px;
-    height: 42px;
-    min-width: 42px;
-    min-height: 42px;
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-player-podium-crest,
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-rival-bug-cluster .ws7-gouache-medallion,
+  .ws7-chrome-root .ws7-top-bug-wrap .ws7-gouache-medallion,
+  .ws7-top-bug-wrap .ws7-player-podium-crest,
+  .ws7-top-bug-wrap .ws7-rival-bug-cluster .ws7-gouache-medallion,
+  .ws7-top-bug-wrap .ws7-gouache-medallion {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
   }
 }
 
@@ -3022,13 +3109,72 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
   }
   .ws9-showroom-shell {
-    max-height: min(630px, calc(100dvh - 152px));
+    max-height: min(628px, calc(100dvh - 156px));
   }
   .ws9-plinko-stage {
-    max-height: min(650px, calc(100dvh - 138px));
+    max-height: min(640px, calc(100dvh - 144px));
   }
   .ws9-winners-circle-card .ws9-btn {
     width: 100%;
     justify-content: center;
   }
 }
+
+/* ==========================================================================
+   V11 STUDIO 6A TACTILE HARDWARE CONSOLE UPGRADE
+   Sculpted Oiled-Walnut, Spun-Chrome, Brass-Riveted, Backlit Milk-Glass
+   Frames Across GAME MODES, SHOWROOM (Prizes · Cast · Vault) & PLINKO
+   ========================================================================== */
+
+.ws10-hub-submodal,
+.ws9-showroom-shell,
+.ws9-plinko-stage,
+.ws9-booth-sheet {
+  border-radius: 18px;
+  border: 2.5px solid #e5b34b;
+  background:
+    radial-gradient(circle at 14px 14px, #ffe699 0 3px, #7a4b06 3.5px 5px, transparent 5.5px),
+    radial-gradient(circle at calc(100% - 14px) 14px, #ffe699 0 3px, #7a4b06 3.5px 5px, transparent 5.5px),
+    linear-gradient(180deg, #fffdf7 0%, #f8efdc 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    inset 0 0 0 1.5px rgba(226, 232, 240, 0.85),
+    0 0 0 3px #4a2614,
+    0 18px 44px rgba(24, 10, 4, 0.72);
+}
+
+.ws10-hub-submodal .ws9-shell-header,
+.ws9-showroom-shell .ws9-shell-header,
+.ws9-plinko-stage .ws9-shell-header,
+.ws9-booth-sheet .ws9-shell-header {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 224, 178, 0.05) 0px,
+      rgba(255, 224, 178, 0.05) 3px,
+      rgba(28, 12, 4, 0.1) 3px,
+      rgba(28, 12, 4, 0.1) 8px
+    ),
+    linear-gradient(180deg, #6e3b23 0%, #4a2512 62%, #35190b 100%);
+  border-bottom: 2.5px solid #e5b34b;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 240, 190, 0.52),
+    0 2px 8px rgba(24, 10, 4, 0.35);
+}
+
+.ws10-editorial-row {
+  background:
+    linear-gradient(180deg, #fffefb 0%, #f9f0dc 65%, #efe0c1 100%);
+  box-shadow:
+    inset 0 1.5px 0 #ffffff,
+    0 3px 0 rgba(92, 48, 27, 0.32),
+    0 6px 14px rgba(44, 24, 16, 0.12);
+}
+
+.ws9-plinko-board {
+  box-shadow:
+    inset 0 0 28px rgba(20, 8, 2, 0.55),
+    inset 0 0 0 2px rgba(255, 232, 168, 0.42),
+    0 6px 18px rgba(38, 18, 8, 0.42);
+}
+

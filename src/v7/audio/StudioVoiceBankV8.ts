@@ -18,6 +18,7 @@
 
 import type {
   CategoryIdV7,
+  ChatterFrequencyV11,
   GremlinSkitIdV8,
   RivalIdV7,
   StudioVoiceCueIdV8,
@@ -1744,43 +1745,119 @@ export const STUDIO_VOICE_CUE_CATALOG_V8: Readonly<
     subtitle: "Sharp play! Guess it's time I aim for the top shelf!",
     durationSecEst: 3.88,
   },
+  // --- Wave 4 & Wave 5 Studio 6A Ribbon-Mastered Expansion (+64 Cues = 277 Total!) ---
+  VO_W4_CURTAIN_GRAND_1: { cueId: 'VO_W4_CURTAIN_GRAND_1', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_grand_1.mp3', subtitle: "Behind the velvet curtain, a brand-new Living Color Grand Showcase Prize!", durationSecEst: 4.8 },
+  VO_W4_CURTAIN_GRAND_2: { cueId: 'VO_W4_CURTAIN_GRAND_2', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_grand_2.mp3', subtitle: "Jackpot in the Showroom! Roll out the spotlight, it's a luxury grand prize!", durationSecEst: 5.1 },
+  VO_W4_CURTAIN_GRAND_3: { cueId: 'VO_W4_CURTAIN_GRAND_3', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_grand_3.mp3', subtitle: "Look at the shine on that beauty! Straight from Studio 6A to your Winner's Den!", durationSecEst: 4.9 },
+  VO_W4_CURTAIN_MID_1: { cueId: 'VO_W4_CURTAIN_MID_1', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_mid_1.mp3', subtitle: "Swanky pick! That mid-century treasure is heading straight to your lounge!", durationSecEst: 4.5 },
+  VO_W4_CURTAIN_MID_2: { cueId: 'VO_W4_CURTAIN_MID_2', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_mid_2.mp3', subtitle: "A handsome studio prize behind the drapes! Chalk another gem into your vault!", durationSecEst: 4.9 },
+  VO_W4_CURTAIN_ZONK_1: { cueId: 'VO_W4_CURTAIN_ZONK_1', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_zonk_1.mp3', subtitle: "Uh-oh! Cue the sad trombone, you just traded for a genuine Studio 6A Zonk!", durationSecEst: 5.4 },
+  VO_W4_CURTAIN_ZONK_2: { cueId: 'VO_W4_CURTAIN_ZONK_2', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_zonk_2.mp3', subtitle: "Oh, my stars! Our prop department really outdid themselves with that ridiculous Zonk!", durationSecEst: 5.2 },
+  VO_W4_CURTAIN_ZONK_3: { cueId: 'VO_W4_CURTAIN_ZONK_3', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_zonk_3.mp3', subtitle: "Every comedy Zonk gets a place of honor in your museum!", durationSecEst: 4.2 },
+  VO_W4_CURTAIN_ZONK_4: { cueId: 'VO_W4_CURTAIN_ZONK_4', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_zonk_4.mp3', subtitle: "Busted behind the velvet! It's a certified prime-time gag prize!", durationSecEst: 4.5 },
+  VO_W4_CURTAIN_ZONK_5: { cueId: 'VO_W4_CURTAIN_ZONK_5', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_zonk_5.mp3', subtitle: "Try keeping a straight face, folks—you just won the goofiest prop in 30 Rock!", durationSecEst: 4.2 },
+  VO_W4_COUCH_PASS_1: { cueId: 'VO_W4_COUCH_PASS_1', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_couch_pass_1.mp3', subtitle: "Hand the screen across the couch! Next player, step right up to the microphone!", durationSecEst: 4.6 },
+  VO_W4_COUCH_PASS_2: { cueId: 'VO_W4_COUCH_PASS_2', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_couch_pass_2.mp3', subtitle: "Pass the controls! No peeking at your rival's strategy on the sofa!", durationSecEst: 4.5 },
+  VO_W4_COUCH_PASS_3: { cueId: 'VO_W4_COUCH_PASS_3', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_couch_pass_3.mp3', subtitle: "Switching podiums in the living room! Next contestant, take the buzzer!", durationSecEst: 4.6 },
+  VO_W4_COUCH_PASS_4: { cueId: 'VO_W4_COUCH_PASS_4', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_couch_pass_4.mp3', subtitle: "Back across the coffee table! Your spotlight is live on the tote board!", durationSecEst: 4.3 },
+  VO_W4_COUCH_LEAD_1: { cueId: 'VO_W4_COUCH_LEAD_1', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_couch_lead_1.mp3', subtitle: "Ooh, bragging rights just flipped on the living-room sofa!", durationSecEst: 3.4 },
+  VO_W4_COUCH_LEAD_2: { cueId: 'VO_W4_COUCH_LEAD_2', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_couch_lead_2.mp3', subtitle: "Couch Showdown upset! Somebody on that sofa better sit up straight!", durationSecEst: 4.5 },
+  VO_W4_COUCH_WIN_1: { cueId: 'VO_W4_COUCH_WIN_1', speaker: 'BOOTH_ANNOUNCER', priority: 3, mp3Path: './assets/v10/vo/vo_w4_couch_win_1.mp3', subtitle: "Crown the champion of the living room! What a two-player broadcast battle!", durationSecEst: 4.5 },
+  VO_W4_COUCH_WIN_2: { cueId: 'VO_W4_COUCH_WIN_2', speaker: 'GRANT_BELLAMY', priority: 3, mp3Path: './assets/v10/vo/vo_w4_couch_win_2.mp3', subtitle: "Game, set, and bragging rights! Take a bow right there by the television!", durationSecEst: 4.5 },
+  VO_W4_DAILY_WIN_1: { cueId: 'VO_W4_DAILY_WIN_1', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_daily_win_1.mp3', subtitle: "Victory on Today's Worldwide Daily Broadcast! Another flame on your streak!", durationSecEst: 4.9 },
+  VO_W4_DAILY_WIN_2: { cueId: 'VO_W4_DAILY_WIN_2', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_daily_win_2.mp3', subtitle: "You conquered today's global board! Share that retro scorecard coast to coast!", durationSecEst: 4.7 },
+  VO_W4_DAILY_WIN_3: { cueId: 'VO_W4_DAILY_WIN_3', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_daily_win_3.mp3', subtitle: "Certified winner on the Daily 1966 Telecast! See you tomorrow night at eight!", durationSecEst: 5.4 },
+  VO_W4_DAILY_STREAK_1: { cueId: 'VO_W4_DAILY_STREAK_1', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_daily_streak_1.mp3', subtitle: "Your Daily Broadcast streak keeps burning! Coast-to-coast brilliance!", durationSecEst: 4.2 },
+  VO_W4_DAILY_STREAK_2: { cueId: 'VO_W4_DAILY_STREAK_2', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_daily_streak_2.mp3', subtitle: "Multi-day heater on the Global Broadcast! Fifty million viewers salute you!", durationSecEst: 4.8 },
+  VO_W4_DAILY_CLOSE_1: { cueId: 'VO_W4_DAILY_CLOSE_1', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_daily_close_1.mp3', subtitle: "Tough global board today! Tune in tomorrow for a fresh Studio 6A telecast!", durationSecEst: 4.7 },
+  VO_W4_FINAL_TURN_1: { cueId: 'VO_W4_FINAL_TURN_1', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_final_turn_1.mp3', subtitle: "Final turn on the Tote Board! Everything rides on this last pick!", durationSecEst: 4.3 },
+  VO_W4_FINAL_TURN_2: { cueId: 'VO_W4_FINAL_TURN_2', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_final_turn_2.mp3', subtitle: "Last turn of the act, folks—every single broadcast dollar is on the line!", durationSecEst: 3.9 },
+  VO_W4_FINAL_TURN_3: { cueId: 'VO_W4_FINAL_TURN_3', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_final_turn_3.mp3', subtitle: "Down to the wire on the final square! Make this pick count!", durationSecEst: 3.9 },
+  VO_W4_COMEBACK_CLUTCH_1: { cueId: 'VO_W4_COMEBACK_CLUTCH_1', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_comeback_clutch_1.mp3', subtitle: "From behind on the Tote Board—what a fearless prime-time rally!", durationSecEst: 3.6 },
+  VO_W4_COMEBACK_CLUTCH_2: { cueId: 'VO_W4_COMEBACK_CLUTCH_2', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_comeback_clutch_2.mp3', subtitle: "Down, but never out! You just snatched the lead right out of the fire!", durationSecEst: 4.4 },
+  VO_W4_COMEBACK_CLUTCH_3: { cueId: 'VO_W4_COMEBACK_CLUTCH_3', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_comeback_clutch_3.mp3', subtitle: "Listen to this studio roar! That clutch answer turned the whole game upside down!", durationSecEst: 4.7 },
+  VO_W4_COMEBACK_CLUTCH_4: { cueId: 'VO_W4_COMEBACK_CLUTCH_4', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_comeback_clutch_4.mp3', subtitle: "Momentum swing in Studio 6A! The challenger refuses to fold!", durationSecEst: 4.8 },
+  VO_W4_ACT2_MAMBO_OPEN: { cueId: 'VO_W4_ACT2_MAMBO_OPEN', speaker: 'GRANT_BELLAMY', priority: 3, mp3Path: './assets/v10/vo/vo_w4_act2_mambo_open.mp3', subtitle: "Double Dollars are live on the board! Strike up the brass mambo and play bold!", durationSecEst: 4.6 },
+  VO_W5_HOST_MARGIN_WIDE_1: { cueId: 'VO_W5_HOST_MARGIN_WIDE_1', speaker: 'GRANT_BELLAMY', priority: 1, mp3Path: './assets/v10/vo/vo_w5_host_margin_wide_1.mp3', subtitle: "Look at that cushion on the split-flap board—you're running away with the studio bank!", durationSecEst: 4.9 },
+  VO_W5_HOST_MARGIN_WIDE_2: { cueId: 'VO_W5_HOST_MARGIN_WIDE_2', speaker: 'GRANT_BELLAMY', priority: 1, mp3Path: './assets/v10/vo/vo_w5_host_margin_wide_2.mp3', subtitle: "Commanding lead in Living Color! Our reigning champion is sweating under the spotlights!", durationSecEst: 6.1 },
+  VO_W5_HOST_MARGIN_TRAIL_1: { cueId: 'VO_W5_HOST_MARGIN_TRAIL_1', speaker: 'GRANT_BELLAMY', priority: 1, mp3Path: './assets/v10/vo/vo_w5_host_margin_trail_1.mp3', subtitle: "Plenty of big-dollar squares left on that tote board—one hot streak flips this whole show!", durationSecEst: 5.3 },
+  VO_W5_HOST_NEARMISS_1: { cueId: 'VO_W5_HOST_NEARMISS_1', speaker: 'GRANT_BELLAMY', priority: 1, mp3Path: './assets/v10/vo/vo_w5_host_nearmiss_1.mp3', subtitle: "Ooh, right on the tip of your tongue! Shake it off, the next square has your name on it!", durationSecEst: 6.0 },
+  VO_W5_HOST_NEARMISS_2: { cueId: 'VO_W5_HOST_NEARMISS_2', speaker: 'GRANT_BELLAMY', priority: 1, mp3Path: './assets/v10/vo/vo_w5_host_nearmiss_2.mp3', subtitle: "Missed it by a whisker! Even our sharpest champions stumble on a curveball like that!", durationSecEst: 6.0 },
+  VO_W5_HOST_WITTY_WRONG_1: { cueId: 'VO_W5_HOST_WITTY_WRONG_1', speaker: 'GRANT_BELLAMY', priority: 1, mp3Path: './assets/v10/vo/vo_w5_host_witty_wrong_1.mp3', subtitle: "Bold guess, wrong century! Our writers tucked a sneaky decoy right in front of you!", durationSecEst: 6.1 },
+  VO_W5_HOST_WITTY_WRONG_2: { cueId: 'VO_W5_HOST_WITTY_WRONG_2', speaker: 'GRANT_BELLAMY', priority: 1, mp3Path: './assets/v10/vo/vo_w5_host_witty_wrong_2.mp3', subtitle: "Ah, the decoy claims another victim! Half the folks at home picked that one too!", durationSecEst: 6.4 },
+  VO_W5_HOST_WITTY_WRONG_3: { cueId: 'VO_W5_HOST_WITTY_WRONG_3', speaker: 'GRANT_BELLAMY', priority: 1, mp3Path: './assets/v10/vo/vo_w5_host_witty_wrong_3.mp3', subtitle: "Close, but no brass ring! Keep your chin up and eyes on the big money!", durationSecEst: 5.3 },
+  VO_W5_HOST_STREAK_HYPE_1: { cueId: 'VO_W5_HOST_STREAK_HYPE_1', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w5_host_streak_hype_1.mp3', subtitle: "Three in a row—the Tote Board is practically smoking! Who stops this challenger?!", durationSecEst: 4.8 },
+  VO_W5_HOST_STREAK_HYPE_2: { cueId: 'VO_W5_HOST_STREAK_HYPE_2', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w5_host_streak_hype_2.mp3', subtitle: "Unstoppable rhythm on the buzzer! Every bulb in Studio 6A is chasing gold!", durationSecEst: 5.1 },
+  VO_W5_HOST_STREAK_HYPE_3: { cueId: 'VO_W5_HOST_STREAK_HYPE_3', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w5_host_streak_hype_3.mp3', subtitle: "Red-hot streak under the cameras! Bandleader, keep those brass horns warm!", durationSecEst: 4.9 },
+  VO_W5_HOST_VAULT_DRAMA_1: { cueId: 'VO_W5_HOST_VAULT_DRAMA_1', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w5_host_vault_drama_1.mp3', subtitle: "You cracked the steel tumblers! Big Vault dollars are wide open on the board!", durationSecEst: 4.9 },
+  VO_W5_HOST_BARGAIN_TEASE_1: { cueId: 'VO_W5_HOST_BARGAIN_TEASE_1', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w5_host_bargain_tease_1.mp3', subtitle: "Temptation time at the Bargain Desk—trade live cash for permanent power, or guard your lead?", durationSecEst: 5.8 },
+  VO_W5_HOST_CAT_FLAVOR_1: { cueId: 'VO_W5_HOST_CAT_FLAVOR_1', speaker: 'GRANT_BELLAMY', priority: 1, mp3Path: './assets/v10/vo/vo_w5_host_cat_flavor_1.mp3', subtitle: "Crowd-pleaser category on the monitor—let's see how fast you lock it in!", durationSecEst: 4.6 },
+  VO_W5_HOST_CAT_FLAVOR_2: { cueId: 'VO_W5_HOST_CAT_FLAVOR_2', speaker: 'GRANT_BELLAMY', priority: 1, mp3Path: './assets/v10/vo/vo_w5_host_cat_flavor_2.mp3', subtitle: "A studio favorite right off the wire—read that bottom ribbon carefully!", durationSecEst: 4.6 },
+  VO_W5_RIV_CARMEN_RESPECT: { cueId: 'VO_W5_RIV_CARMEN_RESPECT', speaker: 'RIVAL_CHAMPION', priority: 2, mp3Path: './assets/v10/vo/vo_w5_riv_carmen_respect.mp3', subtitle: "Alright, that streak was surgical. You actually came prepared tonight.", durationSecEst: 4.4 },
+  VO_W5_RIV_CARMEN_STEAL: { cueId: 'VO_W5_RIV_CARMEN_STEAL', speaker: 'RIVAL_CHAMPION', priority: 1, mp3Path: './assets/v10/vo/vo_w5_riv_carmen_steal.mp3', subtitle: "Lead's back on my side of the stage, right where it belongs.", durationSecEst: 3.8 },
+  VO_W5_RIV_TOBY_RESPECT: { cueId: 'VO_W5_RIV_TOBY_RESPECT', speaker: 'RIVAL_CHAMPION', priority: 2, mp3Path: './assets/v10/vo/vo_w5_riv_toby_respect.mp3', subtitle: "Clean streak! Your board geometry is sharper than I projected.", durationSecEst: 4.3 },
+  VO_W5_RIV_TOBY_NERVOUS: { cueId: 'VO_W5_RIV_TOBY_NERVOUS', speaker: 'RIVAL_CHAMPION', priority: 1, mp3Path: './assets/v10/vo/vo_w5_riv_toby_nervous.mp3', subtitle: "Wait, how did you pull that far ahead? I need a Vault square fast!", durationSecEst: 4.5 },
+  VO_W5_RIV_INEZ_RESPECT: { cueId: 'VO_W5_RIV_INEZ_RESPECT', speaker: 'RIVAL_CHAMPION', priority: 2, mp3Path: './assets/v10/vo/vo_w5_riv_inez_respect.mp3', subtitle: "Well, stop the presses, darling—that hot streak deserves front-page ink!", durationSecEst: 4.8 },
+  VO_W5_RIV_INEZ_STEAL: { cueId: 'VO_W5_RIV_INEZ_STEAL', speaker: 'RIVAL_CHAMPION', priority: 1, mp3Path: './assets/v10/vo/vo_w5_riv_inez_steal.mp3', subtitle: "Pardon me while I reclaim first place on the evening edition!", durationSecEst: 4.1 },
+  VO_W5_RIV_KERR_RESPECT: { cueId: 'VO_W5_RIV_KERR_RESPECT', speaker: 'RIVAL_CHAMPION', priority: 2, mp3Path: './assets/v10/vo/vo_w5_riv_kerr_respect.mp3', subtitle: "Bravo, challenger! Even Oxford would tip its cap to a run like that.", durationSecEst: 4.8 },
+  VO_W5_RIV_KERR_NERVOUS: { cueId: 'VO_W5_RIV_KERR_NERVOUS', speaker: 'RIVAL_CHAMPION', priority: 1, mp3Path: './assets/v10/vo/vo_w5_riv_kerr_nervous.mp3', subtitle: "Good heavens, my lead is evaporating under these studio lamps!", durationSecEst: 4.4 },
+  VO_W5_RIV_REX_RESPECT: { cueId: 'VO_W5_RIV_REX_RESPECT', speaker: 'RIVAL_CHAMPION', priority: 2, mp3Path: './assets/v10/vo/vo_w5_riv_rex_respect.mp3', subtitle: "Hot diggity, partner—you're hitting gusher after gusher on that board!", durationSecEst: 4.6 },
+  VO_W5_RIV_MILES_RESPECT: { cueId: 'VO_W5_RIV_MILES_RESPECT', speaker: 'RIVAL_CHAMPION', priority: 2, mp3Path: './assets/v10/vo/vo_w5_riv_miles_respect.mp3', subtitle: "Man, you're swinging right in the pocket tonight—pure jazz on that buzzer.", durationSecEst: 4.8 },
+  VO_W5_RIV_DOTTY_NERVOUS: { cueId: 'VO_W5_RIV_DOTTY_NERVOUS', speaker: 'RIVAL_CHAMPION', priority: 1, mp3Path: './assets/v10/vo/vo_w5_riv_dotty_nervous.mp3', subtitle: "Oh, gracious, look at your score climb! Save a few squares for me, sugar!", durationSecEst: 5.0 },
+  VO_W5_RIV_CHET_STEAL: { cueId: 'VO_W5_RIV_CHET_STEAL', speaker: 'RIVAL_CHAMPION', priority: 1, mp3Path: './assets/v10/vo/vo_w5_riv_chet_steal.mp3', subtitle: "Back on top of the league sheet! Nobody rolls past Chet without a fight!", durationSecEst: 4.5 },
+  VO_W5_ROZ_RATINGS_1: { cueId: 'VO_W5_ROZ_RATINGS_1', speaker: 'ROZ_KORMAN', priority: 2, mp3Path: './assets/v10/vo/vo_w5_roz_ratings_1.mp3', subtitle: "Hold the phones upstairs—overnight Arbitron meters just jumped six points on that streak!", durationSecEst: 5.2 },
+  VO_W5_ROZ_RATINGS_2: { cueId: 'VO_W5_ROZ_RATINGS_2', speaker: 'ROZ_KORMAN', priority: 2, mp3Path: './assets/v10/vo/vo_w5_roz_ratings_2.mp3', subtitle: "Keep playing fearless, kid—our sponsors love fireworks on the Tote Board!", durationSecEst: 4.6 },
+  VO_W5_ROZ_BARGAIN_1: { cueId: 'VO_W5_ROZ_BARGAIN_1', speaker: 'ROZ_KORMAN', priority: 2, mp3Path: './assets/v10/vo/vo_w5_roz_bargain_1.mp3', subtitle: "Take a good look at the prop desk, sweetheart—smart perks win championships!", durationSecEst: 4.8 },
+  VO_W5_ANN_BANDSTAND_1: { cueId: 'VO_W5_ANN_BANDSTAND_1', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w5_ann_bandstand_1.mp3', subtitle: "Live from the Studio 6A Bandstand—twenty prime-time charts in Living Color!", durationSecEst: 4.7 },
+  VO_W5_ANN_STREAK_OVATION: { cueId: 'VO_W5_ANN_STREAK_OVATION', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w5_ann_streak_ovation.mp3', subtitle: "Listen to that Studio 6A ovation! Another blazing streak on the Tote Board!", durationSecEst: 4.8 },
 };
 
 export const STUDIO_VOICE_POOLS_V8: Readonly<Record<StudioVoicePoolIdV8, readonly StudioVoiceCueIdV8[]>> = {
   POOL_TV_INTRO: ['VO_TV_INTRO_1', 'VO_TV_INTRO_2', 'VO_TV_INTRO_3', 'VO_TV_INTRO_4'],
   POOL_COLD_OPEN: ['VO_COLD_OPEN_WELCOME', 'VO_SHOW_CURTAIN_RAISER', 'VO_COLD_OPEN_ALT_1', 'VO_COLD_OPEN_ALT_2', 'VO_COLD_OPEN_ALT_3'],
-  POOL_ACT2_BUMPER: ['VO_ACT2_DOUBLE_STAKES'],
+  POOL_ACT2_BUMPER: ['VO_ACT2_DOUBLE_STAKES', 'VO_W4_ACT2_MAMBO_OPEN'],
   POOL_ACT3_WAGER: ['VO_ACT3_FINAL_WAGER_INTRO', 'VO_FINAL_WAGER_LOCKED'],
   POOL_HOST_RIGHT: [
     'VO_HOST_RIGHT_1', 'VO_HOST_RIGHT_2', 'VO_HOST_RIGHT_3', 'VO_HOST_RIGHT_4',
     'VO_HOST_RIGHT_5', 'VO_HOST_RIGHT_6', 'VO_HOST_RIGHT_7', 'VO_HOST_RIGHT_8',
     'VO_HOST_RIGHT_9', 'VO_HOST_RIGHT_10', 'VO_HOST_RIGHT_11', 'VO_HOST_RIGHT_12',
+    'VO_W5_HOST_MARGIN_WIDE_1', 'VO_W5_HOST_MARGIN_WIDE_2',
   ],
   POOL_HOST_WRONG: [
     'VO_HOST_WRONG_1', 'VO_HOST_WRONG_2', 'VO_HOST_WRONG_3', 'VO_HOST_WRONG_4',
     'VO_HOST_WRONG_5', 'VO_HOST_WRONG_6', 'VO_HOST_WRONG_7', 'VO_HOST_WRONG_8',
     'VO_HOST_WRONG_9', 'VO_HOST_WRONG_10',
+    'VO_W5_HOST_NEARMISS_1', 'VO_W5_HOST_NEARMISS_2',
+    'VO_W5_HOST_WITTY_WRONG_1', 'VO_W5_HOST_WITTY_WRONG_2', 'VO_W5_HOST_WITTY_WRONG_3',
+    'VO_W5_HOST_MARGIN_TRAIL_1',
   ],
   POOL_QUICK_DRAW: ['VO_QUICK_DRAW_1', 'VO_QUICK_DRAW_2'],
-  POOL_STREAK_HOT: ['VO_STREAK_3_HOT', 'VO_STREAK_5_UNSTOPPABLE', 'VO_STREAK_HOT_ALT_1', 'VO_STREAK_HOT_ALT_2', 'VO_STREAK_HOT_ALT_3', 'VO_W3_HOST_LEAD_SWING_3'],
-  POOL_COMEBACK: ['VO_COMEBACK_SURGE_1', 'VO_COMEBACK_SURGE_2', 'VO_W3_HOST_LEAD_SWING_1', 'VO_W3_HOST_LEAD_SWING_2'],
+  POOL_STREAK_HOT: [
+    'VO_STREAK_3_HOT', 'VO_STREAK_5_UNSTOPPABLE', 'VO_STREAK_HOT_ALT_1', 'VO_STREAK_HOT_ALT_2', 'VO_STREAK_HOT_ALT_3',
+    'VO_W3_HOST_LEAD_SWING_3', 'VO_W5_HOST_STREAK_HYPE_1', 'VO_W5_HOST_STREAK_HYPE_2', 'VO_W5_HOST_STREAK_HYPE_3',
+    'VO_W5_ANN_STREAK_OVATION', 'VO_W5_ROZ_RATINGS_1',
+  ],
+  POOL_COMEBACK: [
+    'VO_COMEBACK_SURGE_1', 'VO_COMEBACK_SURGE_2', 'VO_W3_HOST_LEAD_SWING_1', 'VO_W3_HOST_LEAD_SWING_2',
+    'VO_W4_COMEBACK_CLUTCH_1', 'VO_W4_COMEBACK_CLUTCH_2', 'VO_W4_COMEBACK_CLUTCH_3', 'VO_W4_COMEBACK_CLUTCH_4',
+  ],
   POOL_LIFELINE_5050: ['VO_LIFELINE_5050_1', 'VO_LIFELINE_5050_2', 'VO_LIFELINE_5050_3'],
   POOL_LIFELINE_POLL: ['VO_LIFELINE_POLL_1', 'VO_LIFELINE_POLL_2', 'VO_LIFELINE_POLL_3'],
   POOL_LIFELINE_SWAP: ['VO_LIFELINE_SWAP_1', 'VO_LIFELINE_SWAP_2', 'VO_LIFELINE_SWAP_3'],
   POOL_SECRET_SQUARE: ['VO_TWIST_SECRET_SQUARE', 'VO_SECRET_SQUARE_ALT_1', 'VO_SECRET_SQUARE_ALT_2'],
-  POOL_GOLD_VAULT: ['VO_TWIST_GOLD_VAULT_OPEN', 'VO_GOLD_VAULT_ALT_1', 'VO_GOLD_VAULT_ALT_2'],
+  POOL_GOLD_VAULT: ['VO_TWIST_GOLD_VAULT_OPEN', 'VO_GOLD_VAULT_ALT_1', 'VO_GOLD_VAULT_ALT_2', 'VO_W5_HOST_VAULT_DRAMA_1'],
   POOL_BIG_WHEEL: ['VO_TWIST_BIG_WHEEL_SPIN', 'VO_BIG_WHEEL_ALT_1', 'VO_BIG_WHEEL_ALT_2'],
   POOL_LIGHT_BOARD: ['VO_TWIST_LIGHT_BOARD_OPEN', 'VO_TWIST_LIGHT_BOARD_PASS'],
   POOL_MYSTERY_CURTAIN: ['VO_TWIST_MYSTERY_CURTAIN', 'VO_MYSTERY_CURTAIN_ALT_1', 'VO_MYSTERY_CURTAIN_ALT_2'],
   POOL_SHOWCASE_INTRO: ['VO_SHOWCASE_SPOTLIGHT_1', 'VO_SHOWCASE_SPOTLIGHT_2', 'VO_SHOWCASE_SPOTLIGHT_3'],
-  POOL_BARGAIN_OPEN: ['VO_BARGAIN_ROLLOUT', 'VO_BARGAIN_ROLLOUT_ALT_1'],
+  POOL_BARGAIN_OPEN: ['VO_BARGAIN_ROLLOUT', 'VO_BARGAIN_ROLLOUT_ALT_1', 'VO_W5_HOST_BARGAIN_TEASE_1', 'VO_W5_ROZ_BARGAIN_1'],
   POOL_BARGAIN_SOLD: ['VO_BARGAIN_SOLD', 'VO_BARGAIN_SOLD_ALT_1'],
   POOL_BARGAIN_NOSALE: ['VO_BARGAIN_NO_SALE'],
   POOL_MYTH_KLAXON: ['VO_MYTH_KLAXON_1', 'VO_MYTH_KLAXON_2', 'VO_MYTH_KLAXON_3'],
   POOL_REBOUND_SCOOP: ['VO_REBOUND_POT_SCOOP', 'VO_REBOUND_SCOOP_ALT_1'],
   POOL_RIVAL_STUMBLED: ['VO_RIVAL_STUMBLED_1', 'VO_RIVAL_STUMBLED_2', 'VO_RIVAL_STUMBLED_3'],
   POOL_BOOTH_BUSTED: ['VO_BOOTH_FEED_INTERCEPTED', 'VO_BOOTH_BUSTED_ALT_1', 'VO_BOOTH_BUSTED_ALT_2'],
-  POOL_COUCH_PASS: ['VO_COUCH_PASS_TURN_1', 'VO_COUCH_PASS_TURN_2'],
+  POOL_COUCH_PASS: ['VO_COUCH_PASS_TURN_1', 'VO_COUCH_PASS_TURN_2', 'VO_W4_COUCH_PASS_1', 'VO_W4_COUCH_PASS_2', 'VO_W4_COUCH_PASS_3', 'VO_W4_COUCH_PASS_4'],
   POOL_CREDITS_SIGNOFF: ['VO_CREDITS_SIGNOFF_1', 'VO_CREDITS_SIGNOFF_2', 'VO_CREDITS_SIGNOFF_3', 'VO_CREDITS_SIGNOFF_4'],
   POOL_GREMLIN_GLEE: ['VO_GREMLIN_TAUNT_1', 'VO_GREMLIN_TAUNT_2', 'VO_GREMLIN_TAUNT_3', 'VO_GREMLIN_TAUNT_4'],
   POOL_HUB_WELCOME: ['VO_W3_ANN_HUB_1', 'VO_W3_ANN_HUB_2'],
@@ -1788,17 +1865,25 @@ export const STUDIO_VOICE_POOLS_V8: Readonly<Record<StudioVoicePoolIdV8, readonl
   POOL_SWEEPS_OPEN: ['VO_W3_ANN_SWEEPS_1', 'VO_W3_ANN_SWEEPS_2'],
   POOL_QUICK_OPEN: ['VO_W3_ANN_QUICK_1', 'VO_W3_ANN_QUICK_2'],
   POOL_BLITZ_OPEN: ['VO_W3_ANN_BLITZ_1', 'VO_W3_ANN_BLITZ_2'],
-  POOL_ROZ_TRUNK: ['VO_W3_ROZ_TRUNK_1', 'VO_W3_ROZ_TRUNK_2', 'VO_W3_VERA_AUDIT_1'],
+  POOL_ROZ_TRUNK: ['VO_W3_ROZ_TRUNK_1', 'VO_W3_ROZ_TRUNK_2', 'VO_W3_VERA_AUDIT_1', 'VO_W5_ROZ_RATINGS_2'],
   POOL_HOST_CAT_SCI: ['VO_W3_HOST_CAT_SCI_1', 'VO_W3_HOST_CAT_SCI_2', 'VO_W3_HOST_CAT_SCI_3'],
   POOL_HOST_CAT_POP: ['VO_W3_HOST_CAT_POP_1', 'VO_W3_HOST_CAT_POP_2', 'VO_W3_HOST_CAT_POP_3'],
   POOL_HOST_CAT_LIT: ['VO_W3_HOST_CAT_LIT_1', 'VO_W3_HOST_CAT_LIT_2', 'VO_W3_HOST_CAT_LIT_3'],
   POOL_HOST_CAT_HIST: ['VO_W3_HOST_CAT_HIST_1', 'VO_W3_HOST_CAT_HIST_2', 'VO_W3_HOST_CAT_HIST_3'],
-  POOL_HOST_CAT_WORLD: ['VO_W3_HOST_CAT_WORLD_1', 'VO_W3_HOST_CAT_WORLD_2', 'VO_W3_HOST_CAT_WORLD_3'],
-  POOL_HOST_CAT_MONEY: ['VO_W3_HOST_CAT_MONEY_1', 'VO_W3_HOST_CAT_MONEY_2', 'VO_W3_HOST_CAT_MONEY_3'],
+  POOL_HOST_CAT_WORLD: ['VO_W3_HOST_CAT_WORLD_1', 'VO_W3_HOST_CAT_WORLD_2', 'VO_W3_HOST_CAT_WORLD_3', 'VO_W5_HOST_CAT_FLAVOR_1'],
+  POOL_HOST_CAT_MONEY: ['VO_W3_HOST_CAT_MONEY_1', 'VO_W3_HOST_CAT_MONEY_2', 'VO_W3_HOST_CAT_MONEY_3', 'VO_W5_HOST_CAT_FLAVOR_2'],
   POOL_HOST_TOP_SHELF: ['VO_W3_HOST_TOP_SHELF_1', 'VO_W3_HOST_TOP_SHELF_2', 'VO_W3_HOST_TOP_SHELF_3', 'VO_W3_HOST_TOP_SHELF_4'],
   POOL_HOST_CLOCK_5S: ['VO_W3_HOST_CLOCK_5S_1', 'VO_W3_HOST_CLOCK_5S_2', 'VO_W3_HOST_CLOCK_5S_3'],
   POOL_HOST_LEAD_SWING: ['VO_W3_HOST_LEAD_SWING_1', 'VO_W3_HOST_LEAD_SWING_2', 'VO_W3_HOST_LEAD_SWING_3', 'VO_W3_HOST_LEAD_SWING_4'],
   POOL_HOST_NECK: ['VO_W3_HOST_NECK_1', 'VO_W3_HOST_NECK_2', 'VO_W3_HOST_NECK_3'],
+  POOL_CURTAIN_GRAND: ['VO_W4_CURTAIN_GRAND_1', 'VO_W4_CURTAIN_GRAND_2', 'VO_W4_CURTAIN_GRAND_3', 'VO_W4_CURTAIN_MID_1', 'VO_W4_CURTAIN_MID_2'],
+  POOL_CURTAIN_ZONK: ['VO_W4_CURTAIN_ZONK_1', 'VO_W4_CURTAIN_ZONK_2', 'VO_W4_CURTAIN_ZONK_3', 'VO_W4_CURTAIN_ZONK_4', 'VO_W4_CURTAIN_ZONK_5'],
+  POOL_DAILY_WIN: ['VO_W4_DAILY_WIN_1', 'VO_W4_DAILY_WIN_2', 'VO_W4_DAILY_WIN_3', 'VO_W4_DAILY_STREAK_1', 'VO_W4_DAILY_STREAK_2'],
+  POOL_FINAL_TURN: ['VO_W4_FINAL_TURN_1', 'VO_W4_FINAL_TURN_2', 'VO_W4_FINAL_TURN_3'],
+  POOL_RIVAL_RESPECT: [
+    'VO_W5_RIV_CARMEN_RESPECT', 'VO_W5_RIV_TOBY_RESPECT', 'VO_W5_RIV_INEZ_RESPECT',
+    'VO_W5_RIV_KERR_RESPECT', 'VO_W5_RIV_REX_RESPECT', 'VO_W5_RIV_MILES_RESPECT',
+  ],
 };
 
 export const GREMLIN_SKIT_TO_VOICE_CUE_V8: Readonly<
@@ -1947,6 +2032,8 @@ export class StudioVoiceBankV8 {
   private voiceBusGain: GainNode | null = null;
 
   private voiceVolume: number = DEFAULT_VOICE_VOLUME_V8;
+  private chatterFrequency: ChatterFrequencyV11 = 'LIVELY';
+  private lastPriority1PlayedAtMs = 0;
   private duckDb: number = DEFAULT_VOICE_DUCK_DB_V8;
 
   public onDuckMusic?: (durationSec: number, duckDb: number) => void;
@@ -2056,8 +2143,25 @@ export class StudioVoiceBankV8 {
     return this.voiceVolume;
   }
 
+  public setChatterFrequency(freq: ChatterFrequencyV11): void {
+    const normalized: ChatterFrequencyV11 =
+      freq === 'KEY_MOMENTS' || freq === 'OFF' ? freq : 'LIVELY';
+    this.chatterFrequency = normalized;
+    if (normalized === 'OFF') {
+      this.stopCurrentVoice(0.03);
+    }
+  }
+
+  public getChatterFrequency(): ChatterFrequencyV11 {
+    return this.chatterFrequency;
+  }
+
+  public getTotalCatalogCueCount(): number {
+    return Object.keys(STUDIO_VOICE_CUE_CATALOG_V8).length;
+  }
+
   public isMuted(): boolean {
-    return this.voiceVolume <= 0;
+    return this.voiceVolume <= 0 || this.chatterFrequency === 'OFF';
   }
 
   public getCueSpec(cueId: StudioVoiceCueIdV8): StudioVoiceCueSpecV8 {
@@ -2133,11 +2237,26 @@ export class StudioVoiceBankV8 {
    */
   public async playCue(
     cueId: StudioVoiceCueIdV8,
-    opts?: PlayVoiceCueOptionsV8,
+    opts?: PlayVoiceCueOptionsV8 & { readonly bypassChatterGate?: boolean },
   ): Promise<boolean> {
     const spec = STUDIO_VOICE_CUE_CATALOG_V8[cueId];
     if (!spec || this.voiceVolume <= 0) {
       return false;
+    }
+    if (!opts?.bypassChatterGate) {
+      if (this.chatterFrequency === 'OFF') {
+        return false;
+      }
+      if (this.chatterFrequency === 'KEY_MOMENTS' && spec.priority < 2) {
+        return false;
+      }
+      if (spec.priority === 1) {
+        const nowPerfMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        if (this.lastPriority1PlayedAtMs > 0 && nowPerfMs - this.lastPriority1PlayedAtMs < 2800) {
+          return false;
+        }
+        this.lastPriority1PlayedAtMs = nowPerfMs;
+      }
     }
 
     const ctx = opts?.ctx ?? this.ctx;
@@ -2368,7 +2487,8 @@ export class StudioVoiceBankV8 {
       'VO_W3_GRANT_COLD_BEAT3',
     ];
     const idx = Math.max(0, Math.min(cues.length - 1, Math.floor(beatIndex)));
-    return this.playCue(cues[idx], opts);
+    if (this.chatterFrequency === 'OFF') return Promise.resolve(false);
+    return this.playCue(cues[idx], { ...opts, bypassChatterGate: true });
   }
 
   /** Plays a warm Don Pardo-style Studio 6A Hub greeting once per session when audio unlocks on Title Hub. */
@@ -2460,12 +2580,52 @@ export class StudioVoiceBankV8 {
    */
   public playRivalChampionVoice(
     rivalId: RivalIdV7,
-    kind: 'INTRO' | 'CLAIM' | 'TRAILED',
+    kind: 'INTRO' | 'CLAIM' | 'TRAILED' | 'RESPECT',
     opts?: PlayVoiceCueOptionsV8 & { readonly minCooldownMs?: number },
   ): Promise<boolean> {
     const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (opts?.minCooldownMs && nowMs - this.lastPoolPlayedAtMs < opts.minCooldownMs) {
       return Promise.resolve(false);
+    }
+
+    if (kind === 'RESPECT') {
+      const directRespectMap: Partial<Record<RivalIdV7, StudioVoiceCueIdV8>> = {
+        CARMEN_DELGADO: 'VO_W5_RIV_CARMEN_RESPECT',
+        TOBY_OKAFOR: 'VO_W5_RIV_TOBY_RESPECT',
+        INEZ_CALLAHAN: 'VO_W5_RIV_INEZ_RESPECT',
+        ALASTAIR_KERR: 'VO_W5_RIV_KERR_RESPECT',
+        REX_CALLOWAY: 'VO_W5_RIV_REX_RESPECT',
+        MILES_ELLINGTON: 'VO_W5_RIV_MILES_RESPECT',
+      };
+      const directCue = directRespectMap[rivalId];
+      if (directCue) {
+        this.lastPoolPlayedAtMs = nowMs;
+        return this.playCue(directCue, opts);
+      }
+      const femaleRivals = new Set<RivalIdV7>([
+        'DOTTY_VANCE',
+        'PEGGY_SUE_CONNORS',
+        'GIGI_ST_CLAIR',
+        'BETTY_LOU_HARPER',
+        'SYLVIE_BEAUMONT',
+        'MARGO_STERLING',
+        'LANA_STARLING',
+        'NORMA_JEAN_BAKER',
+        'SEO_YUN_KANG',
+        'CLARA_VON_BERG',
+      ]);
+      const pool: readonly StudioVoiceCueIdV8[] = femaleRivals.has(rivalId)
+        ? ['VO_W5_RIV_CARMEN_RESPECT', 'VO_W5_RIV_INEZ_RESPECT']
+        : [
+            'VO_W5_RIV_TOBY_RESPECT',
+            'VO_W5_RIV_KERR_RESPECT',
+            'VO_W5_RIV_REX_RESPECT',
+            'VO_W5_RIV_MILES_RESPECT',
+          ];
+      const cue = pool[this.rivalClaimCursor % pool.length];
+      this.rivalClaimCursor += 1;
+      this.lastPoolPlayedAtMs = nowMs;
+      return this.playCue(cue, opts);
     }
 
     type KitPrefix =

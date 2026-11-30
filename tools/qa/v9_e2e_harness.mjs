@@ -1104,7 +1104,7 @@ export async function launchV9Browser({
               kind: 'TOY',
               phase: tel.phase,
               toyId: toyRoot?.getAttribute('data-toy-id') || null,
-              stem: stemEl ? (stemEl.innerText || '').trim() : '',
+              stem: stemEl ? (stemEl.getAttribute('data-raw-stem') || stemEl.innerText || '').trim() : '',
               choices,
             };
           }
@@ -1469,8 +1469,15 @@ export async function launchV9Browser({
       const hubStages = document.querySelectorAll('.ws66-title-stage.ws9-hub-3tier, .ws9-hub-stage');
       const hubHeaders = document.querySelectorAll('.ws9-hub-top-bar, .ws9-hub-header, .ws66-title-stage .ws66-title-top');
       const topBarEl = document.querySelector('.ws9-hub-top-bar');
-      const optionsBtn = topBarEl ? topBarEl.querySelector('button[data-action="open-options"]') : null;
-      const topBarButtons = topBarEl ? Array.from(topBarEl.querySelectorAll('button')).length : 0;
+      const optionsBtn = topBarEl
+        ? topBarEl.querySelector('button[data-action="open-hub-options"], button[data-action="open-options"]')
+        : null;
+      const topBarBtns = topBarEl ? Array.from(topBarEl.querySelectorAll('button')) : [];
+      const topBarButtons = topBarBtns.length;
+      const topBarBtnsValid = topBarBtns.every(b => {
+        const r = b.getBoundingClientRect();
+        return r.width >= 44 && r.height >= 44 && r.left >= -1 && r.right <= vw + 1 && r.top >= -1 && r.bottom <= vh + 1;
+      });
       const optsRect = optionsBtn ? optionsBtn.getBoundingClientRect() : null;
       const primaryBtns = Array.from(document.querySelectorAll('.ws9-hub-3tier-grid .ws9-hub-tier-card')).map(b => {
         const r = b.getBoundingClientRect();
@@ -1564,6 +1571,7 @@ export async function launchV9Browser({
         hubStageCount: hubStages.length,
         hubHeaderCount: hubHeaders.length,
         topBarButtons,
+        topBarBtnsValid,
         hasCornerOptions: Boolean(optionsBtn && optsRect && optsRect.width >= 44 && optsRect.height >= 44),
         primaryBtns,
         nestedPills,
@@ -1574,7 +1582,8 @@ export async function launchV9Browser({
     if (
       res.hubStageCount !== 1 ||
       res.hubHeaderCount > 1 ||
-      res.topBarButtons !== 1 ||
+      res.topBarButtons !== 4 ||
+      !res.topBarBtnsValid ||
       !res.hasCornerOptions ||
       res.primaryBtns.length !== 4 ||
       badPrimary.length > 0 ||

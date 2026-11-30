@@ -1097,6 +1097,8 @@ function acquireFourShutterDeluxeStylesV8(): void {
         gap: 4px;
       }
       .ws8-walnut-cabinet {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         padding: 4px;
         gap: 4px;
       }
@@ -1105,7 +1107,7 @@ function acquireFourShutterDeluxeStylesV8(): void {
         min-height: 48px;
       }
       .ws8-louver-door {
-        min-height: 50px;
+        min-height: 48px;
       }
       .ws8-shutter-plaque {
         padding: 5px 7px 4px 7px;
@@ -1177,6 +1179,8 @@ function acquireFourShutterDeluxeStylesV8(): void {
         gap: 4px;
       }
       .ws8-walnut-cabinet {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         padding: 4px;
         gap: 4px;
       }
@@ -1185,7 +1189,7 @@ function acquireFourShutterDeluxeStylesV8(): void {
         min-height: 48px;
       }
       .ws8-louver-door {
-        min-height: 50px;
+        min-height: 48px;
       }
       .ws8-shutter-plaque {
         padding: 5px 6px 4px 6px;

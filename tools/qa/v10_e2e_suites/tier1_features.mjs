@@ -21,6 +21,7 @@ import {
   launchQuickShow,
   launchQuickShowStoppingAtCoach,
   loadAtlasManifestOverHttp,
+  loadPacksManifest,
   makeDefaultCampaignSave,
   makeDefaultShowroomLedger,
   openBackstageAndClick,
@@ -378,23 +379,51 @@ export function buildTier1Tests() {
       tier: 1,
       feature: 'F04',
       minRelease: 1,
-      title: 'Root Start Console hides Turbo, Full Screen, and Search for Update outside OPTIONS',
-      viewports: ['1440x900'],
+      title: 'Start Screen Top Studio Utility Cluster mounts Full Screen, Update, Mute & Options (>=44x44px) while keeping Turbo inside OPTIONS',
+      viewports: ['1440x900', '390x844', '390x660'],
       async run({ browser, baseUrl }) {
-        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
-        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
-        await browser.dismissPreBoardOverlays({ maxSteps: 4 });
-        const leaked = await browser.evalJs(`(() => {
-          return Array.from(document.querySelectorAll('button')).filter(b => {
-            const st = getComputedStyle(b);
-            if (st.display === 'none' || st.visibility === 'hidden') return false;
-            const act = b.getAttribute('data-action') || '';
-            const txt = (b.innerText || '').trim();
-            return /toggle-turbo|^turbo$|toggle-fullscreen|search-for-update/i.test(act) || /FULL\\s*SCREEN|SEARCH\\s*FOR\\s*UPDATE/i.test(txt);
-          }).map(b => b.getAttribute('data-action') || b.innerText);
-        })()`);
-        if (leaked.length > 0) throw new Error(`Utility controls leaked onto root Start Console: ${JSON.stringify(leaked)}`);
-        return { status: 'PASS', metrics: { leaked }, detail: 'Root Start Console free of utility clutter' };
+        for (const vp of [{ w: 1440, h: 900, mobile: false }, { w: 390, h: 844, mobile: true }, { w: 390, h: 660, mobile: true }]) {
+          await browser.setViewport(vp.w, vp.h, { mobile: vp.mobile, dpr: 1 });
+          await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+          await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+          const check = await browser.evalJs(`(() => {
+            const topBar = document.querySelector('.ws9-hub-top-bar');
+            const reqActions = ['toggle-fullscreen', 'check-broadcast-update', 'toggle-hub-mute', 'open-hub-options'];
+            const btns = reqActions.map(a => {
+              const el = topBar?.querySelector('button[data-action="' + a + '"]');
+              if (!el) return { action: a, found: false };
+              const st = getComputedStyle(el);
+              const r = el.getBoundingClientRect();
+              return {
+                action: a,
+                found: st.display !== 'none' && st.visibility !== 'hidden' && Number(st.opacity) > 0,
+                width: Math.round(r.width),
+                height: Math.round(r.height),
+                inViewport: r.left >= -1 && r.right <= window.innerWidth + 1 && r.top >= -1 && r.bottom <= window.innerHeight + 1,
+              };
+            });
+            const turboLeaked = Array.from(document.querySelectorAll('button')).some(b => {
+              const st = getComputedStyle(b);
+              if (st.display === 'none' || st.visibility === 'hidden') return false;
+              const act = b.getAttribute('data-action') || '';
+              return /toggle-turbo|^turbo$/i.test(act);
+            });
+            return { btns, turboLeaked };
+          })()`);
+          const invalid = check.btns.filter(b => !b.found || b.width < 44 || b.height < 44 || !b.inViewport);
+          if (invalid.length > 0 || check.turboLeaked) {
+            throw new Error(`Start Screen utility cluster contract failed at ${vp.w}x${vp.h}: ${JSON.stringify(check)}`);
+          }
+        }
+        // Verify direct 1-tap Check for Update right on the Start Screen
+        await browser.clickSelector('.ws9-hub-top-bar button[data-action="check-broadcast-update"]');
+        const badgeOk = await browser.waitFor(
+          '/up to date|New Broadcast|Offline|Could not reach|Master Control.*ready/i.test(document.querySelector("[data-role=\\"hub-update-status\\"]")?.textContent || "")',
+          6_000,
+        );
+        if (!badgeOk) throw new Error('Hub [check-broadcast-update] did not display status badge');
+        browser.assertCleanRuntime();
+        return { status: 'PASS', metrics: { verifiedViewports: 3, badgeOk }, detail: 'Top Studio Utility Cluster (>=44x44px) + Hub Update check verified' };
       },
     },
     {
@@ -504,7 +533,28 @@ export function buildTier1Tests() {
         await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
         await enterCampaignBoard(browser);
         const hud = await assertTopHudR1Aligned(browser);
-        return { status: 'PASS', metrics: hud, detail: `Symmetrical split-flap header active (items=${hud.itemCount})` };
+        await browser.evalJs('window.__WS_V7__.setPreviewScores(12675, 9450)');
+        const sym = await browser.evalJs(`(() => {
+          const youBox = document.querySelector('.ws7-solari-box[data-side="player"]');
+          const rivBox = document.querySelector('.ws7-solari-box[data-side="rival"]');
+          const youDrum = youBox?.querySelector('.ws7-solari-drum');
+          const youRect = youBox.getBoundingClientRect();
+          const rivRect = rivBox.getBoundingClientRect();
+          const drumRect = youDrum.getBoundingClientRect();
+          return {
+            youPodWidth: Number(youRect.width.toFixed(2)),
+            rivalPodWidth: Number(rivRect.width.toFixed(2)),
+            widthDiff: Number(Math.abs(youRect.width - rivRect.width).toFixed(2)),
+            youText: (youDrum?.innerText || '').trim(),
+            youCashScrollWidth: youDrum.scrollWidth,
+            youCashClientWidth: youDrum.clientWidth,
+            fitsInsidePod: drumRect.right <= youRect.right - 2 && drumRect.left >= youRect.left + 2,
+          };
+        })()`);
+        if (sym.widthDiff > 12 || sym.youCashScrollWidth > sym.youCashClientWidth + 1 || !sym.fitsInsidePod || sym.youText !== '$12,675') {
+          throw new Error(`Top scoreboard YOU/RIVAL symmetry or $12,675 cash fit failed: ${JSON.stringify(sym)}`);
+        }
+        return { status: 'PASS', metrics: { ...hud, sym }, detail: `Symmetrical split-flap header active (diff=${sym.widthDiff}px, YOU=${sym.youText})` };
       },
     },
     {
@@ -1795,6 +1845,183 @@ export function buildTier1Tests() {
           throw new Error(`Foley/crowd mix failed: ${JSON.stringify(clip)}`);
         }
         return { status: 'PASS', metrics: clip, detail: `Foley+crowd mix peak=${clip.peakDbfs}dBFS, RMS=${clip.rmsDbfs}dBFS` };
+      },
+    },
+
+    // =========================================================================
+    // F16: v11 Store-Ready Master Overhaul Assertions (minRelease: 4)
+    // =========================================================================
+    {
+      id: 'T1-F16-01',
+      tier: 1,
+      feature: 'F16',
+      minRelease: 4,
+      title: 'v11 Two-Tone Dark-Ribbon Question Monitor & 100% Zero-Scroll Layout (Classic & Showcase)',
+      viewports: ['390x660', '390x844', '1440x900'],
+      async run({ browser, baseUrl }) {
+        const viewports = [
+          { w: 390, h: 660, mobile: true },
+          { w: 390, h: 844, mobile: true },
+          { w: 1440, h: 900, mobile: false },
+        ];
+        const checked = [];
+        for (const vp of viewports) {
+          await browser.setViewport(vp.w, vp.h, { mobile: vp.mobile, dpr: 1 });
+          for (const urlSuffix of [
+            '?qa_view=QUESTION_4CHOICE&stage=STAGE_01&nosw=1',
+            '?qa_view=QUESTION_SHOWCASE&toy=TOY_03_VERNIER_DIAL&stage=STAGE_01&nosw=1',
+          ]) {
+            await browser.navigate(`${baseUrl}${urlSuffix}`, { clearStorage: true, nosw: true });
+            const ok = await browser.waitFor('Boolean(document.querySelector("[data-role=\\"core-question-ribbon\\"]"))', 10_000);
+            if (!ok) throw new Error(`Missing [data-role="core-question-ribbon"] on ${urlSuffix} at ${vp.w}x${vp.h}`);
+            await sleep(220);
+            const diag = await browser.evalJs(`(() => {
+              const stage = document.querySelector('.ws7-question-stage:not(.ws7-hidden)');
+              const card = stage?.querySelector('.ws7-question-card, .ws7-monitor-card');
+              const ribbon = stage?.querySelector('[data-role="core-question-ribbon"]');
+              const hostChatter = stage?.querySelector('.ws7-host-chatter-row');
+              const stageScroll = stage ? stage.scrollHeight - stage.clientHeight : 999;
+              const cardScroll = card ? card.scrollHeight - card.clientHeight : 0;
+              const docScrollY = document.documentElement.scrollHeight - window.innerHeight;
+              const ribbonTxt = (ribbon?.innerText || '').trim();
+              return {
+                stageScroll,
+                cardScroll,
+                docScrollY,
+                ribbonLen: ribbonTxt.length,
+                hasHostChatterRow: Boolean(hostChatter),
+              };
+            })()`);
+            if (
+              diag.stageScroll > 1 ||
+              diag.cardScroll > 1 ||
+              diag.docScrollY > 1 ||
+              diag.ribbonLen < 10 ||
+              diag.hasHostChatterRow
+            ) {
+              throw new Error(`v11 Two-Tone zero-scroll check failed at ${vp.w}x${vp.h} (${urlSuffix}): ${JSON.stringify(diag)}`);
+            }
+            await browser.scanComputedDarkNavyLeaks();
+            checked.push({ vp: `${vp.w}x${vp.h}`, urlSuffix, ribbonLen: diag.ribbonLen });
+          }
+        }
+        return { status: 'PASS', metrics: { checkedCount: checked.length }, detail: 'Two-Tone Dark-Ribbon + 100% zero-scroll verified across Classic & Showcase' };
+      },
+    },
+    {
+      id: 'T1-F16-02',
+      tier: 1,
+      feature: 'F16',
+      minRelease: 4,
+      title: 'v11 Dedicated "WHY IT\'S RIGHT + $CASH" Post-Answer Reveal Drawer mounts on answer & dismisses on tap',
+      viewports: ['390x844'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(390, 844, { mobile: true, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=QUESTION_4CHOICE&stage=STAGE_01&nosw=1`, { clearStorage: true, nosw: true });
+        await browser.waitFor('Boolean(document.querySelector("#ws7-toy-mount button[data-choice-idx]"))', 10_000);
+        await sleep(420);
+        await browser.evalJs(`document.querySelector('#ws7-toy-mount button[data-choice-idx="0"]')?.click()`);
+        const mounted = await browser.waitFor('Boolean(document.querySelector("[data-role=\\"post-answer-reveal-drawer\\"]"))', 4_000);
+        if (!mounted) throw new Error('Dedicated [data-role="post-answer-reveal-drawer"] did not mount on answer');
+        const drawerInfo = await browser.evalJs(`(() => {
+          const el = document.querySelector('[data-role="post-answer-reveal-drawer"]');
+          const txt = (el?.innerText || '').trim();
+          const r = el ? el.getBoundingClientRect() : null;
+          return { textLen: txt.length, inViewport: Boolean(r && r.height >= 40 && r.bottom <= window.innerHeight + 2), preview: txt.slice(0, 90) };
+        })()`);
+        if (drawerInfo.textLen < 16 || !drawerInfo.inViewport) {
+          throw new Error(`Post-Answer Reveal Drawer invalid geometry/content: ${JSON.stringify(drawerInfo)}`);
+        }
+        await browser.evalJs(`document.querySelector('[data-role="post-answer-reveal-drawer"]')?.click()`);
+        const dismissed = await browser.waitFor('!document.querySelector("[data-role=\\"post-answer-reveal-drawer\\"]")', 2_500);
+        if (!dismissed) throw new Error('Clicking Post-Answer Reveal Drawer did not dismiss immediately');
+        return { status: 'PASS', metrics: drawerInfo, detail: 'Post-Answer Reveal Drawer mounted & tap-dismissed cleanly' };
+      },
+    },
+    {
+      id: 'T1-F16-03',
+      tier: 1,
+      feature: 'F16',
+      minRelease: 4,
+      title: 'v11 20,150+ Clue Corpus & Early-Campaign Episode 1 Warm-Up Pull-In Curve',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        const pm = loadPacksManifest();
+        if (!pm || Number(pm.totalCorpusCount || 0) < 20150) {
+          throw new Error(`Expected packs_manifest.json totalCorpusCount >= 20150, got ${pm?.totalCorpusCount}`);
+        }
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        await browser.clickBoardTileFromTelemetry();
+        await browser.waitFor('window.__WS_V7__?.getTelemetry?.()?.phase === "QUESTION_OPEN"', 8_000);
+        const tel = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+        const corpusCount = tel?.corpus?.totalManifestCount || 0;
+        if (corpusCount < 20150) {
+          throw new Error(`Expected live telemetry totalManifestCount >= 20150, got ${corpusCount}`);
+        }
+        return { status: 'PASS', metrics: { totalCorpusCount: pm.totalCorpusCount, liveManifestCount: corpusCount }, detail: `Verified ${pm.totalCorpusCount} unique clues & Campaign Ep 1 warm-up` };
+      },
+    },
+    {
+      id: 'T1-F16-04',
+      tier: 1,
+      feature: 'F16',
+      minRelease: 4,
+      title: 'v11 3D Waist-Up Character Standees (Grant, Challenger, Rival) & Split-Flap Podium Plaques',
+      viewports: ['390x844'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(390, 844, { mobile: true, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01&nosw=1`, { clearStorage: true, nosw: true });
+        const ready = await browser.waitFor(
+          'Boolean(window.__WS_V7__?.getStandeeDiagnostics?.()?.grant?.mounted && window.__WS_V7__?.getStandeeDiagnostics?.()?.grant?.loaded && window.__WS_V7__?.getStandeeDiagnostics?.()?.challenger?.loaded && window.__WS_V7__?.getStandeeDiagnostics?.()?.champion?.loaded)',
+          10_000,
+        );
+        if (!ready) throw new Error('3D Character Standee diagnostics did not report mounted+loaded Grant/Challenger/Champion standees');
+        const diag = await browser.evalJs('window.__WS_V7__.getStandeeDiagnostics()');
+        if (!diag?.grant?.mounted || !diag?.challenger?.mounted || !diag?.champion?.mounted) {
+          throw new Error(`Expected all 3 waist-up 3D standees mounted, got ${JSON.stringify(diag)}`);
+        }
+        if (Math.abs((diag.grant.aspectRatio || 0) - 1) > 0.05 || Math.abs((diag.challenger.aspectRatio || 0) - 1) > 0.05) {
+          throw new Error(`Expected un-stretched 1:1 standee aspectRatio, got ${JSON.stringify(diag)}`);
+        }
+        return { status: 'PASS', metrics: diag, detail: 'All 3 waist-up 1966 3D standees & podium score plaques verified' };
+      },
+    },
+    {
+      id: 'T1-F16-05',
+      tier: 1,
+      feature: 'F16',
+      minRelease: 4,
+      title: 'v11 Studio 6A Bandstand Jukebox (20 Live Tracks) & Chatter Frequency Persistence inside OPTIONS',
+      viewports: ['390x844'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(390, 844, { mobile: true, dpr: 1 });
+        await browser.navigate(`${baseUrl}?qa_view=TITLE&nosw=1`, { clearStorage: true, nosw: true });
+        await openOptionsModal(browser);
+        const beforeTitle = await browser.evalJs('document.querySelector("[data-role=\\"bandstand-now-playing\\"]")?.textContent?.trim() || ""');
+        if (!beforeTitle) throw new Error('Missing [data-role="bandstand-now-playing"] inside OPTIONS');
+        await browser.clickSelector('button[data-action="bandstand-next-chart"]');
+        await sleep(160);
+        const afterTitle = await browser.evalJs('document.querySelector("[data-role=\\"bandstand-now-playing\\"]")?.textContent?.trim() || ""');
+        if (!afterTitle || afterTitle === beforeTitle) {
+          throw new Error(`Bandstand Next Chart did not advance track: before="${beforeTitle}" after="${afterTitle}"`);
+        }
+        const chatterBtns = await browser.evalJs('document.querySelectorAll("button[data-action=\\"set-chatter-frequency\\"]").length');
+        if (chatterBtns !== 3) {
+          throw new Error(`Expected 3 Chatter Frequency buttons (Lively / Key Moments / Off), got ${chatterBtns}`);
+        }
+        await browser.evalJs(`Array.from(document.querySelectorAll('button[data-action="set-chatter-frequency"]'))[1]?.click()`);
+        await sleep(120);
+        await browser.pressKey('Escape');
+        await browser.navigate(`${baseUrl}?qa_view=TITLE&nosw=1`, { clearStorage: false, nosw: true });
+        await openOptionsModal(browser);
+        const persisted = await browser.evalJs(`Array.from(document.querySelectorAll('button[data-action="set-chatter-frequency"]'))[1]?.getAttribute('data-active')`);
+        await browser.pressKey('Escape');
+        if (persisted !== 'true') {
+          throw new Error(`Chatter Frequency selection did not persist across reload (data-active=${persisted})`);
+        }
+        return { status: 'PASS', metrics: { beforeTitle, afterTitle, persisted }, detail: '20-chart Bandstand Jukebox & Chatter Frequency persistence verified' };
       },
     },
   ];

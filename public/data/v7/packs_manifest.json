@@ -1,9 +1,9 @@
 {
   "schema": "WS_V7_PACKS_MANIFEST_1",
-  "updatedAtIso": "2026-11-27T06:34:38.274Z",
+  "updatedAtIso": "2026-11-30T01:06:09.884Z",
   "bootPack": "boot_pack.json",
-  "totalCorpusCount": 17521,
-  "nextQid": 17521,
+  "totalCorpusCount": 20200,
+  "nextQid": 20200,
   "shards": [
     {
       "file": "season_1.json",
@@ -215,6 +215,42 @@
       "qidRange": [
         16881,
         17520
+      ]
+    },
+    {
+      "file": "pack_v11_warmup_easy_a.json",
+      "kind": "expansion",
+      "packId": "v11_warmup_easy_a",
+      "title": "v11 Crowd-Pleaser Warmup Pack A",
+      "priority": 2,
+      "count": 912,
+      "qidRange": [
+        17521,
+        18432
+      ]
+    },
+    {
+      "file": "pack_v11_warmup_easy_b.json",
+      "kind": "expansion",
+      "packId": "v11_warmup_easy_b",
+      "title": "v11 Crowd-Pleaser Warmup Pack B",
+      "priority": 3,
+      "count": 912,
+      "qidRange": [
+        18433,
+        19344
+      ]
+    },
+    {
+      "file": "pack_v11_warmup_medium_c.json",
+      "kind": "expansion",
+      "packId": "v11_warmup_medium_c",
+      "title": "v11 Crowd-Pleaser Medium Pack C",
+      "priority": 4,
+      "count": 855,
+      "qidRange": [
+        19345,
+        20199
       ]
     }
   ]

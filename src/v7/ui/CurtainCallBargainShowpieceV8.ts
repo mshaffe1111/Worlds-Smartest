@@ -230,7 +230,9 @@ html body .wsv8-ccb-stage-viewport {
   align-self: center;
   border-radius: 14px;
   border: 3px solid var(--ccb-brass);
-  background: #4A2412;
+  background-color: #4A2412;
+  background-size: cover;
+  background-position: center center;
   box-shadow:
     inset 0 0 20px rgba(24, 12, 6, 0.45),
     0 0 0 2px var(--ccb-walnut),
@@ -1107,7 +1109,7 @@ function installBargainDismissShieldV8(ownerDoc: Document, durationMs: number = 
  * Resolves cleanly with `{ accepted: true, chosenItem }` or `{ accepted: false, chosenItem: null }`,
  * detaching all DOM nodes, timers, and keyboard listeners on completion.
  */
-export function runCurtainCallBargainShowpieceV8(
+export async function runCurtainCallBargainShowpieceV8(
   container: HTMLElement,
   opts: CurtainCallBargainShowpieceOptsV8,
 ): Promise<InstantBargainChoiceResultV8> {
@@ -1161,6 +1163,19 @@ export function runCurtainCallBargainShowpieceV8(
         : `Drops behind ${rivalShort} ($${rivalCash.toLocaleString()}) by -$${Math.abs(leadAfter).toLocaleString()}!`;
 
   const stageUrl = resolveBargainSpotlightStageUrlV8();
+  if (typeof Image !== 'undefined') {
+    const preStageImg = new Image();
+    preStageImg.src = stageUrl;
+    await Promise.race([
+      typeof preStageImg.decode === 'function'
+        ? preStageImg.decode().catch(() => {})
+        : new Promise<void>((res) => {
+            preStageImg.onload = () => res();
+            preStageImg.onerror = () => res();
+          }),
+      new Promise<void>((res) => setTimeout(res, 650)),
+    ]);
+  }
   opts.onBellSfx?.();
 
   return new Promise<InstantBargainChoiceResultV8>((resolve) => {
@@ -1188,7 +1203,7 @@ export function runCurtainCallBargainShowpieceV8(
           <span class="wsv8-ccb-lead-pill" data-tone="${leadTone}">${escapeHtml(leadBadgeText)}</span>
         </header>
 
-        <div class="wsv8-ccb-stage-viewport">
+        <div class="wsv8-ccb-stage-viewport" style="background-image:url('${escapeHtml(stageUrl)}')">
           <img class="wsv8-ccb-stage-img" src="${escapeHtml(stageUrl)}" alt="Velvet Spotlight Showcase Stage" />
           <div class="wsv8-ccb-turntable-hero">
             <div class="wsv8-ccb-prize-shadow" aria-hidden="true"></div>

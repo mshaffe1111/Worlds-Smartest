@@ -448,6 +448,18 @@ export class StudioBroadcastVfxV7 {
   private readonly sparkles: OpticalSparkle[] = [];
   private readonly sparkleTrails: GoldenSparkleTrail[] = [];
   private readonly pendingWaves: ScheduledWave[] = [];
+  private readonly spotlightBeams: Array<{
+    readonly anchorXFrac: number;
+    readonly anchorYFrac: number;
+    readonly startAngle: number;
+    readonly endAngle: number;
+    readonly halfSpreadRad: number;
+    readonly lengthFrac: number;
+    readonly colorRgba: string;
+    readonly coreRgba: string;
+    age: number;
+    readonly maxAge: number;
+  }> = [];
 
   private rafId: number | null = null;
   private lastRafMs = 0;
@@ -949,12 +961,60 @@ export class StudioBroadcastVfxV7 {
   }
 
   /**
+   * Launches sweeping 1966 Warm Harvest Gold & Peacock Teal searchlight beams
+   * across `#vfx-canvas` on 2x+ streaks, Vault unlocks, Secret Squares & Match Wins.
+   */
+  public burstSpotlightBeams(intensity: ConfettiIntensityV7 = 'MEDIUM'): void {
+    if (this.disposed) return;
+    const isJackpot = intensity === 'JACKPOT';
+    const dur = isJackpot ? 1.55 : 1.05;
+    const specs: ReadonlyArray<{
+      ax: number;
+      ay: number;
+      a0: number;
+      a1: number;
+      spread: number;
+      color: string;
+      core: string;
+    }> = isJackpot
+      ? [
+          { ax: 0.08, ay: 1.02, a0: -1.32, a1: -0.92, spread: 0.13, color: 'rgba(255, 213, 107, 0.34)', core: 'rgba(255, 248, 214, 0.44)' },
+          { ax: 0.92, ay: 1.02, a0: -1.82, a1: -2.22, spread: 0.13, color: 'rgba(255, 213, 107, 0.34)', core: 'rgba(255, 248, 214, 0.44)' },
+          { ax: 0.24, ay: 1.02, a0: -1.48, a1: -1.16, spread: 0.10, color: 'rgba(34, 199, 216, 0.26)', core: 'rgba(228, 254, 255, 0.36)' },
+          { ax: 0.76, ay: 1.02, a0: -1.66, a1: -1.98, spread: 0.10, color: 'rgba(255, 134, 82, 0.26)', core: 'rgba(255, 240, 214, 0.36)' },
+        ]
+      : [
+          { ax: 0.12, ay: 1.02, a0: -1.34, a1: -1.02, spread: 0.11, color: 'rgba(255, 213, 107, 0.28)', core: 'rgba(255, 248, 214, 0.38)' },
+          { ax: 0.88, ay: 1.02, a0: -1.80, a1: -2.12, spread: 0.11, color: 'rgba(34, 199, 216, 0.24)', core: 'rgba(228, 254, 255, 0.34)' },
+        ];
+    for (const s of specs) {
+      this.spotlightBeams.push({
+        anchorXFrac: s.ax,
+        anchorYFrac: s.ay,
+        startAngle: s.a0,
+        endAngle: this.reducedMotion ? (s.a0 + s.a1) * 0.5 : s.a1,
+        halfSpreadRad: s.spread,
+        lengthFrac: isJackpot ? 1.18 : 1.05,
+        colorRgba: s.color,
+        coreRgba: s.core,
+        age: 0,
+        maxAge: dur,
+      });
+    }
+    if (this.spotlightBeams.length > 8) {
+      this.spotlightBeams.splice(0, this.spotlightBeams.length - 8);
+    }
+    this.ensureLoopRunning();
+  }
+
+  /**
    * Convenience celebration sequence for Episode Wins & Daily Broadcast triumphs.
    * Automatically pairs subtle sweeping golden sparkle trails on Mobile Portrait.
    */
   public celebrateEpisodeWin(headline?: string, subline?: string): void {
     if (this.disposed) return;
     const isMobilePortrait = this.viewportH > this.viewportW && this.viewportW <= 600;
+    this.burstSpotlightBeams('JACKPOT');
     this.burstLivingColorConfetti('JACKPOT');
     this.flashStudioAudienceBulbs({ count: 22, durationMs: 1450, intensity: 1.15 });
     if (isMobilePortrait) {
@@ -1040,6 +1100,7 @@ export class StudioBroadcastVfxV7 {
     this.sparkles.length = 0;
     this.sparkleTrails.length = 0;
     this.pendingWaves.length = 0;
+    this.spotlightBeams.length = 0;
     this.mobileBudgetThrottled = false;
     this.avgFrameMs = 0;
     this.lastFrameMs = 0;
@@ -1155,7 +1216,8 @@ export class StudioBroadcastVfxV7 {
       this.flashbulbs.length > 0 ||
       this.sparkles.length > 0 ||
       this.sparkleTrails.length > 0 ||
-      this.pendingWaves.length > 0
+      this.pendingWaves.length > 0 ||
+      this.spotlightBeams.length > 0
     );
   }
 
@@ -1634,6 +1696,14 @@ export class StudioBroadcastVfxV7 {
         }
       }
     }
+
+    for (let i = this.spotlightBeams.length - 1; i >= 0; i--) {
+      const bm = this.spotlightBeams[i];
+      bm.age += dt;
+      if (bm.age >= bm.maxAge) {
+        this.spotlightBeams.splice(i, 1);
+      }
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -1645,6 +1715,42 @@ export class StudioBroadcastVfxV7 {
     if (!ctx) return;
 
     this.clearCanvasSurface();
+
+    // Layer 0.5: Sweeping 1966 Theatrical Spotlight Beams
+    if (this.spotlightBeams.length > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const diag = Math.hypot(this.viewportW, this.viewportH);
+      for (const bm of this.spotlightBeams) {
+        const u = clamp(bm.age / bm.maxAge, 0, 1);
+        const env = Math.sin(u * Math.PI);
+        if (env <= 0.01) continue;
+        const ang = bm.startAngle + (bm.endAngle - bm.startAngle) * (0.5 - 0.5 * Math.cos(u * Math.PI));
+        const ox = bm.anchorXFrac * this.viewportW;
+        const oy = bm.anchorYFrac * this.viewportH;
+        const len = diag * bm.lengthFrac;
+        const xL = ox + Math.cos(ang - bm.halfSpreadRad) * len;
+        const yL = oy + Math.sin(ang - bm.halfSpreadRad) * len;
+        const xR = ox + Math.cos(ang + bm.halfSpreadRad) * len;
+        const yR = oy + Math.sin(ang + bm.halfSpreadRad) * len;
+        const xMid = ox + Math.cos(ang) * len;
+        const yMid = oy + Math.sin(ang) * len;
+
+        const grad = ctx.createLinearGradient(ox, oy, xMid, yMid);
+        grad.addColorStop(0, bm.coreRgba);
+        grad.addColorStop(0.38, bm.colorRgba);
+        grad.addColorStop(1, 'rgba(255, 213, 107, 0)');
+        ctx.globalAlpha = env;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(xL, yL);
+        ctx.lineTo(xR, yR);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
     // Layer 1: Studio Audience Camera Flashbulbs (soft periphery rim light & tungsten stars)
     if (this.flashbulbs.length > 0) {

@@ -54,7 +54,14 @@ import {
 import { LIEN_SEGMENT_COST_CASH_V7 } from '../campaign/FiftyMillionCampaignV7';
 import {
   getFriendlyTvCategoryLabelV7,
+  isDocumentFullscreenV7,
+  toggleDocumentFullscreenV7,
 } from './BroadcastChromeUIV7';
+import {
+  BROADCAST_BUILD_VERSION,
+  applyBroadcastUpdateNow,
+  checkForBroadcastUpdate,
+} from '../../pwa/OfflineServiceWorkerClient';
 
 const COLD_OPEN_SEEN_STORAGE_KEY = 'ws_v7_cold_open_seen_1';
 const DEFAULT_TUNEIN_DURATION_MS = 850;
@@ -775,7 +782,17 @@ function buildHubUiSvgIcon(kind: HubUiSvgIconKind): string {
   }
 }
 
-type ConsoleEmblemKindV10 = 'CAMPAIGN' | 'DAILY' | 'MODES' | 'SHOWROOM' | 'OPTIONS';
+type ConsoleEmblemKindV10 =
+  | 'CAMPAIGN'
+  | 'DAILY'
+  | 'MODES'
+  | 'SHOWROOM'
+  | 'OPTIONS'
+  | 'FULLSCREEN'
+  | 'EXIT_FULLSCREEN'
+  | 'UPDATE'
+  | 'SOUND_ON'
+  | 'SOUND_OFF';
 
 function buildConsoleEmblemSvg(kind: ConsoleEmblemKindV10): string {
   let inner = '';
@@ -830,11 +847,49 @@ function buildConsoleEmblemSvg(kind: ConsoleEmblemKindV10): string {
         <path d="M12 16.4 V19.5 M8 20.6 H16" stroke="#231207" stroke-width="2" stroke-linecap="round"/>
       `;
       break;
+    case 'FULLSCREEN':
+      // Engraved 1966 TV Screen Aperture Expand Arrows
+      inner = `
+        <path d="M3.5 9 V3.5 H9 M15 3.5 H20.5 V9 M20.5 15 V20.5 H15 M9 20.5 H3.5 V15" stroke="#231207" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="8.2" y="8.2" width="7.6" height="7.6" rx="1.4" fill="#FFF6DC" stroke="#231207" stroke-width="1.5"/>
+      `;
+      break;
+    case 'EXIT_FULLSCREEN':
+      // Engraved 1966 TV Screen Aperture Contract Arrows
+      inner = `
+        <path d="M9 3.5 V9 H3.5 M15 3.5 V9 H20.5 M20.5 15 H15 V20.5 M3.5 15 H9 V20.5" stroke="#231207" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="12" cy="12" r="2.2" fill="#231207"/>
+      `;
+      break;
+    case 'UPDATE':
+      // Engraved 1966 Broadcast Feed Sync Loop
+      inner = `
+        <path d="M19.2 9.4 A7.5 7.5 0 0 0 6.2 6.8 L4.2 8.8" stroke="#231207" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M4.2 4.6 V8.9 H8.5" stroke="#231207" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M4.8 14.6 A7.5 7.5 0 0 0 17.8 17.2 L19.8 15.2" stroke="#231207" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M19.8 19.4 V15.1 H15.5" stroke="#231207" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      `;
+      break;
+    case 'SOUND_ON':
+      // Engraved 1966 Studio Monitor Horn Live
+      inner = `
+        <path d="M3.5 9.2 H7.2 L12.4 4.8 V19.2 L7.2 14.8 H3.5 Z" fill="#231207" stroke="#231207" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M15.4 8.6 C17 10.2 17 13.8 15.4 15.4" stroke="#231207" stroke-width="2.1" stroke-linecap="round"/>
+        <path d="M18.2 5.8 C21 8.8 21 15.2 18.2 18.2" stroke="#231207" stroke-width="2" stroke-linecap="round"/>
+      `;
+      break;
+    case 'SOUND_OFF':
+      // Engraved 1966 Studio Monitor Horn Muted
+      inner = `
+        <path d="M3.5 9.2 H7.2 L12.4 4.8 V19.2 L7.2 14.8 H3.5 Z" fill="#231207" stroke="#231207" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M15.6 9.2 L20.4 14.8 M20.4 9.2 L15.6 14.8" stroke="#A61B1B" stroke-width="2.4" stroke-linecap="round"/>
+      `;
+      break;
     case 'OPTIONS':
     default:
       // Engraved 1966 Broadcast Rotary Dial / Control Knob Emblem
       inner = `
-        <path d="M12 2 V4 M5.1 4.9 L6.5 6.3 M18.9 4.9 L17.5 6.3 M2.2 11.8 H4.2 M19.8 11.8 H21.8 M5.1 18.7 L6.5 17.3 M18.9 18.7 L17.5 17.3" stroke="#231207" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M12 2 V4 M5.1 4.9 L6.3 6.3 M18.9 4.9 L17.5 6.3 M2.2 11.8 H4.2 M19.8 11.8 H21.8 M5.1 18.7 L6.5 17.3 M18.9 18.7 L17.5 17.3" stroke="#231207" stroke-width="1.6" stroke-linecap="round"/>
         <circle cx="12" cy="12" r="6.2" fill="#231207"/>
         <circle cx="12" cy="12" r="4.1" fill="#FFF6DC" fill-opacity="0.22"/>
         <path d="M12 12 L15.4 8.6" stroke="#FFF6DC" stroke-width="2" stroke-linecap="round"/>
@@ -1608,6 +1663,9 @@ export class TitleAndOnboardingControllerV7 {
   }
 
   private activeHubSubmodalCleanup: (() => void) | null = null;
+  private detachHubFullscreenListeners: (() => void) | null = null;
+  private hubUpdateTimerId: number | null = null;
+  private activeHubStatusMsg: { text: string; tone: 'ok' | 'info' | 'warn' } | null = null;
   private hasConsumedPostUpdateBanner = false;
 
   private checkAndConsumeUpdatedUrlFlag(): void {
@@ -1711,6 +1769,13 @@ export class TitleAndOnboardingControllerV7 {
   public hideAll(): void {
     this.dismissHubSubmodal();
     this.dismissTuneInCurtain();
+    this.detachHubFullscreenListeners?.();
+    this.detachHubFullscreenListeners = null;
+    if (this.hubUpdateTimerId !== null) {
+      window.clearTimeout(this.hubUpdateTimerId);
+      this.hubUpdateTimerId = null;
+    }
+    this.activeHubStatusMsg = null;
     this.detachAudioUnlockListeners?.();
     this.detachAudioUnlockListeners = null;
     this.detachKeyHandler();
@@ -1875,17 +1940,156 @@ export class TitleAndOnboardingControllerV7 {
     stage.dataset.ctaHover = 'none';
     stage.setAttribute('aria-label', "World's Smartest 1966 Title Broadcast Hub");
 
-    // 1. Single Compact Brushed-Chrome & Brass Gear Switch (Top-Right Corner)
+    // 1. Sleek Symmetrical 1966 Brushed-Brass & Walnut Top Studio Utility Cluster
+    //    ([⛶ FULL SCREEN] + [↻ UPDATE] + [🔊] + [⚙ OPTIONS])
+    this.detachHubFullscreenListeners?.();
+    this.detachHubFullscreenListeners = null;
+
     const topBar = document.createElement('header');
-    topBar.className = 'ws9-hub-top-bar';
+    topBar.className = 'ws9-hub-top-bar ws11-hub-top-bar';
+
+    const leftUtilityGroup = document.createElement('div');
+    leftUtilityGroup.className = 'ws11-hub-utility-group ws11-hub-utility-left';
+
+    const rightUtilityGroup = document.createElement('div');
+    rightUtilityGroup.className = 'ws11-hub-utility-group ws11-hub-utility-right';
+
+    const hubStatusBadge = document.createElement('div');
+    hubStatusBadge.className = 'ws11-hub-update-badge ws66-hidden';
+    hubStatusBadge.dataset.role = 'hub-update-status';
+    hubStatusBadge.setAttribute('role', 'status');
+    hubStatusBadge.setAttribute('aria-live', 'polite');
+    if (this.activeHubStatusMsg) {
+      hubStatusBadge.textContent = this.activeHubStatusMsg.text;
+      hubStatusBadge.dataset.tone = this.activeHubStatusMsg.tone;
+      hubStatusBadge.classList.remove('ws66-hidden');
+    }
+
+    const showHubStatusBadge = (msg: string, tone: 'ok' | 'info' | 'warn' = 'ok', dwellMs = 3400): void => {
+      if (this.hubUpdateTimerId !== null) {
+        window.clearTimeout(this.hubUpdateTimerId);
+        this.hubUpdateTimerId = null;
+      }
+      this.activeHubStatusMsg = { text: msg, tone };
+      const liveBadge =
+        this.rootEl.querySelector<HTMLElement>('[data-role="hub-update-status"]') ?? hubStatusBadge;
+      liveBadge.textContent = msg;
+      liveBadge.dataset.tone = tone;
+      liveBadge.classList.remove('ws66-hidden');
+      this.hubUpdateTimerId = window.setTimeout(() => {
+        this.hubUpdateTimerId = null;
+        this.activeHubStatusMsg = null;
+        const currentBadge =
+          this.rootEl.querySelector<HTMLElement>('[data-role="hub-update-status"]') ?? hubStatusBadge;
+        currentBadge.classList.add('ws66-hidden');
+      }, dwellMs);
+    };
+
+    const fsBtn = document.createElement('button');
+    fsBtn.type = 'button';
+    fsBtn.className = 'ws11-hub-utility-switch ws11-hub-fs-switch';
+    fsBtn.dataset.action = 'toggle-fullscreen';
+    const renderFsBtn = (): void => {
+      const fsActive = isDocumentFullscreenV7();
+      fsBtn.dataset.active = String(fsActive);
+      fsBtn.setAttribute('aria-pressed', String(fsActive));
+      fsBtn.setAttribute('aria-label', fsActive ? 'Exit Full Screen' : 'Full Screen');
+      fsBtn.title = fsActive ? 'Exit Full Screen' : 'Enter Full Screen';
+      fsBtn.innerHTML = `<span class="ws10-switch-emblem-bezel" aria-hidden="true">${buildConsoleEmblemSvg(fsActive ? 'EXIT_FULLSCREEN' : 'FULLSCREEN')}</span><span class="ws11-hub-util-label"><span class="ws11-util-long">${fsActive ? 'EXIT FULL' : 'FULL SCREEN'}</span><span class="ws11-util-short">${fsActive ? 'EXIT' : 'FULL'}</span></span>`;
+    };
+    renderFsBtn();
+    fsBtn.addEventListener('click', () => {
+      this.dismissTuneInCurtain();
+      this.callbacks.onUiTapSfx?.();
+      void (async () => {
+        try {
+          const res = await toggleDocumentFullscreenV7();
+          renderFsBtn();
+          if (!res.ok && res.reason === 'UNSUPPORTED_IOS') {
+            showHubStatusBadge('Tap Safari Share → Add to Home Screen for Full Screen TV!', 'info', 3600);
+          }
+        } catch {
+          renderFsBtn();
+        }
+      })();
+    });
+
+    if (typeof document !== 'undefined') {
+      const onFsChange = (): void => renderFsBtn();
+      document.addEventListener('fullscreenchange', onFsChange);
+      document.addEventListener('webkitfullscreenchange', onFsChange as EventListener);
+      this.detachHubFullscreenListeners = () => {
+        document.removeEventListener('fullscreenchange', onFsChange);
+        document.removeEventListener('webkitfullscreenchange', onFsChange as EventListener);
+      };
+    }
+
+    let checkingHubUpdate = false;
+    const updateBtn = document.createElement('button');
+    updateBtn.type = 'button';
+    updateBtn.className = 'ws11-hub-utility-switch ws11-hub-update-switch';
+    updateBtn.dataset.action = 'check-broadcast-update';
+    updateBtn.title = `Check Studio 6A Broadcast Feed (${BROADCAST_BUILD_VERSION})`;
+    updateBtn.setAttribute('aria-label', 'Check for Update');
+    const renderUpdateBtn = (): void => {
+      updateBtn.classList.toggle('is-checking', checkingHubUpdate);
+      updateBtn.disabled = checkingHubUpdate;
+      updateBtn.innerHTML = `<span class="ws10-switch-emblem-bezel ws11-emblem-bezel-update" aria-hidden="true">${buildConsoleEmblemSvg('UPDATE')}</span><span class="ws11-hub-util-label">${checkingHubUpdate ? 'SYNCING' : 'UPDATE'}</span>`;
+    };
+    renderUpdateBtn();
+    updateBtn.addEventListener('click', () => {
+      if (checkingHubUpdate) return;
+      this.dismissTuneInCurtain();
+      this.callbacks.onUiTapSfx?.();
+      checkingHubUpdate = true;
+      renderUpdateBtn();
+      void (async () => {
+        try {
+          const res = await checkForBroadcastUpdate();
+          if (res.status === 'UPDATE_AVAILABLE') {
+            showHubStatusBadge(res.message, 'info', 4000);
+            void applyBroadcastUpdateNow();
+            return;
+          }
+          showHubStatusBadge(
+            res.message || `Studio 6A is up to date — Build ${BROADCAST_BUILD_VERSION}!`,
+            res.status === 'UP_TO_DATE' ? 'ok' : 'warn',
+            3600,
+          );
+        } catch {
+          showHubStatusBadge(`Studio 6A is up to date — Build ${BROADCAST_BUILD_VERSION}!`, 'ok', 3400);
+        } finally {
+          checkingHubUpdate = false;
+          renderUpdateBtn();
+        }
+      })();
+    });
+
+    const isSoundEnabled =
+      this.lastHubData.soundEnabled !== undefined
+        ? Boolean(this.lastHubData.soundEnabled)
+        : (save?.settings.masterVolume ?? 85) > 0;
+    const muteBtn = document.createElement('button');
+    muteBtn.type = 'button';
+    muteBtn.className = 'ws11-hub-utility-switch ws11-hub-mute-switch';
+    muteBtn.dataset.action = 'toggle-hub-mute';
+    muteBtn.dataset.muted = String(!isSoundEnabled);
+    muteBtn.setAttribute('aria-pressed', String(!isSoundEnabled));
+    muteBtn.setAttribute('aria-label', isSoundEnabled ? 'Mute Studio Audio' : 'Unmute Studio Audio');
+    muteBtn.title = isSoundEnabled ? 'Mute Studio Audio' : 'Restore Studio Audio';
+    muteBtn.innerHTML = `<span class="ws10-switch-emblem-bezel ws11-emblem-bezel-sound" aria-hidden="true">${buildConsoleEmblemSvg(isSoundEnabled ? 'SOUND_ON' : 'SOUND_OFF')}</span>`;
+    muteBtn.addEventListener('click', () => {
+      this.dismissTuneInCurtain();
+      this.callbacks.onToggleSound?.();
+    });
 
     const optionsBtn = document.createElement('button');
     optionsBtn.type = 'button';
-    optionsBtn.className = 'ws9-hub-corner-options-btn ws10-brass-options-switch';
-    optionsBtn.dataset.action = 'open-options';
-    optionsBtn.title = 'Options, Turbo Mode, Full Screen, Search for Update & Rules';
+    optionsBtn.className = 'ws11-hub-utility-switch ws9-hub-corner-options-btn ws10-brass-options-switch';
+    optionsBtn.dataset.action = 'open-hub-options';
+    optionsBtn.title = 'Options, Bandstand Jukebox, Chatter Frequency, Turbo Mode & Rules';
     optionsBtn.setAttribute('aria-label', 'Options');
-    optionsBtn.innerHTML = `<span class="ws10-switch-emblem-bezel ws10-emblem-bezel-options" aria-hidden="true">${buildConsoleEmblemSvg('OPTIONS')}</span>`;
+    optionsBtn.innerHTML = `<span class="ws10-switch-emblem-bezel ws10-emblem-bezel-options" aria-hidden="true">${buildConsoleEmblemSvg('OPTIONS')}</span><span class="ws11-hub-util-label">OPTIONS</span>`;
     optionsBtn.addEventListener('click', () => {
       this.dismissTuneInCurtain();
       this.callbacks.onUiTapSfx?.();
@@ -1895,7 +2099,10 @@ export class TitleAndOnboardingControllerV7 {
         this.openTrophyAndMedalsShowcase('STUDIO');
       }
     });
-    topBar.appendChild(optionsBtn);
+
+    leftUtilityGroup.append(fsBtn, updateBtn);
+    rightUtilityGroup.append(muteBtn, optionsBtn);
+    topBar.append(leftUtilityGroup, rightUtilityGroup, hubStatusBadge);
 
     // 2. Hitless Transparent Semantic Landmark Aligned Over Live 3D `WorldSmartest3DHeroMarquee` (Zero 2D Box!)
     const heroStageZone = document.createElement('div');

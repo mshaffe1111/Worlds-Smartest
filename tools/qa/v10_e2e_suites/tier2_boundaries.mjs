@@ -385,7 +385,7 @@ export function buildTier2Tests() {
         await openOptionsModal(browser);
         await browser.pressKey('Escape');
         await sleep(300);
-        const onHub = await browser.evalJs('Boolean(document.querySelector(".ws9-hub-stage")) && !document.querySelector("button[data-action=\\"toggle-fullscreen\\"]")');
+        const onHub = await browser.evalJs('Boolean(document.querySelector(".ws9-hub-stage")) && !document.querySelector(".ws7-mahogany-panel[role=\\"dialog\\"]") && !document.querySelector("button[data-action=\\"toggle-turbo\\"]")');
         if (!onHub) throw new Error('Escape did not cleanly return to Start Console');
         return { status: 'PASS', metrics: { onHub }, detail: 'Escape closed OPTIONS without phantom bleed' };
       },
@@ -479,13 +479,39 @@ export function buildTier2Tests() {
       title: 'Split-flap scoreboard at 390x660 & 390x844 has 0 overlaps & 0 clipped elements',
       viewports: ['390x660', '390x844'],
       async run({ browser, baseUrl }) {
-        for (const vp of [{ w: 390, h: 660 }, { w: 390, h: 844 }]) {
+        const checks = [];
+        for (const vp of [{ w: 360, h: 640 }, { w: 390, h: 660 }, { w: 390, h: 844 }]) {
           await browser.setViewport(vp.w, vp.h, { mobile: true, dpr: 1 });
           await browser.navigate(`${baseUrl}?qa_view=BOARD&stage=STAGE_01&nosw=1`, { clearStorage: true, nosw: true });
           await sleep(250);
           await assertTopHudR1Aligned(browser);
+          for (const testCash of [675, 12675, 125000]) {
+            await browser.evalJs(`window.__WS_V7__.setPreviewScores(${testCash}, 9450)`);
+            const m = await browser.evalJs(`(() => {
+              const youBox = document.querySelector('.ws7-solari-box[data-side="player"]');
+              const rivBox = document.querySelector('.ws7-solari-box[data-side="rival"]');
+              const youDrum = youBox.querySelector('.ws7-solari-drum');
+              const youRect = youBox.getBoundingClientRect();
+              const rivRect = rivBox.getBoundingClientRect();
+              const drumRect = youDrum.getBoundingClientRect();
+              return {
+                vw: window.innerWidth,
+                youPodWidth: Number(youRect.width.toFixed(2)),
+                rivalPodWidth: Number(rivRect.width.toFixed(2)),
+                widthDiff: Number(Math.abs(youRect.width - rivRect.width).toFixed(2)),
+                youText: (youDrum.innerText || '').trim(),
+                youCashScrollWidth: youDrum.scrollWidth,
+                youCashClientWidth: youDrum.clientWidth,
+                fitsInsidePod: drumRect.right <= youRect.right - 1.5 && drumRect.left >= youRect.left + 1.5,
+              };
+            })()`);
+            if (m.widthDiff > 12 || m.youCashScrollWidth > m.youCashClientWidth + 1 || !m.fitsInsidePod) {
+              throw new Error(`Mobile YOU cash clipped or asymmetric at ${vp.w}x${vp.h} ($${testCash}): ${JSON.stringify(m)}`);
+            }
+            checks.push(m);
+          }
         }
-        return { status: 'PASS', metrics: { viewports: ['390x660', '390x844'] }, detail: 'Mobile split-flap HUD zero overlap' };
+        return { status: 'PASS', metrics: { checkedCount: checks.length, sample: checks[1] }, detail: 'Mobile split-flap HUD symmetrical & unclipped up to $125,000 across 360x640..390x844' };
       },
     },
     {

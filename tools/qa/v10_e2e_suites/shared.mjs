@@ -556,7 +556,7 @@ export async function launchBlitz(browser) {
 
 export async function openOptionsModal(browser) {
   const fromHub = await browser.evalJs(`(() => {
-    const el = document.querySelector('.ws9-hub-top-bar button[data-action="open-options"]');
+    const el = document.querySelector('.ws9-hub-top-bar button[data-action="open-hub-options"], .ws9-hub-top-bar button[data-action="open-options"]');
     if (!el) return false;
     const hub = el.closest('.ws66-title-stage, .ws9-hub-stage');
     if (hub) {
@@ -570,10 +570,10 @@ export async function openOptionsModal(browser) {
     return st.display !== 'none' && st.visibility !== 'hidden' && Number(st.opacity) > 0 && r.width > 0 && r.height > 0;
   })()`);
   if (fromHub) {
-    await browser.clickSelector('.ws9-hub-top-bar button[data-action="open-options"]');
+    await browser.clickSelector('.ws9-hub-top-bar button[data-action="open-hub-options"], .ws9-hub-top-bar button[data-action="open-options"]');
   } else {
     const directOptions = await browser.evalJs(`(() => {
-      const els = Array.from(document.querySelectorAll('button[data-action="open-options"]'));
+      const els = Array.from(document.querySelectorAll('button[data-action="open-hub-options"], button[data-action="open-options"]'));
       return els.some((el) => {
         const st = getComputedStyle(el);
         const r = el.getBoundingClientRect();
@@ -582,7 +582,7 @@ export async function openOptionsModal(browser) {
     })()`);
     if (directOptions) {
       await browser.evalJs(`(() => {
-        const els = Array.from(document.querySelectorAll('button[data-action="open-options"]'));
+        const els = Array.from(document.querySelectorAll('button[data-action="open-hub-options"], button[data-action="open-options"]'));
         const vis = els.find((el) => {
           const st = getComputedStyle(el);
           const r = el.getBoundingClientRect();
@@ -597,7 +597,7 @@ export async function openOptionsModal(browser) {
     }
   }
   const opened = await browser.waitFor(
-    'Boolean(document.querySelector("button[data-action=\\"toggle-fullscreen\\"], button[data-action=\\"search-for-update\\"]"))',
+    'Boolean(document.querySelector(".ws7-mahogany-panel[role=\\"dialog\\"] button[data-action=\\"search-for-update\\"], .ws7-mahogany-panel[role=\\"dialog\\"] button[data-action=\\"toggle-turbo\\"]"))',
     5_000,
   );
   if (!opened) throw new Error('OPTIONS modal did not open');

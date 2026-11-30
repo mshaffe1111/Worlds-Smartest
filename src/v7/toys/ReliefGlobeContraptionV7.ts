@@ -237,8 +237,8 @@ function buildWarmTungstenPMREM(renderer: THREE.WebGLRenderer): THREE.WebGLRende
   pmrem.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
-  // 1966 Living Color Peacock Navy studio surround (ZERO muddy dark brown!)
-  envScene.background = new THREE.Color(0x0b1e33);
+  // 1966 Living Color Peacock Teal-Cobalt studio surround (ZERO muddy dark brown!)
+  envScene.background = new THREE.Color(0x075966);
 
   // Warm 3100K quartz-tungsten overhead softbox dome
   const keyGeo = new THREE.SphereGeometry(6, 24, 16);
@@ -405,11 +405,11 @@ export class ReliefGlobeContraptionV7 {
       'position:relative',
       'width:100%',
       'height:100%',
-      'min-height:192px',
+      'min-height:158px',
       'max-height:100%',
       'border-radius:14px',
       'overflow:hidden',
-      'background:radial-gradient(ellipse at 50% 48%, #153c61 0%, #0d2540 56%, #08182b 100%)',
+      'background:radial-gradient(ellipse at 50% 48%, #0b6776 0%, #103F7E 60%, #083358 100%)',
       'box-shadow:inset 0 0 26px rgba(0,168,184,0.22), 0 6px 18px rgba(5,14,26,0.42)',
       'border:2px solid rgba(242,169,34,0.52)',
       'box-sizing:border-box',

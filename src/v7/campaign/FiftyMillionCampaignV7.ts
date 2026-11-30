@@ -25,6 +25,7 @@ import {
   type CoupRegimeIdV7,
   type DayJobIdV7,
   type DifficultyModeV7,
+  type DifficultyTierV7,
   type EpisodeBlueprintV7,
   type FoilFinishV7,
   type LienGoalIdV7,
@@ -46,6 +47,187 @@ import {
 } from './CastAndRelicsCatalogV7';
 
 export { TROPHY_CATALOG_V7 };
+
+export interface EpisodeDifficultyPlanInputV11 {
+  readonly episodeNumber: number;
+  readonly isCampaign: boolean;
+  readonly nominalChips: number;
+  readonly isHighStakesTile: boolean;
+  readonly isVaultDrop?: boolean;
+  readonly difficultyMode: DifficultyModeV7;
+  readonly lastAnswerMissed: boolean;
+}
+
+export interface EpisodeDifficultyPlanV11 {
+  readonly minDifficulty: DifficultyTierV7;
+  readonly maxDifficulty: DifficultyTierV7;
+  readonly preferredDifficulties?: readonly DifficultyTierV7[];
+  readonly difficultyWeights: Partial<Record<DifficultyTierV7, number>>;
+}
+
+/**
+ * v11 Millionaire ($100–$1,000) Early-Campaign Pull-In Warm-Up Curve:
+ * - Campaign Episodes 1–4:
+ *   • $150–$300 rows -> strictly crowd-pleasers (`{ 1: 0.92, 2: 0.08 }`, `maxDifficulty: 2`)
+ *   • $350–$500 rows -> accessible `difficulty: 1–2` (`maxDifficulty: 2`)
+ * - All Episodes & Modes:
+ *   • Lowest-dollar rows (`$150–$250`, non-Vault) -> ALWAYS `difficulty: 1–2` warm-up clues
+ *   • Middle rows (`$300–$350`) -> smooth `difficulty: 2–3`
+ *   • Top `$400–$500` Vaults & Seasons 2–4 -> `difficulty: 3–5`
+ */
+export function resolveEpisodeDifficultyPlanV11(
+  input: EpisodeDifficultyPlanInputV11,
+): EpisodeDifficultyPlanV11 {
+  const {
+    episodeNumber,
+    isCampaign,
+    nominalChips,
+    isHighStakesTile,
+    isVaultDrop,
+    difficultyMode,
+    lastAnswerMissed,
+  } = input;
+
+  // 1. Post-Miss Bounce-Back Confidence Boost
+  if (lastAnswerMissed) {
+    if (difficultyMode === 'MATINEE_EASY' || (isCampaign && episodeNumber <= 4)) {
+      return {
+        minDifficulty: 1,
+        maxDifficulty: 1,
+        preferredDifficulties: [1],
+        difficultyWeights: { 1: 1.0 },
+      };
+    }
+    return {
+      minDifficulty: 1,
+      maxDifficulty: 2,
+      preferredDifficulties: [1, 2],
+      difficultyWeights: { 1: 0.78, 2: 0.22 },
+    };
+  }
+
+  // 2. Campaign Episodes 1–4 (The Hook — Millionaire $100–$1,000 Warm-Up Curve!)
+  if (isCampaign && episodeNumber <= 4) {
+    if (!isHighStakesTile && nominalChips <= 300) {
+      return {
+        minDifficulty: 1,
+        maxDifficulty: 2,
+        preferredDifficulties: [1],
+        difficultyWeights: { 1: 0.92, 2: 0.08 },
+      };
+    }
+    return {
+      minDifficulty: 1,
+      maxDifficulty: 2,
+      preferredDifficulties: [1, 2],
+      difficultyWeights: { 1: 0.62, 2: 0.38 },
+    };
+  }
+
+  // 3. Universal Bottom-Row Warm-Up ($150–$250 on EVERY board & mode pulls difficulty 1–2!)
+  const isBottomWarmupRow = !isHighStakesTile && nominalChips <= 250;
+  if (isBottomWarmupRow) {
+    if (difficultyMode === 'MATINEE_EASY') {
+      return {
+        minDifficulty: 1,
+        maxDifficulty: 1,
+        preferredDifficulties: [1],
+        difficultyWeights: { 1: 1.0 },
+      };
+    }
+    if (difficultyMode === 'ALLSTAR_HARD' || difficultyMode === 'MASTERMIND') {
+      return {
+        minDifficulty: 1,
+        maxDifficulty: 2,
+        preferredDifficulties: [1, 2],
+        difficultyWeights: { 1: 0.45, 2: 0.55 },
+      };
+    }
+    return {
+      minDifficulty: 1,
+      maxDifficulty: 2,
+      preferredDifficulties: [1, 2],
+      difficultyWeights: { 1: 0.85, 2: 0.15 },
+    };
+  }
+
+  // 4. Middle Rows ($300–$350) & High-Stakes / Vault Rows ($400–$500)
+  if (difficultyMode === 'MATINEE_EASY') {
+    if (isHighStakesTile) {
+      return {
+        minDifficulty: 2,
+        maxDifficulty: 3,
+        preferredDifficulties: [2, 3],
+        difficultyWeights: { 2: 0.68, 3: 0.32 },
+      };
+    }
+    return {
+      minDifficulty: 1,
+      maxDifficulty: 2,
+      preferredDifficulties: [1, 2],
+      difficultyWeights: { 1: 0.65, 2: 0.35 },
+    };
+  }
+
+  // Season 1 Ep 5–22 smooth ramp before Season 2–4 deep cuts
+  if (isCampaign && episodeNumber <= 22 && difficultyMode === 'PRIMETIME_NORMAL') {
+    if (isHighStakesTile) {
+      return isVaultDrop || episodeNumber >= 12
+        ? {
+            minDifficulty: 3,
+            maxDifficulty: 4,
+            preferredDifficulties: [3, 4],
+            difficultyWeights: { 3: 0.65, 4: 0.35 },
+          }
+        : {
+            minDifficulty: 2,
+            maxDifficulty: 3,
+            preferredDifficulties: [2, 3],
+            difficultyWeights: { 2: 0.55, 3: 0.45 },
+          };
+    }
+    return {
+      minDifficulty: 2,
+      maxDifficulty: 3,
+      preferredDifficulties: [2, 3],
+      difficultyWeights: { 2: 0.72, 3: 0.28 },
+    };
+  }
+
+  if (difficultyMode === 'ALLSTAR_HARD' || difficultyMode === 'MASTERMIND') {
+    if (isHighStakesTile) {
+      return {
+        minDifficulty: 4,
+        maxDifficulty: 5,
+        preferredDifficulties: [4, 5],
+        difficultyWeights:
+          difficultyMode === 'MASTERMIND' ? { 4: 0.45, 5: 0.55 } : { 4: 0.62, 5: 0.38 },
+      };
+    }
+    return {
+      minDifficulty: 2,
+      maxDifficulty: 3,
+      preferredDifficulties: [2, 3],
+      difficultyWeights: { 2: 0.45, 3: 0.55 },
+    };
+  }
+
+  // PRIMETIME_NORMAL (Seasons 2–4, Quick Show, Daily Broadcast)
+  if (isHighStakesTile) {
+    return {
+      minDifficulty: 3,
+      maxDifficulty: 5,
+      preferredDifficulties: [3, 4, 5],
+      difficultyWeights: { 3: 0.42, 4: 0.38, 5: 0.2 },
+    };
+  }
+  return {
+    minDifficulty: 2,
+    maxDifficulty: 3,
+    preferredDifficulties: [2, 3],
+    difficultyWeights: { 2: 0.62, 3: 0.38 },
+  };
+}
 
 export const CAMPAIGN_SAVE_STORAGE_KEY_V7 = 'ws_v7_campaign_save_1';
 export const SHOWRUNNER_META_STORAGE_KEY_V7 = 'ws_v7_showrunner_meta_1';
@@ -456,6 +638,8 @@ export function createDefaultBroadcastSettingsV7(): BroadcastSettingsV7 {
     sfxVolume: 88,
     crowdVolume: 72,
     ambienceVolume: 68,
+    voiceVolume: 88,
+    chatterFrequency: 'LIVELY',
     hapticsEnabled: true,
     reducedMotion: false,
     highContrastBadges: false,
@@ -820,6 +1004,24 @@ export class CampaignDirectorV7 {
           0,
           100,
         ),
+        voiceVolume:
+          rawSettings.voiceVolume !== undefined
+            ? sanitizeFiniteIntV7(rawSettings.voiceVolume, 88, 0, 100)
+            : fallback.settings.voiceVolume,
+        chatterFrequency:
+          rawSettings.chatterFrequency === 'LIVELY' ||
+          rawSettings.chatterFrequency === 'KEY_MOMENTS' ||
+          rawSettings.chatterFrequency === 'OFF'
+            ? rawSettings.chatterFrequency
+            : 'LIVELY',
+        questionTimerMode:
+          rawSettings.questionTimerMode === 'OFF' ||
+          rawSettings.questionTimerMode === 90 ||
+          rawSettings.questionTimerMode === 45 ||
+          rawSettings.questionTimerMode === 30 ||
+          rawSettings.questionTimerMode === 15
+            ? rawSettings.questionTimerMode
+            : fallback.settings.questionTimerMode,
         hapticsEnabled:
           typeof rawSettings.hapticsEnabled === 'boolean'
             ? rawSettings.hapticsEnabled

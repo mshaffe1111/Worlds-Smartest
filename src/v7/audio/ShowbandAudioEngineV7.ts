@@ -508,6 +508,9 @@ export class ShowbandAudioEngineV7 {
         this.liveBand.engageVocalPocket(durSec);
       },
     });
+    if (this.settings.chatterFrequency) {
+      this.voices.setChatterFrequency(this.settings.chatterFrequency);
+    }
     this.showpieceFoley = new CartoonFoleyAndShowpieceSfxV8(
       () => this.ctx,
       () => this.sfxBus,
@@ -1065,6 +1068,15 @@ export class ShowbandAudioEngineV7 {
 
     this.unlockInFlight = (async () => {
       try {
+        try {
+          const nav = navigator as unknown as { audioSession?: { type: string } };
+          if (nav && nav.audioSession && nav.audioSession.type !== 'playback') {
+            nav.audioSession.type = 'playback';
+          }
+        } catch {
+          // Ignore unsupported audioSession environments
+        }
+
         if (ctx.state === 'suspended') {
           try {
             await ctx.resume();
@@ -1088,18 +1100,18 @@ export class ShowbandAudioEngineV7 {
           }
         }
 
+        if ((ctx.state as string) === 'running' && !this.disposed) {
+          await Promise.race([
+            this.liveBand.markUnlockedAndPlay({ ...this.getLiveBandState(), isMusicRunning: true }),
+            sleepMs(1400),
+          ]);
+        }
+
         if (!this.isMusicRunning && !this.disposed) {
           this.startMusic();
         } else if (this.isMusicRunning && !this.disposed) {
           // Only upgrades ambience bed if crowd sample wasn't decoded yet; never churns an active bed!
           this.rebuildStageAmbienceBed(false);
-        }
-
-        if ((ctx.state as string) === 'running' && !this.disposed) {
-          await Promise.race([
-            this.liveBand.markUnlockedAndPlay(this.getLiveBandState()),
-            sleepMs(1400),
-          ]);
         }
       } finally {
         this.unlockInFlight = null;
@@ -1304,6 +1316,9 @@ export class ShowbandAudioEngineV7 {
     if (typeof next.voiceVolume === 'number') {
       this.voices.setVoiceVolume(clamp(next.voiceVolume, 0, 100));
     }
+    if (next.chatterFrequency) {
+      this.voices.setChatterFrequency(next.chatterFrequency);
+    }
 
     const ctx = this.ensureAudioGraph();
     if (!ctx) return;
@@ -1366,6 +1381,28 @@ export class ShowbandAudioEngineV7 {
 
   public getSettings(): BroadcastSettingsV7 {
     return { ...this.settings };
+  }
+
+  public getActiveBandstandTrack(): { readonly displayTitle: string; readonly jukeboxNumber: number } {
+    const spec = this.liveBand.getActiveTrackSpec();
+    return { displayTitle: spec.displayTitle, jukeboxNumber: spec.jukeboxNumber };
+  }
+
+  public cycleNextBandstandTrack(): { readonly displayTitle: string; readonly jukeboxNumber: number } {
+    void this.unlock();
+    const spec = this.liveBand.cycleNextJukeboxTrack({
+      ...this.getLiveBandState(),
+      isMusicRunning: true,
+    });
+    return { displayTitle: spec.displayTitle, jukeboxNumber: spec.jukeboxNumber };
+  }
+
+  public getJukeboxTrackCount(): number {
+    return this.liveBand.getJukeboxTrackCount();
+  }
+
+  public getVoiceCatalogCount(): number {
+    return this.voices.getTotalCatalogCueCount();
   }
 
   public getBallisticVuState(dtSec = 1 / 60): BallisticVuStateV7 {
@@ -2597,7 +2634,7 @@ export class ShowbandAudioEngineV7 {
           : spec.bpm + chartBoost;
       const sixteenthSec = 60 / effectiveBpm / 4;
 
-      if (!this.liveBand.isPlayingRealBand()) {
+      if (!this.liveBand.isLoadingOrPlayingRealBand()) {
         this.scheduleSceneSubstep(
           this.currentScene,
           spec,
@@ -6529,7 +6566,7 @@ export class ShowbandAudioEngineV7 {
       pan: -0.14,
       priority: 1,
     });
-    this.playFoley('flap_click', now, 0.09, {
+    this.playFoley('flap_click', now, 0.145, {
       dest: sfx,
       playbackRate: 1.1 + (idx % 4) * 0.05,
       durationSec: 0.03,

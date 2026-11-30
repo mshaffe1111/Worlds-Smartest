@@ -549,10 +549,11 @@ export function resolveEffectiveRivalBaseAccuracyV8(
     return getEpisodeRivalAccuracyV7(rivalId, episodeNumber);
   }
   // Broker fallback (Grant Bellamy / Roz Korman / Vera Karp)
-  if (episodeNumber <= 1) return Math.min(profile.baseAccuracy, 0.42);
-  if (episodeNumber === 2) return Math.min(profile.baseAccuracy, 0.44);
-  if (episodeNumber === 3) return Math.min(profile.baseAccuracy, 0.46);
-  if (episodeNumber <= 6) return Math.min(profile.baseAccuracy, 0.48);
+  if (episodeNumber <= 1) return Math.min(profile.baseAccuracy, 0.48);
+  if (episodeNumber === 2) return Math.min(profile.baseAccuracy, 0.52);
+  if (episodeNumber === 3) return Math.min(profile.baseAccuracy, 0.55);
+  if (episodeNumber === 4) return Math.min(profile.baseAccuracy, 0.57);
+  if (episodeNumber <= 6) return Math.min(profile.baseAccuracy, 0.59);
   return profile.baseAccuracy;
 }
 

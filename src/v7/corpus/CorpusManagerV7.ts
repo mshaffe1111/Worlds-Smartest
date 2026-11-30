@@ -210,6 +210,9 @@ const PICTURE_FRIENDLY_CATEGORIES = new Set<CategoryIdV7>([
 ]);
 
 const FALLBACK_SHARD_ORDER: readonly string[] = [
+  'pack_v11_warmup_easy_a.json',
+  'pack_v11_warmup_easy_b.json',
+  'pack_v11_warmup_medium_c.json',
   'pack_primetime_variety_1.json',
   'pack_primetime_variety_2.json',
   'pack_primetime_variety_3.json',
@@ -427,7 +430,7 @@ export class CorpusManagerV7 {
   private defaultCadenceCounter = 0;
   private classicDrawCounter = 0;
   private showcaseRotationCursor = 0;
-  private totalManifestCount = 11053;
+  private totalManifestCount = 20200;
   private manifestPromise: Promise<PacksManifestV7 | null> | null = null;
   private bootPromise: Promise<void> | null = null;
   private warmPromise: Promise<void> | null = null;

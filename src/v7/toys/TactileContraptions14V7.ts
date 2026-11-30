@@ -1077,13 +1077,19 @@ function ensureTactileContraptionsStylesV7(): void {
     }
 
     /* ========================================================================
-       1. TOY_01_KNIFE_SWITCH — 5 DISTINCT 1966 VISUAL TV CARD PRESENTATIONS
+       1. TOY_01_KNIFE_SWITCH — 1966 VISUAL TV CARD PRESENTATIONS (4x1 Tall Portrait / 2x2 Short, Landscape & Desktop!)
        ======================================================================== */
     .ws7-classic-pads-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 9px;
+      gap: 8px;
       width: 100%;
+    }
+    @media (min-width: 860px), (max-height: 680px), (orientation: landscape) {
+      .ws7-classic-pads-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
     }
     .ws7-studio-pad {
       --pad-accent: #0096A6;
@@ -1095,10 +1101,10 @@ function ensureTactileContraptionsStylesV7(): void {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 11px;
+      gap: 10px;
       width: 100%;
-      min-height: 56px;
-      padding: 8px 13px 8px 10px;
+      min-height: 52px;
+      padding: 7px 12px 7px 10px;
       border: none;
       border-radius: 14px;
       background:
@@ -2971,21 +2977,45 @@ function ensureTactileContraptionsStylesV7(): void {
     }
 
     /* ========================================================================
-       Compact Mobile Portrait (390x660 / <=700px height WITH Lifeline Bar + Twist Flare):
+       Compact Mobile Portrait (360x640 / 390x660 / <=700px height WITH Lifeline Bar + Twist Flare):
        ZERO scrollY/scrollX overflow AND generous breathing room across ALL 14 toys!
        ======================================================================== */
     @media (max-height: 700px) and (orientation: portrait) {
       .ws7-toy-root {
-        gap: 5px;
+        gap: 4px;
+      }
+      .ws7-showcase-prompt {
+        padding: 0 2px;
+        font-size: 13.5px;
+        line-height: 1.15;
       }
       .ws7-lifeline-ribbon {
-        padding: 3px 8px;
-        gap: 5px;
-        line-height: 1.15;
+        padding: 2px 7px;
+        gap: 4px;
+        line-height: 1.12;
+      }
+      .ws7-classic-pads-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
       }
       .ws7-studio-pad:not(.ws7-binary-paddle) {
         min-height: 48px;
-        padding: 5px 10px 5px 8px;
+        padding: 5px 8px 5px 7px;
+        gap: 7px;
+      }
+      .ws7-pad-medallion {
+        flex: 0 0 32px;
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        font-size: 16px;
+      }
+      .ws7-pad-label {
+        font-size: clamp(14.5px, 3.8vw, 16.5px);
+        line-height: 1.18;
+      }
+      .ws7-studio-pad.ws7-binary-paddle {
+        min-height: 104px;
       }
       .ws7-picture-shell {
         gap: 5px;
@@ -2995,8 +3025,8 @@ function ensureTactileContraptionsStylesV7(): void {
         gap: 8px;
       }
       .ws7-picture-screen {
-        flex: 0 0 116px;
-        width: 116px;
+        flex: 0 0 104px;
+        width: 104px;
         height: auto;
         aspect-ratio: 16 / 9;
       }
@@ -3004,50 +3034,80 @@ function ensureTactileContraptionsStylesV7(): void {
         gap: 5px;
       }
       .ws7-style-picture_monitor .ws7-studio-pad:not(.ws7-binary-paddle) {
-        min-height: 44px;
-        padding: 4px 10px 4px 8px;
+        min-height: 48px;
+        padding: 4px 8px 4px 7px;
+      }
+      .ws7-pneumatic-rack {
+        gap: 4px;
+      }
+      .ws7-pneumatic-row {
+        padding: 2px 3px;
+        gap: 4px;
+      }
+      .ws7-pneumatic-port {
+        min-height: 48px;
+        padding: 2px 5px;
+      }
+      .ws7-vernier-wheel-box {
+        width: 148px;
+        height: 148px;
       }
       .ws7-scale-svg-wrap {
-        height: 92px;
+        height: 78px;
       }
       .ws7-brass-weight {
         min-height: 48px;
-        padding: 8px 5px 5px;
+        padding: 5px 4px 4px;
+      }
+      .ws7-fuse-wires-col {
+        gap: 5px;
+      }
+      .ws7-sorter-layout {
+        min-height: 122px;
       }
       .ws7-chrono-layout {
-        gap: 5px;
+        gap: 4px;
       }
       .ws7-sleeper-slot {
         min-height: 48px;
-        padding: 4px 5px;
+        padding: 3px 5px;
       }
       .ws7-plaque-btn {
         min-height: 48px;
-        padding: 5px 8px;
-      }
-      .ws7-patchbay-stage {
         padding: 4px 7px;
       }
+      .ws7-patchbay-stage {
+        padding: 3px 6px;
+      }
       .ws7-patch-col {
-        gap: 4px;
+        gap: 3px;
       }
       .ws7-caller-plug, .ws7-jack-socket {
         min-height: 48px;
-        padding: 3px 8px;
+        padding: 2px 7px;
+      }
+      .ws7-corkboard {
+        padding: 4px;
+        gap: 4px;
+        grid-template-rows: repeat(3, minmax(48px, 1fr));
+      }
+      .ws7-pin-card {
+        min-height: 48px;
+        padding: 6px 4px 3px;
       }
       .ws7-cyano-outer {
-        gap: 5px;
+        gap: 4px;
       }
       .ws7-cyanotype-wrap {
-        height: 132px;
+        height: 108px;
       }
       .ws7-cyano-legend-grid {
-        gap: 5px;
+        gap: 4px;
       }
       .ws7-cyano-legend-btn {
         min-height: 48px;
-        padding: 4px 8px;
-        gap: 2px;
+        padding: 3px 7px;
+        gap: 1px;
       }
     }
 
@@ -3346,17 +3406,19 @@ function enhanceMountedQuestionChassisV7(
       | QuestionCardStyleV7
       | undefined);
 
-  // 1. Keep `[ _____ ]` fill-in-the-blank tokens non-breaking so `]` never orphans on mobile!
-  //    And on BEFORE_OR_AFTER cards, visually highlight FIRST/EARLIER/BEFORE vs LATER/AFTER/LAST
-  //    so mobile players never misread the temporal direction.
-  const stemEl = chassis.querySelector('.ws7-balanced-copy') as HTMLElement | null;
-  if (stemEl) {
-    const rawText = stemEl.textContent ?? '';
+  // 1. Keep `[ _____ ]` fill-in-the-blank tokens non-breaking inside the Two-Tone
+  //    `[data-role="core-question-ribbon"]` (without wiping the Two-Tone DOM!),
+  //    and on BEFORE_OR_AFTER cards visually highlight FIRST/EARLIER/BEFORE vs LATER/AFTER/LAST.
+  const ribbonEl =
+    (chassis.querySelector('[data-role="core-question-ribbon"]') as HTMLElement | null) ??
+    (chassis.querySelector('.ws7-balanced-copy') as HTMLElement | null);
+  if (ribbonEl) {
+    const rawText = ribbonEl.textContent ?? '';
     const hasBlanks = /(\[\s*_+\s*\])/.test(rawText);
     const isBeforeAfter = resolvedStyle === 'BEFORE_OR_AFTER';
     if (
-      (hasBlanks && !stemEl.querySelector('.ws7-blank-nowrap')) ||
-      (isBeforeAfter && !stemEl.querySelector('.ws7-time-emphasis'))
+      (hasBlanks && !ribbonEl.querySelector('.ws7-blank-nowrap')) ||
+      (isBeforeAfter && !ribbonEl.querySelector('.ws7-time-emphasis'))
     ) {
       const tokenRe = isBeforeAfter
         ? /(\[\s*_+\s*\]|\b(?:FIRST|EARLIER|BEFORE|LATER|AFTER|LAST)\b)/g
@@ -3380,7 +3442,7 @@ function enhanceMountedQuestionChassisV7(
           const tok = match[1];
           if (/^\[\s*_+\s*\]$/.test(tok)) {
             const span = document.createElement('span');
-            span.className = 'ws7-blank-nowrap';
+            span.className = 'ws7-blank-nowrap ws11-ribbon-blank';
             span.textContent = tok.replace(/\s+/g, '\u00A0');
             frag.appendChild(span);
           } else {
@@ -3395,8 +3457,8 @@ function enhanceMountedQuestionChassisV7(
         if (cursor < rawText.length) {
           frag.appendChild(document.createTextNode(rawText.slice(cursor)));
         }
-        stemEl.textContent = '';
-        stemEl.appendChild(frag);
+        ribbonEl.textContent = '';
+        ribbonEl.appendChild(frag);
       }
     }
   }
@@ -3984,23 +4046,8 @@ export function mountTactileContraptionV7(
       let optionsHostEl: HTMLElement;
 
       if (twoPaddleMode) {
-        const banner = document.createElement('div');
-        banner.className = 'ws7-binary-banner';
         const isHighLow = resolvedCardStyle === 'HIGHER_OR_LOWER';
         const isBeforeAfter = resolvedCardStyle === 'BEFORE_OR_AFTER';
-        const bannerIconSvg = isHighLow
-          ? `<svg width="16" height="16" viewBox="0 0 18 18" style="flex:0 0 auto;" aria-hidden="true"><polygon points="9,2 14,7.5 4,7.5" fill="#FFD166"/><polygon points="9,16 4,10.5 14,10.5" fill="#FF9E66"/></svg>`
-          : isBeforeAfter
-            ? `<svg width="16" height="16" viewBox="0 0 18 18" style="flex:0 0 auto;" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="#FFD166" stroke-width="1.8"/><line x1="9" y1="9" x2="9" y2="5" stroke="#FFFDF7" stroke-width="1.8" stroke-linecap="round"/><line x1="9" y1="9" x2="12.5" y2="10.5" stroke="#FFD166" stroke-width="1.8" stroke-linecap="round"/></svg>`
-            : `<svg width="15" height="15" viewBox="0 0 18 18" style="flex:0 0 auto;" aria-hidden="true"><polygon points="10.5,1 3,10.5 8.8,10.5 7.5,17 15,7.5 9.2,7.5" fill="#FFD166" stroke="#1E140E" stroke-width="1"/></svg>`;
-        const bannerText = isHighLow
-          ? 'UP OR DOWN · HIGHER OR LOWER!'
-          : isBeforeAfter
-            ? 'TIME-MACHINE DUEL · BEFORE OR AFTER?'
-            : '50/50 SHOWDOWN · PICK ONE!';
-        banner.innerHTML = `${bannerIconSvg}<span>${bannerText}</span>${renderDomainCrestMicroSvgV7(clue.domain)}`;
-        root.appendChild(banner);
-
         const arena = document.createElement('div');
         arena.className = 'ws7-binary-arena ws7-knife-grid';
         root.appendChild(arena);
@@ -4103,52 +4150,11 @@ export function mountTactileContraptionV7(
           }
         });
       } else {
-        // Style-specific 1966 TV visual frame header / picture monitor shell
+        // v11 Zero-Clutter Monitor: redundant STUDIO WIRE / FILL BLANK / ODD ONE OUT / FINISH THE LINE
+        // divider bars purged above A/B/C/D; only Picture Monitor CRT renders its visual plate!
         let padsParent: HTMLElement = root;
 
-        if (resolvedCardStyle === 'HEADLINE_BLANK') {
-          const masthead = document.createElement('div');
-          masthead.className = 'ws7-wire-masthead';
-          const wireEditionLabel = /_{2,}|\[\s*_+\s*\]|blank/i.test(clue.stem)
-            ? 'FILL BLANK'
-            : 'FRONT PAGE';
-          masthead.innerHTML = `
-            <span class="ws7-wire-stamp"><span class="ws7-wire-sprocket" aria-hidden="true"></span>STUDIO WIRE</span>
-            <span class="ws7-wire-edition" style="display:inline-flex;align-items:center;gap:5px;letter-spacing:0.02em;">${renderDomainCrestMicroSvgV7(clue.domain)}<span>${wireEditionLabel}</span></span>
-          `;
-          root.appendChild(masthead);
-        } else if (resolvedCardStyle === 'SPOT_THE_MYTH') {
-          const klaxon = document.createElement('div');
-          klaxon.className = 'ws7-klaxon-banner';
-          const isOddOneOut = /\bodd one out\b/i.test(clue.stem);
-          const isMythPrompt =
-            clue.isKlaxonMyth ||
-            /\b(myth|bogus|fake|hoax|never happened|false|not true|lie)\b/i.test(clue.stem);
-          const klaxonCallout = isOddOneOut
-            ? 'SPOT THE ODD ONE!'
-            : isMythPrompt
-              ? 'SPOT THE MYTH!'
-              : 'BUZZER TRAP!';
-          const beaconSvg = `<svg width="18" height="18" viewBox="0 0 20 20" style="flex:0 0 auto;vertical-align:-3px;" aria-hidden="true"><line x1="10" y1="1.5" x2="10" y2="4" stroke="#FFD166" stroke-width="1.8" stroke-linecap="round"/><line x1="3.2" y1="4.8" x2="5.2" y2="6.4" stroke="#FFD166" stroke-width="1.8" stroke-linecap="round"/><line x1="16.8" y1="4.8" x2="14.8" y2="6.4" stroke="#FFD166" stroke-width="1.8" stroke-linecap="round"/><path d="M5.5,14 L6.5,8.2 A3.5,3.5 0 0,1 13.5,8.2 L14.5,14 Z" fill="#FFD166" stroke="#141B29" stroke-width="1.3"/><rect x="4" y="14" width="12" height="3.2" rx="1.2" fill="#141B29" stroke="#FFFDF7" stroke-width="1"/><circle cx="9.2" cy="9.4" r="1.4" fill="#FFFDF7"/></svg>`;
-          klaxon.innerHTML = `
-            <span class="ws7-klaxon-dot" aria-hidden="true"></span>
-            <span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;">${beaconSvg}<span>KLAXON · ${klaxonCallout}</span></span>
-            <span class="ws7-klaxon-dot" aria-hidden="true"></span>
-          `;
-          root.appendChild(klaxon);
-        } else if (resolvedCardStyle === 'ODD_ONE_OUT') {
-          const oddBanner = document.createElement('div');
-          oddBanner.className = 'ws7-cue-style-banner ws7-cue-style-banner--odd';
-          oddBanner.innerHTML = `<span>3 BELONG · 1 CRASHER — ODD ONE OUT</span>`;
-          root.appendChild(oddBanner);
-        } else if (resolvedCardStyle === 'FINISH_THE_LINE') {
-          const lineBanner = document.createElement('div');
-          lineBanner.className = 'ws7-cue-style-banner ws7-cue-style-banner--line';
-          lineBanner.innerHTML = `<span>CUE-CARD SPOTLIGHT · FINISH THE LINE</span>`;
-          root.appendChild(lineBanner);
-        } else if (resolvedCardStyle === 'WHO_WHAT_AM_I') {
-          // Clean unified monitor — omit extra "MYSTERY GUEST" dark sub-banner box!
-        } else if (resolvedCardStyle === 'PICTURE_MONITOR') {
+        if (resolvedCardStyle === 'PICTURE_MONITOR') {
           const shell = document.createElement('div');
           shell.className = 'ws7-picture-shell';
 

@@ -29,6 +29,9 @@ import {
 } from './HorologicalCAD';
 import {
   type BuiltStageWorldV7,
+  type ChallengerStandeePoseV11,
+  type GrantStandeePoseV11,
+  type StandeeDiagnosticsV11,
   buildStageWorldV7,
   SEASON_STAGE_OVERRIDES_V9,
   STAGE_WORLD_SPECS_V7,
@@ -858,6 +861,7 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     rivalName?: string,
     rivalPortraitAsset?: string,
     isHubMode?: boolean,
+    activeTurnSide?: 'PLAYER' | 'RIVAL' | 'BOTH',
   ): void {
     this.activeStageWorld?.setPodiumMatchState?.(
       playerCash,
@@ -865,7 +869,24 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
       rivalName,
       rivalPortraitAsset,
       isHubMode,
+      activeTurnSide,
     );
+  }
+
+  public setStageCharacterPoses(
+    grantPose: GrantStandeePoseV11,
+    challengerPose: ChallengerStandeePoseV11,
+    holdSec?: number,
+  ): void {
+    this.activeStageWorld?.setStageCharacterPoses?.(grantPose, challengerPose, holdSec);
+  }
+
+  public triggerStageCelebrationWave(durationSec = 2.4): void {
+    this.activeStageWorld?.triggerStageCelebrationWave?.(durationSec);
+  }
+
+  public getStandeeDiagnosticsV11(): StandeeDiagnosticsV11 | null {
+    return this.activeStageWorld?.getStandeeDiagnosticsV11?.() ?? null;
   }
 
   public getLastFrustumFit(): FrustumFitResultV7 | null {

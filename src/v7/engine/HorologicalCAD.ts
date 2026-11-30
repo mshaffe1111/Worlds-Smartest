@@ -2389,3 +2389,137 @@ export function disposeHorologicalFloorCache(): void {
     cachedDarkLouverBedTex = null;
   }
 }
+
+/**
+ * Circular Brushed-Brass 1966 Portrait Medallion Rig (Wave 4 Deluxe CAD):
+ * C1-filleted walnut backing + stepped spun-brass bezel + bright champagne inner lip
+ * + circular portrait face disc + optional turned brass pedestal mounting stem.
+ */
+export function createCircularPortraitMedallionRig(opts: {
+  radius: number;
+  standinTexture: THREE.Texture;
+  walnutMaterial: THREE.Material;
+  brassMaterial: THREE.Material;
+  pedestalHeight?: number;
+  name?: string;
+}): {
+  group: THREE.Group;
+  faceMaterial: THREE.MeshBasicMaterial;
+} {
+  const r = Math.max(0.08, opts.radius);
+  const group = new THREE.Group();
+  group.name = opts.name ?? 'CircularBrushedBrassMedallion1966';
+
+  const backing = createFilletedShaft({
+    radius: r + 0.022,
+    height: 0.028,
+    radialSegments: 48,
+    centered: true,
+    material: opts.walnutMaterial,
+    castShadow: false,
+  });
+  backing.rotation.x = Math.PI * 0.5;
+  backing.position.set(0, 0, -0.012);
+
+  const outerBezel = new THREE.Mesh(
+    new THREE.TorusGeometry(r + 0.028, 0.026, 16, 48),
+    opts.brassMaterial,
+  );
+  outerBezel.position.set(0, 0, 0.002);
+
+  const innerLipMat = new THREE.MeshStandardMaterial({
+    color: 0xffe49c,
+    emissive: 0x593a08,
+    emissiveIntensity: 0.24,
+    metalness: 0.88,
+    roughness: 0.22,
+  });
+  const innerLip = new THREE.Mesh(
+    new THREE.TorusGeometry(r + 0.004, 0.009, 12, 48),
+    innerLipMat,
+  );
+  innerLip.position.set(0, 0, 0.014);
+
+  const faceMaterial = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    map: opts.standinTexture,
+    toneMapped: false,
+  });
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 48), faceMaterial);
+  disc.position.set(0, 0, 0.016);
+
+  group.add(backing, outerBezel, innerLip, disc);
+
+  if (opts.pedestalHeight && opts.pedestalHeight > 0.01) {
+    const stemH = opts.pedestalHeight;
+    const stem = createFilletedShaft({
+      radius: Math.max(0.022, r * 0.14),
+      topRadius: Math.max(0.018, r * 0.11),
+      height: stemH,
+      radialSegments: 48,
+      material: opts.brassMaterial,
+      castShadow: false,
+    });
+    stem.position.set(0, -(r + 0.026 + stemH), -0.004);
+    group.add(stem);
+  }
+
+  return { group, faceMaterial };
+}
+
+/**
+ * 1:1 Un-Stretched Waist-Up 1966 Gouache Character Standee Rig (v11 Soundstage Deluxe):
+ * Pivot is translated to `y = 0` right at the character's waist so breathing,
+ * empathetic lean, and celebration hops anchor flush behind the walnut podium desk
+ * with zero floating air gap and zero aspect distortion.
+ */
+export function createWaistUpStandeeRig1966(opts: {
+  size: number;
+  standinTexture: THREE.Texture;
+  haloTintHex?: number;
+  name?: string;
+}): {
+  group: THREE.Group;
+  planeMesh: THREE.Mesh;
+  faceMaterial: THREE.MeshBasicMaterial;
+  backlightMaterial: THREE.MeshBasicMaterial;
+} {
+  const s = Math.max(0.4, opts.size);
+  const group = new THREE.Group();
+  group.name = opts.name ?? 'WaistUpStandeeRig1966';
+
+  // Soft warm 1966 studio kicker halo behind shoulders so character pops off dark drapes
+  const haloTex = typeof document !== 'undefined' ? getTungstenBulbHaloTexture() : null;
+  const backlightMaterial = new THREE.MeshBasicMaterial({
+    map: haloTex ?? undefined,
+    color: opts.haloTintHex ?? 0xffdf9a,
+    transparent: true,
+    opacity: haloTex ? 0.24 : 0.0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const backlightPlane = new THREE.Mesh(new THREE.PlaneGeometry(s * 1.06, s * 1.02), backlightMaterial);
+  backlightPlane.position.set(0, s * 0.52, -0.025);
+  backlightPlane.renderOrder = 2;
+
+  const standeeGeom = new THREE.PlaneGeometry(s, s);
+  standeeGeom.translate(0, s * 0.5, 0);
+
+  const faceMaterial = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    map: opts.standinTexture,
+    transparent: true,
+    alphaTest: 0.035,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const planeMesh = new THREE.Mesh(standeeGeom, faceMaterial);
+  planeMesh.name = `${group.name}_Plane1x1`;
+  planeMesh.renderOrder = 3;
+
+  group.add(backlightPlane, planeMesh);
+  return { group, planeMesh, faceMaterial, backlightMaterial };
+}
+
+
