@@ -467,6 +467,8 @@ export class ShowbandAudioEngineV7 {
   private ambienceBedHasCrowd = false;
   private unlockInFlight: Promise<void> | null = null;
   private samplesReadyCompleted = false;
+  private recordingMasterPcm = false;
+  private firstTouchBridgePlayed = false;
 
   // Censor mic continuous transformer hold state
   private censorHold: CensorHoldNodes | null = null;
@@ -529,8 +531,55 @@ export class ShowbandAudioEngineV7 {
   // 1. WebAudio Studio Broadcast Chain + Hammond B3/Leslie + Sample Preload
   // --------------------------------------------------------------------------
 
+  private ensureIosPlaybackAudioSession(): void {
+    if (typeof navigator === 'undefined') return;
+    if ('audioSession' in navigator && (navigator as unknown as { audioSession?: { type: string } }).audioSession) {
+      try {
+        const sess = (navigator as unknown as { audioSession: { type: string } }).audioSession;
+        if (sess.type !== 'playback') {
+          sess.type = 'playback';
+        }
+      } catch {
+        // Ignore unsupported audioSession environments
+      }
+    }
+  }
+
+  private playWarmFirstTouchBridge(ctx: AudioContext): void {
+    if (this.firstTouchBridgePlayed || this.recordingMasterPcm || this.disposed) return;
+    if ((ctx.state as string) !== 'running' || this.liveBand.isPlayingRealBand()) return;
+    const brushBuf = this.samplePack.getFoley('brush_sweep');
+    const crowdBuf = this.samplePack.getCrowd('applause_warm');
+    if (!brushBuf && !crowdBuf) return;
+    this.firstTouchBridgePlayed = true;
+    const now = ctx.currentTime;
+    if (brushBuf && this.sfxBus) {
+      const bSrc = ctx.createBufferSource();
+      bSrc.buffer = brushBuf;
+      const bGain = ctx.createGain();
+      bGain.gain.setValueAtTime(0.22, now);
+      bGain.gain.exponentialRampToValueAtTime(0.001, now + Math.min(0.42, brushBuf.duration));
+      bSrc.connect(bGain);
+      bGain.connect(this.sfxBus);
+      bSrc.start(now);
+    }
+    if (crowdBuf && this.crowdBus) {
+      const cSrc = ctx.createBufferSource();
+      cSrc.buffer = crowdBuf;
+      const cGain = ctx.createGain();
+      const swellDur = Math.min(1.05, crowdBuf.duration);
+      cGain.gain.setValueAtTime(0.001, now);
+      cGain.gain.linearRampToValueAtTime(0.16, now + 0.08);
+      cGain.gain.exponentialRampToValueAtTime(0.001, now + swellDur);
+      cSrc.connect(cGain);
+      cGain.connect(this.crowdBus);
+      cSrc.start(now, 0, swellDur + 0.04);
+    }
+  }
+
   private ensureAudioGraph(): AudioContext | null {
     if (this.disposed) return null;
+    this.ensureIosPlaybackAudioSession();
     if (this.ctx) return this.ctx;
 
     const AudioCtx = resolveAudioContextCtor();
@@ -1068,14 +1117,9 @@ export class ShowbandAudioEngineV7 {
 
     this.unlockInFlight = (async () => {
       try {
-        try {
-          const nav = navigator as unknown as { audioSession?: { type: string } };
-          if (nav && nav.audioSession && nav.audioSession.type !== 'playback') {
-            nav.audioSession.type = 'playback';
-          }
-        } catch {
-          // Ignore unsupported audioSession environments
-        }
+        this.ensureIosPlaybackAudioSession();
+        // Arm suppression BEFORE ctx.resume() so pumpShowbandLookahead() never leaks synthetic chords!
+        this.liveBand.notifyGestureUnlocking();
 
         if (ctx.state === 'suspended') {
           try {
@@ -1090,22 +1134,31 @@ export class ShowbandAudioEngineV7 {
           this.detachUnlockListeners = null;
         }
 
-        if (!this.samplesReadyCompleted) {
-          if (this.currentScene === 'GREEN_ROOM') {
-            await this.samplePack.loadTitleCoreOnly(ctx);
-          } else {
-            await this.waitForSamplesReady();
-            this.samplesReadyCompleted = true;
-            void this.voices.warmPreloadCoreCues(ctx);
-          }
-        }
+        const bandTask =
+          (ctx.state as string) === 'running' && !this.disposed
+            ? Promise.race([
+                this.liveBand.markUnlockedAndPlay({
+                  ...this.getLiveBandState(),
+                  isMusicRunning: true,
+                }),
+                sleepMs(1400),
+              ])
+            : Promise.resolve(false);
 
-        if ((ctx.state as string) === 'running' && !this.disposed) {
-          await Promise.race([
-            this.liveBand.markUnlockedAndPlay({ ...this.getLiveBandState(), isMusicRunning: true }),
-            sleepMs(1400),
-          ]);
-        }
+        const sampleTask = (async () => {
+          if (!this.samplesReadyCompleted) {
+            if (this.currentScene === 'GREEN_ROOM') {
+              await this.samplePack.loadTitleCoreOnly(ctx);
+              this.playWarmFirstTouchBridge(ctx);
+            } else {
+              await this.waitForSamplesReady();
+              this.samplesReadyCompleted = true;
+              void this.voices.warmPreloadCoreCues(ctx);
+            }
+          }
+        })();
+
+        await Promise.all([bandTask, sampleTask]);
 
         if (!this.isMusicRunning && !this.disposed) {
           this.startMusic();
@@ -1158,8 +1211,14 @@ export class ShowbandAudioEngineV7 {
   private wakeContextSync(): AudioContext | null {
     const ctx = this.ensureAudioGraph();
     if (!ctx) return null;
+    this.ensureIosPlaybackAudioSession();
     if (ctx.state === 'suspended') {
-      void ctx.resume().catch(() => {});
+      this.liveBand.notifyGestureUnlocking();
+      void ctx.resume().then(() => {
+        if (!this.disposed && !this.liveBand.isPlayingRealBand()) {
+          void this.unlock();
+        }
+      }).catch(() => {});
     }
     return ctx;
   }
@@ -1188,7 +1247,13 @@ export class ShowbandAudioEngineV7 {
       maxDeadAirMs: number;
     };
   }> {
-    await this.unlock();
+    this.recordingMasterPcm = true;
+    try {
+      await this.unlock();
+      await this.liveBand.waitForInflightDecode(950);
+    } finally {
+      this.recordingMasterPcm = false;
+    }
     const ctx = this.getAudioContext();
     const bus = this.masterAnalyser ?? this.masterBus;
     if (!ctx || !bus) {

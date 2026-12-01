@@ -1751,8 +1751,8 @@ export const STUDIO_VOICE_CUE_CATALOG_V8: Readonly<
   VO_W4_CURTAIN_GRAND_3: { cueId: 'VO_W4_CURTAIN_GRAND_3', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_grand_3.mp3', subtitle: "Look at the shine on that beauty! Straight from Studio 6A to your Winner's Den!", durationSecEst: 4.9 },
   VO_W4_CURTAIN_MID_1: { cueId: 'VO_W4_CURTAIN_MID_1', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_mid_1.mp3', subtitle: "Swanky pick! That mid-century treasure is heading straight to your lounge!", durationSecEst: 4.5 },
   VO_W4_CURTAIN_MID_2: { cueId: 'VO_W4_CURTAIN_MID_2', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_mid_2.mp3', subtitle: "A handsome studio prize behind the drapes! Chalk another gem into your vault!", durationSecEst: 4.9 },
-  VO_W4_CURTAIN_ZONK_1: { cueId: 'VO_W4_CURTAIN_ZONK_1', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_zonk_1.mp3', subtitle: "Uh-oh! Cue the sad trombone, you just traded for a genuine Studio 6A Zonk!", durationSecEst: 5.4 },
-  VO_W4_CURTAIN_ZONK_2: { cueId: 'VO_W4_CURTAIN_ZONK_2', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_zonk_2.mp3', subtitle: "Oh, my stars! Our prop department really outdid themselves with that ridiculous Zonk!", durationSecEst: 5.2 },
+  VO_W4_CURTAIN_ZONK_1: { cueId: 'VO_W4_CURTAIN_ZONK_1', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_zonk_1.mp3', subtitle: "Uh oh! Cue the sad trombone, you just traded for a genuine Studio 6A Zonk!", durationSecEst: 5.4 },
+  VO_W4_CURTAIN_ZONK_2: { cueId: 'VO_W4_CURTAIN_ZONK_2', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_zonk_2.mp3', subtitle: "Oh, my stars! Our prop department really outdid themselves with that ridiculous comedy Zonk!", durationSecEst: 5.3 },
   VO_W4_CURTAIN_ZONK_3: { cueId: 'VO_W4_CURTAIN_ZONK_3', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_zonk_3.mp3', subtitle: "Every comedy Zonk gets a place of honor in your museum!", durationSecEst: 4.2 },
   VO_W4_CURTAIN_ZONK_4: { cueId: 'VO_W4_CURTAIN_ZONK_4', speaker: 'BOOTH_ANNOUNCER', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_zonk_4.mp3', subtitle: "Busted behind the velvet! It's a certified prime-time gag prize!", durationSecEst: 4.5 },
   VO_W4_CURTAIN_ZONK_5: { cueId: 'VO_W4_CURTAIN_ZONK_5', speaker: 'GRANT_BELLAMY', priority: 2, mp3Path: './assets/v10/vo/vo_w4_curtain_zonk_5.mp3', subtitle: "Try keeping a straight face, folks—you just won the goofiest prop in 30 Rock!", durationSecEst: 4.2 },
@@ -1857,7 +1857,16 @@ export const STUDIO_VOICE_POOLS_V8: Readonly<Record<StudioVoicePoolIdV8, readonl
   POOL_REBOUND_SCOOP: ['VO_REBOUND_POT_SCOOP', 'VO_REBOUND_SCOOP_ALT_1'],
   POOL_RIVAL_STUMBLED: ['VO_RIVAL_STUMBLED_1', 'VO_RIVAL_STUMBLED_2', 'VO_RIVAL_STUMBLED_3'],
   POOL_BOOTH_BUSTED: ['VO_BOOTH_FEED_INTERCEPTED', 'VO_BOOTH_BUSTED_ALT_1', 'VO_BOOTH_BUSTED_ALT_2'],
-  POOL_COUCH_PASS: ['VO_COUCH_PASS_TURN_1', 'VO_COUCH_PASS_TURN_2', 'VO_W4_COUCH_PASS_1', 'VO_W4_COUCH_PASS_2', 'VO_W4_COUCH_PASS_3', 'VO_W4_COUCH_PASS_4'],
+  POOL_COUCH_PASS: [
+    'VO_COUCH_PASS_TURN_1',
+    'VO_COUCH_PASS_TURN_2',
+    'VO_W4_COUCH_PASS_1',
+    'VO_W4_COUCH_PASS_2',
+    'VO_W4_COUCH_PASS_3',
+    'VO_W4_COUCH_PASS_4',
+    'VO_W4_COUCH_LEAD_1',
+    'VO_W4_COUCH_LEAD_2',
+  ],
   POOL_CREDITS_SIGNOFF: ['VO_CREDITS_SIGNOFF_1', 'VO_CREDITS_SIGNOFF_2', 'VO_CREDITS_SIGNOFF_3', 'VO_CREDITS_SIGNOFF_4'],
   POOL_GREMLIN_GLEE: ['VO_GREMLIN_TAUNT_1', 'VO_GREMLIN_TAUNT_2', 'VO_GREMLIN_TAUNT_3', 'VO_GREMLIN_TAUNT_4'],
   POOL_HUB_WELCOME: ['VO_W3_ANN_HUB_1', 'VO_W3_ANN_HUB_2'],
@@ -2033,7 +2042,9 @@ export class StudioVoiceBankV8 {
 
   private voiceVolume: number = DEFAULT_VOICE_VOLUME_V8;
   private chatterFrequency: ChatterFrequencyV11 = 'LIVELY';
+  private minUnforcedBanterGapMs = 3200;
   private lastPriority1PlayedAtMs = 0;
+  private lastHighPriorityEndedAtMs = 0;
   private duckDb: number = DEFAULT_VOICE_DUCK_DB_V8;
 
   public onDuckMusic?: (durationSec: number, duckDb: number) => void;
@@ -2156,6 +2167,14 @@ export class StudioVoiceBankV8 {
     return this.chatterFrequency;
   }
 
+  public setMinUnforcedBanterGapMs(gapMs: number): void {
+    this.minUnforcedBanterGapMs = Math.max(800, Math.min(12000, Math.round(gapMs)));
+  }
+
+  public getMinUnforcedBanterGapMs(): number {
+    return this.minUnforcedBanterGapMs;
+  }
+
   public getTotalCatalogCueCount(): number {
     return Object.keys(STUDIO_VOICE_CUE_CATALOG_V8).length;
   }
@@ -2252,7 +2271,16 @@ export class StudioVoiceBankV8 {
       }
       if (spec.priority === 1) {
         const nowPerfMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-        if (this.lastPriority1PlayedAtMs > 0 && nowPerfMs - this.lastPriority1PlayedAtMs < 2800) {
+        if (
+          this.lastPriority1PlayedAtMs > 0 &&
+          nowPerfMs - this.lastPriority1PlayedAtMs < this.minUnforcedBanterGapMs
+        ) {
+          return false;
+        }
+        if (
+          this.lastHighPriorityEndedAtMs > 0 &&
+          nowPerfMs - this.lastHighPriorityEndedAtMs < 950
+        ) {
           return false;
         }
         this.lastPriority1PlayedAtMs = nowPerfMs;
@@ -2313,6 +2341,11 @@ export class StudioVoiceBankV8 {
         : now;
     const startAt = Math.max(now, earliestCleanStart);
     const endTime = startAt + buffer.duration;
+    if (spec.priority >= 2) {
+      const nowPerfMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      this.lastHighPriorityEndedAtMs =
+        nowPerfMs + Math.max(0, (endTime - now) * 1000);
+    }
 
     const source = ctx.createBufferSource();
     source.buffer = buffer;

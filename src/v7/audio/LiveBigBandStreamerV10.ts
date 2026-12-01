@@ -313,6 +313,7 @@ export class LiveBigBandStreamerV10 {
   private manualJukeboxTrackId: LiveBandTrackIdV10 | null = null;
   private lastSceneKey = '';
   private unlockedAtMs = 0;
+  private lastLoadFailed = false;
   private switchSeq = 0;
   private thinkCueAlternator = 0;
   private boardTurnShift = 0;
@@ -379,13 +380,42 @@ export class LiveBigBandStreamerV10 {
   }
 
   /**
+   * Synchronously arms the first-touch suppression window BEFORE `ctx.resume()` or
+   * sample preloads run so zero synthetic fallback chords ever leak during MP3 decode!
+   */
+  public notifyGestureUnlocking(): void {
+    if (this.disposed) return;
+    this.unlocked = true;
+    if (this.unlockedAtMs <= 0) {
+      this.unlockedAtMs = Date.now();
+    }
+  }
+
+  /**
+   * Awaits any currently decoding live-band MP3 buffer (bounded by `maxWaitMs`)
+   * so PCM verification captures hear the real 18-piece ensemble immediately.
+   */
+  public async waitForInflightDecode(maxWaitMs = 950): Promise<void> {
+    if (this.inflightLoads.size === 0) return;
+    await Promise.race([
+      Promise.allSettled(Array.from(this.inflightLoads.values())),
+      new Promise<void>((r) => setTimeout(r, maxWaitMs)),
+    ]);
+  }
+
+  /**
    * Returns true while a live band recording is either playing OR actively decoding
-   * during the ~300ms first-tap unlock window so the step-sequencer never blips!
+   * during the first-tap unlock window so the step-sequencer never blips!
    */
   public isLoadingOrPlayingRealBand(): boolean {
     if (this.isPlayingRealBand()) return true;
     if (this.inflightLoads.size > 0) return true;
-    if (this.unlocked && this.unlockedAtMs > 0 && Date.now() - this.unlockedAtMs < 950) {
+    if (
+      this.unlocked &&
+      !this.lastLoadFailed &&
+      this.unlockedAtMs > 0 &&
+      Date.now() - this.unlockedAtMs < 1800
+    ) {
       return true;
     }
     return false;
@@ -651,12 +681,17 @@ export class LiveBigBandStreamerV10 {
     const job = (async (): Promise<AudioBuffer | null> => {
       try {
         const res = await fetch(resolveMusicUrl(spec.relPath));
-        if (!res.ok) return null;
+        if (!res.ok) {
+          this.lastLoadFailed = true;
+          return null;
+        }
         const arr = await res.arrayBuffer();
         const decoded = await ctx.decodeAudioData(arr);
         this.decodedCache.set(trackId, decoded);
+        this.lastLoadFailed = false;
         return decoded;
       } catch {
+        this.lastLoadFailed = true;
         return null;
       } finally {
         this.inflightLoads.delete(trackId);

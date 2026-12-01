@@ -64,6 +64,16 @@ import {
   getContactShadowTexture,
   getTungstenBulbHaloTexture,
 } from '../engine/HorologicalCAD';
+import {
+  computeBoardChainSummaryV13,
+  computeTileTacticalTagV13,
+  evaluateScrabbleChainForTileV13,
+  get8WayNeighborPairsV13,
+  type BoardChainSummaryV13,
+  type ChainOwnerV13,
+  type ScrabbleChainEvaluationV13,
+  type TileTacticalChainTagV13,
+} from '../../v13/ScrabbleChainEngineV13';
 
 export {
   BOARD_MODE_RULE_BANNERS_V7,
@@ -1388,6 +1398,11 @@ interface PlaqueRenderExtrasV7 {
   readonly pressureCookerMult?: number;
   readonly isHighVoltDoor?: boolean;
   readonly dominoAdjacentHint?: boolean;
+  readonly tacticalChainTag?: TileTacticalChainTagV13 | null;
+  readonly claimedChainEval?: ScrabbleChainEvaluationV13 | null;
+  readonly isCouchMode?: boolean;
+  readonly playerShortLabel?: string;
+  readonly rivalShortLabel?: string;
 }
 
 /**
@@ -1766,33 +1781,44 @@ function renderTilePlaqueCanvas(
   };
 
   // -------------------------------------------------------------------------
-  // A. CLAIMED PLAYER / CLAIMED RIVAL — Mechanical Walnut Shutter + Illuminated Tally Bar!
+  // A. CLAIMED PLAYER (PEACOCK CYAN) / CLAIMED RIVAL (CARNABY CERISE / COUCH TANGERINE)
   // -------------------------------------------------------------------------
   if (isClaimedPlayer || isClaimedRival) {
+    const isCouchP2 = isClaimedRival && Boolean(extras.isCouchMode);
     paintMechanicalWalnutSlats(
-      isClaimedPlayer ? '#5C331C' : '#5E281C',
-      isClaimedPlayer ? '#321B0E' : '#36130E',
+      isClaimedPlayer ? '#164A52' : isCouchP2 ? '#612814' : '#5E1E3A',
+      isClaimedPlayer ? '#0C2D33' : isCouchP2 ? '#361509' : '#331020',
     );
 
-    // Illuminated Emerald (Player) or Ruby (Champion) Backlit Upper Tally Bar
+    // Illuminated Peacock Cyan (Player / P1) or Carnaby Cerise (Rival) / Atomic Tangerine (Couch P2) Backlit Tally Bar
     const hdrGrad = ctx.createLinearGradient(0, 20, 0, 126);
     if (isClaimedPlayer) {
-      hdrGrad.addColorStop(0.0, '#1ECA63');
-      hdrGrad.addColorStop(1.0, '#0E7A38');
+      hdrGrad.addColorStop(0.0, '#00C8D4');
+      hdrGrad.addColorStop(1.0, '#007C8A');
+    } else if (isCouchP2) {
+      hdrGrad.addColorStop(0.0, '#FF6B35');
+      hdrGrad.addColorStop(1.0, '#C83A18');
     } else {
-      hdrGrad.addColorStop(0.0, '#EF4444');
-      hdrGrad.addColorStop(1.0, '#991B1B');
+      hdrGrad.addColorStop(0.0, '#F43F85');
+      hdrGrad.addColorStop(1.0, '#AD1457');
     }
     ctx.fillStyle = hdrGrad;
     ctx.fillRect(20, 20, w - 40, 106);
     ctx.fillStyle = '#FFD56B';
     ctx.fillRect(20, 124, w - 40, 6);
 
+    const p1Tag = extras.isCouchMode
+      ? `★ ${(extras.playerShortLabel || 'P1').toUpperCase().slice(0, 8)}`
+      : '★ YOU BANKED';
+    const p2Tag = extras.isCouchMode
+      ? `◆ ${(extras.rivalShortLabel || 'P2').toUpperCase().slice(0, 8)}`
+      : '◆ CHAMPION';
+
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FFFDF5';
     drawFittedBoldText(
       ctx,
-      isClaimedPlayer ? '★ YOU BANKED' : '◆ CHAMPION',
+      isClaimedPlayer ? p1Tag : p2Tag,
       w * 0.5,
       74,
       w - 108,
@@ -1801,13 +1827,15 @@ function renderTilePlaqueCanvas(
       displayFont,
     );
 
-    ctx.fillStyle = '#FFE49E';
-    drawFittedBoldText(ctx, displayCategory, w * 0.5, 196, w - 108, 70, 44, displayFont);
+    ctx.fillStyle = '#FFE8A3';
+    drawFittedBoldText(ctx, displayCategory, w * 0.5, 194, w - 108, 68, 42, displayFont);
 
     const showPrizeTag =
       Boolean(extras.concentrationRevealed) &&
       Boolean(extras.concentrationPrize) &&
       extras.concentrationPrize !== 'NONE';
+    const claimedChain = extras.claimedChainEval;
+    const hasClaimedChain = Boolean(claimedChain && claimedChain.clusterSize >= 2);
 
     if (showPrizeTag && extras.concentrationPrize) {
       drawFittedBoldText(
@@ -1834,7 +1862,7 @@ function renderTilePlaqueCanvas(
             TAKE_STEAL: '◆ RIVAL TAKE! -$200',
           };
       drawRoundedRectPath(ctx, 72, 360, w - 144, 104, 18);
-      ctx.fillStyle = isClaimedPlayer ? '#135E32' : '#691414';
+      ctx.fillStyle = isClaimedPlayer ? '#005C64' : isCouchP2 ? '#8F290C' : '#7A123E';
       ctx.fill();
       ctx.strokeStyle = '#FFD56B';
       ctx.lineWidth = 5;
@@ -1850,13 +1878,64 @@ function renderTilePlaqueCanvas(
         34,
         displayFont,
       );
+    } else if (hasClaimedChain && claimedChain) {
+      // Prominent Scrabble Chain Circuit Stamp on chained squares!
+      const stampX = Math.round(w * 0.09);
+      const stampW = Math.round(w * 0.82);
+      drawRoundedRectPath(ctx, stampX, 246, stampW, 198, 26);
+      ctx.fillStyle = isClaimedPlayer
+        ? 'rgba(0, 96, 108, 0.92)'
+        : isCouchP2
+          ? 'rgba(154, 42, 12, 0.92)'
+          : 'rgba(136, 18, 68, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = isClaimedPlayer ? '#5CF6FF' : isCouchP2 ? '#FFD166' : '#FFB3CF';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+
+      const multStr =
+        claimedChain.multiplier === Math.floor(claimedChain.multiplier)
+          ? `${claimedChain.multiplier}.0×`
+          : `${claimedChain.multiplier}×`;
+      ctx.fillStyle = '#FFFDF5';
+      drawFittedBoldText(
+        ctx,
+        claimedChain.clusterSize >= 6
+          ? '🔗 BLACKOUT · 3.0×'
+          : `🔗 ${claimedChain.clusterSize}-CHAIN · ${multStr}`,
+        w * 0.5,
+        318,
+        stampW - 44,
+        74,
+        44,
+        displayFont,
+      );
+      ctx.fillStyle = '#FFD56B';
+      drawFittedBoldText(
+        ctx,
+        isClaimedPlayer
+          ? 'PEACOCK CIRCUIT LIVE'
+          : isCouchP2
+            ? 'TANGERINE CIRCUIT LIVE'
+            : 'CERISE CIRCUIT LIVE',
+        w * 0.5,
+        396,
+        stampW - 56,
+        40,
+        28,
+        displayFont,
+      );
     } else {
       const stampX = Math.round(w * 0.12);
       const stampW = Math.round(w * 0.76);
       drawRoundedRectPath(ctx, stampX, 258, stampW, 172, 28);
-      ctx.fillStyle = isClaimedPlayer ? 'rgba(12, 84, 40, 0.84)' : 'rgba(92, 16, 16, 0.84)';
+      ctx.fillStyle = isClaimedPlayer
+        ? 'rgba(0, 96, 108, 0.88)'
+        : isCouchP2
+          ? 'rgba(154, 42, 12, 0.88)'
+          : 'rgba(136, 18, 68, 0.88)';
       ctx.fill();
-      ctx.strokeStyle = isClaimedPlayer ? '#FFD56B' : '#FCA5A5';
+      ctx.strokeStyle = isClaimedPlayer ? '#5CF6FF' : isCouchP2 ? '#FFD166' : '#FFB3CF';
       ctx.lineWidth = 6;
       ctx.stroke();
 
@@ -1871,7 +1950,9 @@ function renderTilePlaqueCanvas(
             : '❌  X  RIVAL'
           : isClaimedPlayer
             ? 'BANKED!'
-            : '◆ RIVAL';
+            : extras.isCouchMode
+              ? 'BANKED!'
+              : '◆ RIVAL';
       drawFittedBoldText(
         ctx,
         stampLabel,
@@ -1903,9 +1984,35 @@ function renderTilePlaqueCanvas(
       }
     }
 
-    drawAnodizedOuterBezelAndRivets(ctx, w, h, isClaimedPlayer ? '#FFD56B' : '#FCA5A5', false);
+    drawAnodizedOuterBezelAndRivets(
+      ctx,
+      w,
+      h,
+      isClaimedPlayer ? '#5CF6FF' : isCouchP2 ? '#FF8B5A' : '#FF7EB3',
+      false,
+    );
     return;
   }
+
+  const paintOpenTacticalPill = (yBottomOffset = 94, ph = 68, maxFont = 38): void => {
+    const tag = extras.tacticalChainTag;
+    if (!tag) return;
+    const pw = Math.round(w * 0.8);
+    const px = Math.round((w - pw) * 0.5);
+    const py = h - yBottomOffset;
+    drawRoundedRectPath(ctx, px + 2, py + 4, pw, ph, 16);
+    ctx.fillStyle = 'rgba(24, 12, 4, 0.34)';
+    ctx.fill();
+    drawRoundedRectPath(ctx, px, py, pw, ph, 16);
+    ctx.fillStyle = highContrastBadges ? '#141B29' : tag.bgHex;
+    ctx.fill();
+    ctx.strokeStyle = tag.accentHex;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = highContrastBadges ? '#FFF9EC' : tag.inkHex;
+    drawFittedBoldText(ctx, tag.label, px + pw * 0.5, py + ph * 0.5 + 1, pw - 36, maxFont, 24, displayFont);
+  };
 
   const paintCornerBrassPadlock = (cx: number, cy: number): void => {
     ctx.save();
@@ -1972,23 +2079,27 @@ function renderTilePlaqueCanvas(
       ctx,
       `SAFE #${tile.index + 1}`,
       w * 0.5,
-      268,
+      extras.tacticalChainTag ? 256 : 268,
       w - 110,
       136,
       78,
       numericFont,
     );
 
-    const blkPillX = Math.round(w * 0.12);
-    const blkPillW = Math.round(w * 0.76);
-    drawRoundedRectPath(ctx, blkPillX, 382, blkPillW, 74, 18);
-    ctx.fillStyle = '#2B150A';
-    ctx.fill();
-    ctx.strokeStyle = '#FFD166';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.fillStyle = '#FFD166';
-    drawFittedBoldText(ctx, 'FLIP TO REVEAL · ? & $???', w * 0.5, 419, blkPillW - 36, 36, 24, displayFont);
+    if (extras.tacticalChainTag) {
+      paintOpenTacticalPill(104, 76, 40);
+    } else {
+      const blkPillX = Math.round(w * 0.12);
+      const blkPillW = Math.round(w * 0.76);
+      drawRoundedRectPath(ctx, blkPillX, 382, blkPillW, 74, 18);
+      ctx.fillStyle = '#2B150A';
+      ctx.fill();
+      ctx.strokeStyle = '#FFD166';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.fillStyle = '#FFD166';
+      drawFittedBoldText(ctx, 'FLIP TO REVEAL · ? & $???', w * 0.5, 419, blkPillW - 36, 36, 24, displayFont);
+    }
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, extras.isHighVoltDoor ? '#FF6B35' : '#D9A441', false);
     return;
@@ -2004,20 +2115,34 @@ function renderTilePlaqueCanvas(
     ctx.fillStyle = lsGrad;
     ctx.fillRect(0, 0, w, h);
 
+    const hasTag = Boolean(extras.tacticalChainTag);
+    const slatH = hasTag ? 196 : 232;
     ctx.fillStyle = '#542B16';
-    ctx.fillRect(20, 20, w - 40, 232);
-    for (let ly = 32; ly < 244; ly += 24) {
+    ctx.fillRect(20, 20, w - 40, slatH);
+    for (let ly = 32; ly < 20 + slatH - 8; ly += 24) {
       ctx.fillStyle = 'rgba(255, 224, 178, 0.22)';
       ctx.fillRect(30, ly, w - 60, 9);
       ctx.fillStyle = 'rgba(20, 9, 4, 0.42)';
       ctx.fillRect(30, ly + 13, w - 60, 6);
     }
 
-    paintRivetedSteelTag(Math.round(w * 0.16), 86, Math.round(w * 0.68), 96, 'SHUTTERED', 48);
+    paintRivetedSteelTag(Math.round(w * 0.16), hasTag ? 66 : 86, Math.round(w * 0.68), hasTag ? 86 : 96, 'SHUTTERED', 46);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#1E140E';
-    drawFittedBoldText(ctx, `$${shownChips}`, w * 0.5, 382, w - 108, 174, 102, numericFont);
+    drawFittedBoldText(
+      ctx,
+      `$${shownChips}`,
+      w * 0.5,
+      hasTag ? 316 : 382,
+      w - 108,
+      hasTag ? 142 : 174,
+      hasTag ? 88 : 102,
+      numericFont,
+    );
+    if (hasTag) {
+      paintOpenTacticalPill(96, 68, 38);
+    }
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#008B94', isKeyholderShielded);
     return;
@@ -2043,13 +2168,16 @@ function renderTilePlaqueCanvas(
     ctx.fillStyle = '#FFFDF7';
     drawFittedBoldText(ctx, '💸 BLIND PURSE', 120, 76, w - 156, 52, 32, displayFont);
 
+    const hasTag = Boolean(extras.tacticalChainTag);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#1E140E';
-    drawFittedBoldText(ctx, displayCategory, w * 0.5, 222, w - 92, 96, 52, displayFont);
+    drawFittedBoldText(ctx, displayCategory, w * 0.5, hasTag ? 202 : 222, w - 92, 92, 48, displayFont);
 
     const bpBoxX = Math.round(w * 0.15);
     const bpBoxW = Math.round(w * 0.7);
-    drawRoundedRectPath(ctx, bpBoxX, 304, bpBoxW, 146, 26);
+    const bpBoxY = hasTag ? 260 : 304;
+    const bpBoxH = hasTag ? 116 : 146;
+    drawRoundedRectPath(ctx, bpBoxX, bpBoxY, bpBoxW, bpBoxH, 22);
     ctx.fillStyle = '#E6397A';
     ctx.fill();
     ctx.strokeStyle = '#FFD166';
@@ -2057,7 +2185,10 @@ function renderTilePlaqueCanvas(
     ctx.stroke();
 
     ctx.fillStyle = '#FFFDF7';
-    drawFittedBoldText(ctx, '$ ???', w * 0.5, 378, bpBoxW - 44, 120, 76, numericFont);
+    drawFittedBoldText(ctx, '$ ???', w * 0.5, bpBoxY + bpBoxH * 0.5, bpBoxW - 44, hasTag ? 98 : 120, 68, numericFont);
+    if (hasTag) {
+      paintOpenTacticalPill(96, 68, 38);
+    }
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#E6397A', isKeyholderShielded);
     return;
@@ -2343,9 +2474,22 @@ function renderTilePlaqueCanvas(
     ctx.fillText('$', wx, wy + 2);
     ctx.restore();
 
+    const hasTagD2 = Boolean(extras.tacticalChainTag);
     const cashLabel = tile.mysteryCashHidden !== false ? '$???' : `$${shownChips}`;
     ctx.fillStyle = '#121A2B';
-    drawFittedBoldText(ctx, cashLabel, Math.round(w * 0.72), 378, Math.round(w * 0.44), 160, 92, numericFont);
+    drawFittedBoldText(
+      ctx,
+      cashLabel,
+      Math.round(w * 0.72),
+      hasTagD2 ? 326 : 378,
+      Math.round(w * 0.44),
+      hasTagD2 ? 136 : 160,
+      hasTagD2 ? 82 : 92,
+      numericFont,
+    );
+    if (hasTagD2) {
+      paintOpenTacticalPill(94, 66, 36);
+    }
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#00796B', isKeyholderShielded);
     return;
@@ -2370,13 +2514,22 @@ function renderTilePlaqueCanvas(
     ctx.fillStyle = '#FFF9EC';
     drawFittedBoldText(ctx, '🎡 BIG WHEEL', w * 0.5, 78, w - 92, 56, 36, displayFont);
 
+    const hasTagD3 = Boolean(extras.tacticalChainTag);
     // Colorful 20-wedge 1966 Studio Wheel on left bay (proportional to canvas width!)
-    drawBigWheel20WedgeEmblem(ctx, Math.round(w * 0.22), 318, Math.round(Math.min(98, w * 0.14)));
+    drawBigWheel20WedgeEmblem(
+      ctx,
+      Math.round(w * 0.22),
+      hasTagD3 ? 286 : 318,
+      Math.round(Math.min(hasTagD3 ? 82 : 98, w * (hasTagD3 ? 0.12 : 0.14))),
+    );
 
     // Crisp category + stake on right bay
     ctx.fillStyle = '#141B29';
-    drawFittedBoldText(ctx, displayCategory, Math.round(w * 0.66), 224, Math.round(w * 0.54), 88, 46, displayFont);
-    drawFittedBoldText(ctx, `$${shownChips}`, Math.round(w * 0.66), 384, Math.round(w * 0.5), 160, 94, numericFont);
+    drawFittedBoldText(ctx, displayCategory, Math.round(w * 0.66), hasTagD3 ? 210 : 224, Math.round(w * 0.54), 84, 44, displayFont);
+    drawFittedBoldText(ctx, `$${shownChips}`, Math.round(w * 0.66), hasTagD3 ? 330 : 384, Math.round(w * 0.5), hasTagD3 ? 136 : 160, hasTagD3 ? 82 : 94, numericFont);
+    if (hasTagD3) {
+      paintOpenTacticalPill(94, 66, 36);
+    }
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#C2185B', isKeyholderShielded);
     return;
@@ -2401,11 +2554,15 @@ function renderTilePlaqueCanvas(
     ctx.fillStyle = '#FFD56B';
     drawFittedBoldText(ctx, '🗝️ SAFE KEY', w * 0.5, 78, w - 92, 56, 36, displayFont);
 
-    drawBrassSafeKeyEmblem(ctx, Math.round(w * 0.22), 322, Math.min(1.12, w / 680));
+    const hasTagD4 = Boolean(extras.tacticalChainTag);
+    drawBrassSafeKeyEmblem(ctx, Math.round(w * 0.22), hasTagD4 ? 286 : 322, Math.min(hasTagD4 ? 0.94 : 1.12, w / 680));
 
     ctx.fillStyle = '#141B29';
-    drawFittedBoldText(ctx, displayCategory, Math.round(w * 0.66), 224, Math.round(w * 0.54), 88, 46, displayFont);
-    drawFittedBoldText(ctx, `$${shownChips}`, Math.round(w * 0.66), 384, Math.round(w * 0.5), 160, 94, numericFont);
+    drawFittedBoldText(ctx, displayCategory, Math.round(w * 0.66), hasTagD4 ? 210 : 224, Math.round(w * 0.54), 84, 44, displayFont);
+    drawFittedBoldText(ctx, `$${shownChips}`, Math.round(w * 0.66), hasTagD4 ? 330 : 384, Math.round(w * 0.5), hasTagD4 ? 136 : 160, hasTagD4 ? 82 : 94, numericFont);
+    if (hasTagD4) {
+      paintOpenTacticalPill(94, 66, 36);
+    }
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#F4A91F', isKeyholderShielded);
     return;
@@ -2430,22 +2587,27 @@ function renderTilePlaqueCanvas(
     ctx.fillStyle = '#FFF9EC';
     drawFittedBoldText(ctx, '⚡ GREMLIN', w * 0.5, 78, w - 108, 58, 38, displayFont);
 
+    const hasTagD5 = Boolean(extras.tacticalChainTag);
     // Chasing 1966 light-board mini squares flanking left & right edges
     const sqColors = ['#0096A6', '#F4A91F', '#E63B7A', '#1E56C5', '#FF6738'];
-    for (let i = 0; i < 5; i++) {
-      const sy = 156 + i * 62;
+    const sqCount = hasTagD5 ? 4 : 5;
+    for (let i = 0; i < sqCount; i++) {
+      const sy = 156 + i * 58;
       for (const sx of [38, w - 76]) {
         ctx.fillStyle = sqColors[(i + (sx > 100 ? 2 : 0)) % sqColors.length];
-        ctx.fillRect(sx, sy, 38, 48);
+        ctx.fillRect(sx, sy, 38, 44);
         ctx.strokeStyle = '#141B29';
         ctx.lineWidth = 3;
-        ctx.strokeRect(sx, sy, 38, 48);
+        ctx.strokeRect(sx, sy, 38, 44);
       }
     }
 
     ctx.fillStyle = '#141B29';
-    drawFittedBoldText(ctx, displayCategory, w * 0.5, 224, w - 210, 98, 54, displayFont);
-    drawFittedBoldText(ctx, `$${shownChips}`, w * 0.5, 384, w - 240, 176, 112, numericFont);
+    drawFittedBoldText(ctx, displayCategory, w * 0.5, hasTagD5 ? 208 : 224, w - 210, 92, 48, displayFont);
+    drawFittedBoldText(ctx, `$${shownChips}`, w * 0.5, hasTagD5 ? 328 : 384, w - 240, hasTagD5 ? 142 : 176, hasTagD5 ? 88 : 112, numericFont);
+    if (hasTagD5) {
+      paintOpenTacticalPill(94, 66, 36);
+    }
 
     drawAnodizedOuterBezelAndRivets(ctx, w, h, '#FF6738', isKeyholderShielded);
     return;
@@ -2710,9 +2872,11 @@ function renderTilePlaqueCanvas(
   );
 
   // ELEMENT 2: MONUMENTAL DOLLAR VALUE (`#141B29` Kodalith Ink >= 13:1 contrast, crisp shadow elevation!)
+  const tacticalTag = extras.tacticalChainTag ?? null;
+  const hasBottomBadge = Boolean(twistEmblem || tacticalTag);
   const dollarLabel = `$${shownChips}`;
   ctx.textAlign = 'center';
-  if (twistEmblem) {
+  if (hasBottomBadge) {
     ctx.fillStyle = 'rgba(92, 48, 27, 0.18)';
     drawFittedBoldText(ctx, dollarLabel, w * 0.5 + 3, 281, w - 96, 156, 92, numericFont);
     ctx.fillStyle = '#141B29';
@@ -2724,51 +2888,99 @@ function renderTilePlaqueCanvas(
     drawFittedBoldText(ctx, dollarLabel, w * 0.5, 324, w - 88, 198, 114, numericFont);
   }
 
-  // ELEMENT 3: GLEAMING 3D DIMENSIONAL SPUN-BRASS & ENAMEL TWIST MEDALLION (ONLY on twist tiles!)
-  if (twistEmblem) {
-    const badgeColor = highContrastBadges ? '#141B29' : twistEmblem.bg;
-    const inkColor = highContrastBadges ? '#FFF9EC' : twistEmblem.ink;
-    const embX = Math.round(w * 0.11);
-    const embY = h - 112;
-    const embW = Math.round(w * 0.78);
-    const embH = 82;
-
-    // Warm drop shadow elevation
-    drawRoundedRectPath(ctx, embX + 3, embY + 6, embW, embH, 22);
+  // ELEMENT 3: GLEAMING 3D SPUN-BRASS MEDALLION (Twist Emblem and/or v13 Scrabble Chain / Block Tag!)
+  const paintBottomPill = (
+    px: number,
+    py: number,
+    pw: number,
+    ph: number,
+    label: string,
+    bg: string,
+    ink: string,
+    stroke: string,
+    maxFont: number,
+  ): void => {
+    const badgeColor = highContrastBadges ? '#141B29' : bg;
+    const inkColor = highContrastBadges ? '#FFF9EC' : ink;
+    drawRoundedRectPath(ctx, px + 3, py + 6, pw, ph, 20);
     ctx.fillStyle = 'rgba(36, 16, 6, 0.34)';
     ctx.fill();
 
-    // 3-stop Spun-Brass Outer Medallion Rim
-    const brassRim = ctx.createLinearGradient(embX, embY, embX, embY + embH);
+    const brassRim = ctx.createLinearGradient(px, py, px, py + ph);
     brassRim.addColorStop(0.0, '#FFF5C2');
-    brassRim.addColorStop(0.5, twistEmblem.stroke);
+    brassRim.addColorStop(0.5, stroke);
     brassRim.addColorStop(1.0, '#8A5205');
-    drawRoundedRectPath(ctx, embX, embY, embW, embH, 22);
+    drawRoundedRectPath(ctx, px, py, pw, ph, 20);
     ctx.fillStyle = brassRim;
     ctx.fill();
 
-    // Rich Enameled Inner Pill + Top Specular Glass Arc
-    drawRoundedRectPath(ctx, embX + 5, embY + 5, embW - 10, embH - 10, 17);
+    drawRoundedRectPath(ctx, px + 5, py + 5, pw - 10, ph - 10, 15);
     ctx.fillStyle = badgeColor;
     ctx.fill();
 
     ctx.save();
-    drawRoundedRectPath(ctx, embX + 8, embY + 7, embW - 16, (embH - 14) * 0.44, 12);
+    drawRoundedRectPath(ctx, px + 8, py + 7, pw - 16, (ph - 14) * 0.44, 10);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
     ctx.fill();
     ctx.restore();
 
-    // Twin Turned-Brass End Rivets
-    for (const rx of [embX + 24, embX + embW - 24]) {
-      ctx.fillStyle = '#FFF5C2';
-      ctx.beginPath();
-      ctx.arc(rx, embY + embH * 0.5, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
     ctx.textAlign = 'center';
     ctx.fillStyle = inkColor;
-    drawFittedBoldText(ctx, twistEmblem.label, w * 0.5, embY + embH * 0.5 + 1, embW - 76, 46, 28, displayFont);
+    drawFittedBoldText(ctx, label, px + pw * 0.5, py + ph * 0.5 + 1, pw - 42, maxFont, 26, displayFont);
+  };
+
+  if (twistEmblem && tacticalTag) {
+    const rowX = Math.round(w * 0.06);
+    const rowW = Math.round(w * 0.88);
+    const gap = 14;
+    const leftW = Math.round((rowW - gap) * 0.46);
+    const rightW = rowW - gap - leftW;
+    paintBottomPill(
+      rowX,
+      h - 112,
+      leftW,
+      82,
+      twistEmblem.label,
+      twistEmblem.bg,
+      twistEmblem.ink,
+      twistEmblem.stroke,
+      40,
+    );
+    paintBottomPill(
+      rowX + leftW + gap,
+      h - 112,
+      rightW,
+      82,
+      tacticalTag.compactLabel,
+      tacticalTag.bgHex,
+      tacticalTag.inkHex,
+      tacticalTag.accentHex,
+      40,
+    );
+  } else if (twistEmblem) {
+    paintBottomPill(
+      Math.round(w * 0.11),
+      h - 112,
+      Math.round(w * 0.78),
+      82,
+      twistEmblem.label,
+      twistEmblem.bg,
+      twistEmblem.ink,
+      twistEmblem.stroke,
+      46,
+    );
+  } else if (tacticalTag) {
+    paintBottomPill(
+      Math.round(w * 0.08),
+      h - 114,
+      Math.round(w * 0.84),
+      84,
+      tacticalTag.label,
+      tacticalTag.bgHex,
+      tacticalTag.inkHex,
+      tacticalTag.accentHex,
+      48,
+    );
   }
 
   // Brushed-Brass Inner Rim + Anodized Outer Frame + 4 Sculpted 24K Brass Jewel Rivets!
@@ -2933,6 +3145,22 @@ export class InteractiveBoard3DControllerV7 {
     mesh: THREE.Mesh;
     mat: THREE.MeshStandardMaterial;
   }[] = [];
+  // v13 Universal 8-Way Backlit Scrabble Circuit Connector Bars (ALL 12 Boards, Desktop & Portrait!)
+  private scrabbleCircuitLinks: {
+    indexA: number;
+    indexB: number;
+    group: THREE.Group;
+    outerMat: THREE.MeshStandardMaterial;
+    coreMat: THREE.MeshStandardMaterial;
+    nodeMat: THREE.MeshStandardMaterial;
+    owner: ChainOwnerV13 | null;
+    pulseSec: number;
+  }[] = [];
+  private activeChainOwner: ChainOwnerV13 = 'PLAYER';
+  private isCouch2PMode = false;
+  private playerShortLabel = 'YOU';
+  private opponentShortLabel = 'RIVAL';
+  private tacticalDangerIndices = new Set<number>();
   private vaudevilleGears: { group: THREE.Group; ratio: number; baseAngle: number }[] = [];
   private currentGearAngle = 0;
   private switchboardRods: THREE.Group[] = [];
@@ -3111,6 +3339,8 @@ export class InteractiveBoard3DControllerV7 {
     this.vinylPlatters = [];
     this.crossfaderThumbGroup = null;
     this.hexBridgeLinks = [];
+    this.scrabbleCircuitLinks = [];
+    this.tacticalDangerIndices.clear();
     this.vaudevilleGears = [];
     this.switchboardRods = [];
     this.switchboardLamps = [];
@@ -3324,6 +3554,7 @@ export class InteractiveBoard3DControllerV7 {
         this.tileRigs.push(rig);
         this.balanceBeamGroup.add(rig.rootGroup);
       }
+      this.buildScrabbleCircuitNetwork();
       this.syncDynamicBoardVisuals();
       this.refreshAllTilePlaques();
     }
@@ -3491,6 +3722,7 @@ export class InteractiveBoard3DControllerV7 {
       this.tileRigs.push(rig);
       this.balanceBeamGroup.add(rig.rootGroup);
     }
+    this.buildScrabbleCircuitNetwork();
 
     this.mercyLeverCurrentAngle = -0.45;
     this.marqueeCelebrationSec = 0;
@@ -7554,10 +7786,10 @@ export class InteractiveBoard3DControllerV7 {
     let rimHex = trilonStyle.rimHexNum ?? livingPal.primaryHexNum;
     let isStandardOpenRim = trilonStyle.rimHexNum === null;
     if (tile.state === 'CLAIMED_PLAYER') {
-      rimHex = 0x16a34a;
+      rimHex = 0x00c8d4;
       isStandardOpenRim = false;
     } else if (tile.state === 'CLAIMED_RIVAL') {
-      rimHex = 0xd63838;
+      rimHex = 0xe6397a;
       isStandardOpenRim = false;
     } else if (isTopologyLocked && !isLockedVault) {
       rimHex = 0x8c5838;
@@ -7683,6 +7915,41 @@ export class InteractiveBoard3DControllerV7 {
 
     if (rig.plaqueCanvas && rig.plaqueTexture) {
       const breakdown = this.twistsEngine.evaluateTileModifiers(tile, this.tiles);
+      const canShowTacticalTag =
+        isPlayable && !isLockedVault && !isTopologyLocked && !isLiveWireLocked && !isShutteredMystery;
+      const tacticalChainTag = canShowTacticalTag
+        ? computeTileTacticalTagV13(
+            this.tiles,
+            tile.index,
+            this.activeChainOwner,
+            this.activeBoardId,
+            this.isPortraitMode,
+            this.activeChainOwner === 'PLAYER' ? this.opponentShortLabel : this.playerShortLabel,
+          )
+        : null;
+      if (tacticalChainTag?.kind === 'BLOCK_RIVAL') {
+        this.tacticalDangerIndices.add(tile.index);
+      } else {
+        this.tacticalDangerIndices.delete(tile.index);
+      }
+      const claimedChainEval =
+        tile.state === 'CLAIMED_PLAYER'
+          ? evaluateScrabbleChainForTileV13(
+              this.tiles,
+              tile.index,
+              'PLAYER',
+              this.activeBoardId,
+              this.isPortraitMode,
+            )
+          : tile.state === 'CLAIMED_RIVAL'
+            ? evaluateScrabbleChainForTileV13(
+                this.tiles,
+                tile.index,
+                'RIVAL',
+                this.activeBoardId,
+                this.isPortraitMode,
+              )
+            : null;
       renderTilePlaqueCanvas(rig.plaqueCanvas, tile, breakdown, this.highContrastBadges, {
         secretRevealed: isSecretRevealed,
         curtainNumber: this.twistsEngine.getCurtainNumber(tile.index),
@@ -7702,8 +7969,125 @@ export class InteractiveBoard3DControllerV7 {
           this.activeBoardModeV9 === 'BLACKOUT_VAULT' &&
           this.twistsEngine.getBlackoutHighVoltIndices().has(tile.index),
         dominoAdjacentHint: this.isDominoAdjacentHintV9(tile),
+        tacticalChainTag,
+        claimedChainEval,
+        isCouchMode: this.isCouch2PMode,
+        playerShortLabel: this.playerShortLabel,
+        rivalShortLabel: this.opponentShortLabel,
       });
       rig.plaqueTexture.needsUpdate = true;
+    }
+  }
+
+  /**
+   * Builds glowing 3D backlit 1966 Acrylite circuit connector bars between every 8-way
+   * adjacent pair of tiles (horizontal, vertical & diagonal) across ALL 12 boards!
+   * Bars stay hidden until BOTH endpoints are owned by the same player (`PLAYER` Cyan / `RIVAL` Cerise).
+   */
+  private buildScrabbleCircuitNetwork(): void {
+    this.scrabbleCircuitLinks = [];
+    const pairs = get8WayNeighborPairsV13(this.tiles, this.activeBoardId, this.isPortraitMode);
+    if (pairs.length === 0) return;
+
+    const tileByIdx = new Map<number, BoardTileNodeV7>();
+    for (const t of this.tiles) tileByIdx.set(t.index, t);
+
+    const nodeGeom = this.trackGeom(new THREE.CylinderGeometry(0.044, 0.05, 0.026, 14));
+    const brassRingGeom = this.trackGeom(new THREE.TorusGeometry(0.055, 0.011, 8, 18));
+    brassRingGeom.rotateX(Math.PI * 0.5);
+    const sharedBrassMat = this.trackMat(
+      new THREE.MeshPhysicalMaterial({
+        color: 0xf4c44e,
+        roughness: 0.22,
+        metalness: 0.9,
+        clearcoat: 0.45,
+      }),
+    );
+
+    for (const [idxA, idxB] of pairs) {
+      const a = tileByIdx.get(idxA);
+      const b = tileByIdx.get(idxB);
+      if (!a || !b) continue;
+      const dx = b.x - a.x;
+      const dy = b.tierY - a.tierY;
+      const dz = b.z - a.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.15) continue;
+      const len3d = Math.hypot(dist, dy);
+
+      // Recess backlit circuit conduits cleanly into the inter-tile channel below the depressed
+      // claimed plaque face (`midY - 0.034`) with true 3D elevation slope so tiered boards
+      // (`BOARD_10_SOVEREIGN_ZIGGURAT`, `BOARD_11_WHEW_GAUNTLET`) ramp cleanly across steps
+      // with ZERO pixels ever crossing over category/chain text!
+      const barLen = Math.max(0.28, Math.min(len3d * 0.72, len3d - 0.1));
+      const midY = (a.tierY + b.tierY) * 0.5 - 0.034;
+
+      const group = new THREE.Group();
+      group.name = `ScrabbleCircuit_${idxA}_${idxB}`;
+      group.position.set((a.x + b.x) * 0.5, midY, (a.z + b.z) * 0.5);
+      group.rotation.order = 'YXZ';
+      group.rotation.y = -Math.atan2(dz, dx);
+      group.rotation.z = Math.atan2(dy, dist);
+      group.visible = false;
+
+      const outerMat = this.trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0x00d9e8,
+          emissive: 0x00c4d6,
+          emissiveIntensity: 1.55,
+          roughness: 0.18,
+          metalness: 0.25,
+        }),
+      );
+      const coreMat = this.trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0x6ef8ff,
+          emissive: 0x00efff,
+          emissiveIntensity: 1.9,
+          roughness: 0.1,
+          metalness: 0.1,
+          toneMapped: false,
+        }),
+      );
+      const nodeMat = this.trackMat(
+        new THREE.MeshStandardMaterial({
+          color: 0x3ef6ff,
+          emissive: 0x00e5f2,
+          emissiveIntensity: 1.65,
+          roughness: 0.12,
+          metalness: 0.2,
+          toneMapped: false,
+        }),
+      );
+
+      const outerBar = new THREE.Mesh(
+        this.trackGeom(createChamferedSlabGeometry(barLen, 0.018, 0.088, 0.012, 0.003)),
+        outerMat,
+      );
+      const coreBar = new THREE.Mesh(
+        this.trackGeom(createChamferedSlabGeometry(barLen * 0.92, 0.022, 0.042, 0.007, 0.002)),
+        coreMat,
+      );
+      coreBar.position.y = 0.004;
+
+      // Gleaming brass-ringed circuit node jewel sits proudly in the exact inter-tile seam gap!
+      const nodeJewel = new THREE.Mesh(nodeGeom, nodeMat);
+      nodeJewel.position.y = 0.03;
+      const nodeCollar = new THREE.Mesh(brassRingGeom, sharedBrassMat);
+      nodeCollar.position.y = 0.031;
+
+      group.add(outerBar, coreBar, nodeJewel, nodeCollar);
+      this.balanceBeamGroup.add(group);
+      this.scrabbleCircuitLinks.push({
+        indexA: idxA,
+        indexB: idxB,
+        group,
+        outerMat,
+        coreMat,
+        nodeMat,
+        owner: null,
+        pulseSec: 0,
+      });
     }
   }
 
@@ -7722,6 +8106,42 @@ export class InteractiveBoard3DControllerV7 {
       this.rootGroup.visible && (this.rootGroup.parent ? this.rootGroup.parent.visible : true);
     this.pedestalGroup.visible = mountVisible && this.rakedChassisGroup.visible;
     const gState = this.twistsEngine.getGimmickState();
+
+    // Update v13 Universal 8-Way Backlit Scrabble Circuit Connector Bars (Peacock Cyan vs Carnaby Cerise!)
+    for (const link of this.scrabbleCircuitLinks) {
+      const a = this.tiles[link.indexA];
+      const b = this.tiles[link.indexB];
+      const bothPlayer = a?.state === 'CLAIMED_PLAYER' && b?.state === 'CLAIMED_PLAYER';
+      const bothRival = a?.state === 'CLAIMED_RIVAL' && b?.state === 'CLAIMED_RIVAL';
+      if (bothPlayer) {
+        if (link.owner !== 'PLAYER') {
+          link.pulseSec = Math.max(link.pulseSec, 1.35);
+        }
+        link.owner = 'PLAYER';
+        link.group.visible = true;
+        link.outerMat.color.setHex(0x00d9e8);
+        link.outerMat.emissive.setHex(0x00c4d6);
+        link.coreMat.color.setHex(0x70fbff);
+        link.coreMat.emissive.setHex(0x00f0ff);
+        link.nodeMat.color.setHex(0x3cf5ff);
+        link.nodeMat.emissive.setHex(0x00d9e8);
+      } else if (bothRival) {
+        if (link.owner !== 'RIVAL') {
+          link.pulseSec = Math.max(link.pulseSec, 1.35);
+        }
+        link.owner = 'RIVAL';
+        link.group.visible = true;
+        link.outerMat.color.setHex(this.isCouch2PMode ? 0xff4c24 : 0xe61c6c);
+        link.outerMat.emissive.setHex(this.isCouch2PMode ? 0xd9381e : 0xd40c5a);
+        link.coreMat.color.setHex(this.isCouch2PMode ? 0xff7a4d : 0xff5a9c);
+        link.coreMat.emissive.setHex(this.isCouch2PMode ? 0xff5a26 : 0xff1e78);
+        link.nodeMat.color.setHex(this.isCouch2PMode ? 0xff6e3b : 0xff3b8a);
+        link.nodeMat.emissive.setHex(this.isCouch2PMode ? 0xe64a19 : 0xe61c6c);
+      } else {
+        link.owner = null;
+        link.group.visible = false;
+      }
+    }
 
     // Update Hex-Bridge glowing Living Color Acrylite conduits when adjacent tiles are claimed (ZERO dark brown mud!)
     for (const link of this.hexBridgeLinks) {
@@ -8166,6 +8586,86 @@ export class InteractiveBoard3DControllerV7 {
     return this.activateBoardGimmick(normalizedX);
   }
 
+  /** Sets active perspective owner & labels for v13 Scrabble Chain tags & Couch 2P plaques. */
+  public setActiveChainOwner(
+    owner: ChainOwnerV13,
+    opts?: { isCouchMode?: boolean; playerShortLabel?: string; rivalShortLabel?: string },
+  ): void {
+    this.activeChainOwner = owner;
+    if (opts?.isCouchMode !== undefined) this.isCouch2PMode = Boolean(opts.isCouchMode);
+    if (opts?.playerShortLabel) this.playerShortLabel = opts.playerShortLabel;
+    if (opts?.rivalShortLabel) this.opponentShortLabel = opts.rivalShortLabel;
+    this.refreshAllTilePlaques();
+  }
+
+  public isPortraitLayout(): boolean {
+    return this.isPortraitMode;
+  }
+
+  public getScrabbleChainEval(
+    tileIndex: number,
+    owner: ChainOwnerV13 = 'PLAYER',
+  ): ScrabbleChainEvaluationV13 {
+    return evaluateScrabbleChainForTileV13(
+      this.tiles,
+      tileIndex,
+      owner,
+      this.activeBoardId,
+      this.isPortraitMode,
+    );
+  }
+
+  public getScrabbleChainSummary(): BoardChainSummaryV13 {
+    return computeBoardChainSummaryV13(this.tiles, this.activeBoardId, this.isPortraitMode);
+  }
+
+  public getVisibleScrabbleCircuitCount(): {
+    readonly total: number;
+    readonly playerVisible: number;
+    readonly rivalVisible: number;
+  } {
+    let playerVisible = 0;
+    let rivalVisible = 0;
+    for (const link of this.scrabbleCircuitLinks) {
+      if (!link.group.visible) continue;
+      if (link.owner === 'PLAYER') playerVisible += 1;
+      else if (link.owner === 'RIVAL') rivalVisible += 1;
+    }
+    return {
+      total: this.scrabbleCircuitLinks.length,
+      playerVisible,
+      rivalVisible,
+    };
+  }
+
+  /** Fires a dramatic 3D glowing energy pulse along all circuit bars & tiles in a newly formed Scrabble Chain! */
+  public pulseScrabbleChainCluster(
+    clusterIndices: readonly number[],
+    owner: ChainOwnerV13,
+    durationSec = 2.0,
+  ): void {
+    const clusterSet = new Set(clusterIndices);
+    for (const idx of clusterIndices) {
+      const rig = this.tileRigs[idx];
+      if (rig) {
+        rig.vaultUnlockBurstSec = Math.max(rig.vaultUnlockBurstSec, durationSec);
+        rig.liftVelocityY = Math.max(rig.liftVelocityY, 0.34);
+      }
+    }
+    for (const link of this.scrabbleCircuitLinks) {
+      if (
+        link.owner === owner &&
+        clusterSet.has(link.indexA) &&
+        clusterSet.has(link.indexB)
+      ) {
+        link.pulseSec = Math.max(link.pulseSec, durationSec);
+      }
+    }
+    if (clusterIndices.length >= 3) {
+      this.triggerMarqueeCelebration(Math.min(2.4, durationSec));
+    }
+  }
+
   /**
    * Commits a Player tile claim with mechanical detent plunge, 3D Trilon claim flip,
    * marquee celebration surge & live twist evaluation.
@@ -8173,12 +8673,14 @@ export class InteractiveBoard3DControllerV7 {
   public claimPlayerTile(
     tileIndex: number,
     playerAnsweredCorrectly = true,
+    claimOwner: ChainOwnerV13 = 'PLAYER',
   ): TileTwistBreakdownV7 {
     this.triggerTileDetentPress(tileIndex);
     const breakdown = this.twistsEngine.commitPlayerTileClaim(
       tileIndex,
       this.tiles,
       playerAnsweredCorrectly,
+      claimOwner,
     );
     if (playerAnsweredCorrectly) {
       this.triggerMarqueeCelebration(1.4);
@@ -8186,8 +8688,8 @@ export class InteractiveBoard3DControllerV7 {
       if (claimedRig) {
         claimedRig.vaultUnlockBurstSec = Math.max(claimedRig.vaultUnlockBurstSec, 1.35);
       }
+      this.triggerTrilonFlip(tileIndex, 0, 0.44);
     }
-    this.triggerTrilonFlip(tileIndex, 0, 0.44);
     this.refreshAllTilePlaques();
     return breakdown;
   }
@@ -8203,21 +8705,19 @@ export class InteractiveBoard3DControllerV7 {
       this.refreshAllTilePlaques();
       return tileIndex;
     }
-    const chosen = this.twistsEngine.chooseRivalTargetTile(this.tiles);
+    const chosen = this.twistsEngine.chooseRivalTargetTile(this.tiles, this.isPortraitMode);
     this.refreshAllTilePlaques();
     return chosen;
   }
 
   /**
-   * Choreographs the mandatory `1.20s` visible Rival board move:
-   * `0.00–0.45s` Crimson `OverheadCrosshair` swoops & locks onto target tile,
-   * `0.45–0.85s` tile lifts onto brass pins under crimson lock-on,
-   * `0.85–1.20s` mechanical detent plunge flips tile to `CLAIMED_RIVAL` & settles.
+   * Choreographs the visible Rival board move (1.20s standard / ~0.95s Rebound Shot).
    */
   public animateRivalClaim(
     tileIndex: number,
     didScore: boolean = true,
     onComplete?: () => void,
+    durationSec = 1.2,
   ): Promise<void> {
     if (this.activeRivalChoreo) {
       this.activeRivalChoreo.resolve();
@@ -8250,7 +8750,7 @@ export class InteractiveBoard3DControllerV7 {
         tileIndex,
         didScore,
         elapsedSec: 0,
-        durationSec: 1.2,
+        durationSec: Math.max(0.22, durationSec),
         committed: false,
         resolve,
         onComplete: () => {
@@ -8395,9 +8895,8 @@ export class InteractiveBoard3DControllerV7 {
             }
           }
         } else if (target) {
-          // Rival FUMBLE / MISS: Tile rebounds OPEN with +$50 Rebound Bonus so the player can steal it!
+          // v13 Rival Miss: tile remains OPEN cleanly (full tile dollar value goes into Live Rebound Pot!)
           target.isRivalTarget = false;
-          target.baseChips = Math.min(500, target.baseChips + 50);
           if (isR7BoardPlayModeV9(this.activeBoardModeV9)) {
             this.twistsEngine.resolvePostTurnBoardModeV9(choreo.tileIndex, this.tiles, 'RIVAL', false);
           }
@@ -8531,6 +9030,10 @@ export class InteractiveBoard3DControllerV7 {
       } else if (isPlayableTile && tile.state === 'BLITZ_SURVIVOR') {
         glowColorHex = 0xffd56b;
         glowTarget = 0.62;
+      } else if (isPlayableTile && this.tacticalDangerIndices.has(tile.index)) {
+        // Gentle Carnaby Cerise warning pulse on open tiles where Rival threatens a 3+ chain!
+        glowColorHex = 0xff4d8d;
+        glowTarget = 0.34 + 0.24 * (0.5 + 0.5 * Math.sin(this.elapsedSec * 4.8 * motionScale + tile.index));
       }
       rig.underGlowMat.color.setHex(glowColorHex);
       if (!isPlayableTile && rig.vaultUnlockBurstSec <= 0) {
@@ -8569,6 +9072,20 @@ export class InteractiveBoard3DControllerV7 {
         }
         this.refreshAllTilePlaques();
       }
+    }
+
+    // 2b2. Animate v13 Universal 8-Way Backlit Scrabble Circuit Connector Bars!
+    for (let i = 0; i < this.scrabbleCircuitLinks.length; i++) {
+      const link = this.scrabbleCircuitLinks[i];
+      if (!link.group.visible) continue;
+      if (link.pulseSec > 0) {
+        link.pulseSec = Math.max(0, link.pulseSec - dt);
+      }
+      const wave = 0.5 + 0.5 * Math.sin(this.elapsedSec * 4.2 * motionScale + i * 0.75);
+      const burst = link.pulseSec > 0 ? Math.min(1.1, link.pulseSec * 0.65) : 0;
+      link.outerMat.emissiveIntensity = 1.15 + wave * 0.45 + burst * 0.9;
+      link.coreMat.emissiveIntensity = 1.6 + wave * 0.65 + burst * 1.1;
+      link.nodeMat.emissiveIntensity = 1.3 + wave * 0.55 + burst * 0.95;
     }
 
     // 2c. Animate Perimeter Chasing `#11` Incandescent Marquee Bulbs + Synced Halation Sprites (Per-Season Choreography!)

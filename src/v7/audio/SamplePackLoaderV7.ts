@@ -304,8 +304,9 @@ export class SamplePackLoaderV7 {
     if (this.titleCorePromise) return this.titleCorePromise;
 
     // Live 18-piece Big-Band (`01_title_primetime_brass.mp3`) handles Title Hub music;
-    // only preload lightweight physical UI click/bell foley (~28 KB) on Hub so cold boot stays ~3.55 MB (< 4.00 MB)!
-    const titleFoley = new Set(['flap_click', 'typewriter_bell', 'mechanical_clack']);
+    // only preload lightweight physical UI click/bell/brush foley + warm studio applause AFTER first user gesture (0 bytes on cold boot)!
+    const titleFoley = new Set(['flap_click', 'typewriter_bell', 'mechanical_clack', 'brush_sweep']);
+    const titleCrowd = new Set(['applause_warm']);
 
     this.titleCorePromise = (async () => {
       const manifest = await this.fetchManifest();
@@ -319,6 +320,16 @@ export class SamplePackLoaderV7 {
           this.fetchedFiles.add(entry.file);
           const buf = await this.fetchAndDecode(ctx, entry.file, 'foley', foleyId);
           if (buf) this.foleyBuffers.set(foleyId, buf);
+        });
+      }
+
+      for (const [crowdId, entry] of Object.entries(manifest.crowd ?? {})) {
+        if (!titleCrowd.has(crowdId) || this.fetchedFiles.has(entry.file)) continue;
+        jobs.push(async () => {
+          if (this.fetchedFiles.has(entry.file)) return;
+          this.fetchedFiles.add(entry.file);
+          const buf = await this.fetchAndDecode(ctx, entry.file, 'crowd', crowdId);
+          if (buf) this.crowdBuffers.set(crowdId, buf);
         });
       }
 

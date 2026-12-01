@@ -500,6 +500,9 @@ export interface QuestionChassisOpenSpecV7 {
   readonly isMatchPointTurn?: boolean;
   readonly isAct3Showdown?: boolean;
   readonly isFinalWager?: boolean;
+  readonly isReboundSteal?: boolean;
+  readonly chainStakesStrip?: string;
+  readonly chainStakesTone?: 'chain' | 'bridge' | 'block' | 'rebound' | 'pot' | 'risk';
   readonly hostIntroLine?: string;
   readonly hostMood?: EmceeMoodV7;
   readonly toyId?: ToyIdV7;
@@ -569,6 +572,21 @@ export interface WinnersCircleSprintResultV9 {
   readonly sweptAllSix: boolean;
 }
 
+export interface PostAnswerChainBadgeV13 {
+  readonly label: string;
+  readonly tone: 'cyan' | 'gold' | 'cerise' | 'emerald';
+}
+
+export interface ReboundStealPromptSpecV13 {
+  readonly rivalName: string;
+  readonly categoryLabel: string;
+  readonly tileValueCash: number;
+  readonly reboundPotCash: number;
+  readonly chainHint?: string;
+  readonly durationMs?: number;
+  readonly onTapSfx?: () => void;
+}
+
 export interface PostAnswerTheaterSpecV7 {
   readonly resolution: ToyResolutionV7;
   readonly ahaFactoid: string;
@@ -578,6 +596,7 @@ export interface PostAnswerTheaterSpecV7 {
   readonly dwellMs?: number;
   readonly turboMode?: boolean;
   readonly discoveryCallout?: string;
+  readonly chainBreakdownBadges?: readonly PostAnswerChainBadgeV13[];
   readonly hostQuip?: string;
   readonly hostMood?: EmceeMoodV7;
 }
@@ -822,6 +841,7 @@ export class BroadcastChromeUIV7 {
   private activeModalCleanup: (() => void) | null = null;
   private activeUtilityModalCleanup: (() => void) | null = null;
   private activeUtilityDismissCleanup: (() => void) | null = null;
+  private activeReboundStealCleanup: (() => void) | null = null;
   private readonly detachChromeListeners: Array<() => void> = [];
   private questionOpenedAtMs = 0;
   private toyBayArmedAtMs = 0;
@@ -977,7 +997,12 @@ export class BroadcastChromeUIV7 {
     this.rivalDeltaPopEl = document.createElement('span');
     this.rivalDeltaPopEl.className = 'ws7-score-delta-pop';
     this.rivalDeltaPopEl.dataset.side = 'rival';
-    rivalLabelRow.append(rivalTag);
+    const rivalOnMicPill = document.createElement('span');
+    rivalOnMicPill.className = 'ws12-rival-onmic-pill';
+    rivalOnMicPill.dataset.role = 'rival-on-mic-tally';
+    rivalOnMicPill.setAttribute('aria-hidden', 'true');
+    rivalOnMicPill.textContent = '● ON MIC';
+    rivalLabelRow.append(rivalOnMicPill, rivalTag);
     this.rivalDrumEl = document.createElement('span');
     this.rivalDrumEl.className = 'ws7-solari-drum';
     this.renderSolariCharacters(this.rivalDrumEl, '$0', '', false);
@@ -1383,7 +1408,6 @@ export class BroadcastChromeUIV7 {
 
     this.hostDeskAvatarEl = document.createElement('div');
     this.hostDeskAvatarEl.className = 'ws7-host-desk-avatar';
-    this.hostDeskAvatarEl.style.backgroundImage = `url("${EMCEE_MEDALLION_ASSET_V7}")`;
     this.hostDeskAvatarEl.style.backgroundSize = '200% 200%';
     this.hostDeskAvatarEl.style.backgroundPosition = EMCEE_SPRITE_POSITIONS_V7.POISED;
 
@@ -1592,6 +1616,7 @@ export class BroadcastChromeUIV7 {
   }
 
   public dispose(): void {
+    this.hideReboundStealPrompt();
     this.hideUtilityModalStage();
     this.hideModalStage();
     for (const unsub of this.detachChromeListeners) {
@@ -2043,6 +2068,138 @@ export class BroadcastChromeUIV7 {
     this.rivalBoxEl.dataset.turnActive = 'false';
     this.rivalChyronEl.classList.add('ws7-hidden');
     this.syncBoardModeRibbonVisibility();
+  }
+
+  public hideReboundStealPrompt(): void {
+    if (this.activeReboundStealCleanup) {
+      const fn = this.activeReboundStealCleanup;
+      this.activeReboundStealCleanup = null;
+      fn();
+    }
+  }
+
+  /**
+   * Presents a crisp, 1-tap bottom-docked `⚡ REBOUND STEAL!` console whenever the Rival misses!
+   * Auto-passes cleanly when the countdown expires so automated tests & casual players never stall.
+   */
+  public showReboundStealPrompt(
+    spec: ReboundStealPromptSpecV13,
+  ): Promise<'STEAL' | 'PASS'> {
+    this.hideReboundStealPrompt();
+
+    const durationMs = Math.max(600, spec.durationMs ?? 6000);
+    return new Promise<'STEAL' | 'PASS'>((resolve) => {
+      let settled = false;
+      let autoTimeout: number | null = null;
+      let tickInterval: number | null = null;
+      const startMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
+      const card = document.createElement('section');
+      card.className = 'ws13-rebound-steal-bar';
+      card.dataset.role = 'rebound-steal-prompt';
+      card.setAttribute('role', 'dialog');
+      card.setAttribute('aria-label', 'Rebound Steal Opportunity');
+      card.style.setProperty('--ws13-steal-ms', `${durationMs}ms`);
+
+      const topRow = document.createElement('div');
+      topRow.className = 'ws13-steal-top-row';
+      const kicker = document.createElement('span');
+      kicker.className = 'ws13-steal-kicker';
+      kicker.textContent = `⚡ REBOUND STEAL! · ${spec.rivalName.toUpperCase()} MISSED ${spec.categoryLabel.toUpperCase()}`;
+      const timerPill = document.createElement('span');
+      timerPill.className = 'ws13-steal-timer';
+      timerPill.textContent = `${(durationMs / 1000).toFixed(1)}s`;
+      topRow.append(kicker, timerPill);
+
+      const subRow = document.createElement('div');
+      subRow.className = 'ws13-steal-sub';
+      const chainSuffix = spec.chainHint ? ` · ${spec.chainHint}` : '';
+      subRow.textContent =
+        spec.reboundPotCash > spec.tileValueCash
+          ? `CLAIM SQUARE + SCOOP $${spec.reboundPotCash.toLocaleString()} STACKED POT${chainSuffix}`
+          : `SCOOP $${spec.reboundPotCash.toLocaleString()} POT & CLAIM SQUARE${chainSuffix}`;
+
+      const track = document.createElement('div');
+      track.className = 'ws13-steal-track';
+      const fill = document.createElement('div');
+      fill.className = 'ws13-steal-track-fill';
+      track.appendChild(fill);
+
+      const btnRow = document.createElement('div');
+      btnRow.className = 'ws13-steal-actions';
+
+      const stealBtn = document.createElement('button');
+      stealBtn.type = 'button';
+      stealBtn.className = 'ws13-steal-btn ws13-steal-btn--accept';
+      stealBtn.dataset.action = 'rebound-steal-accept';
+      stealBtn.textContent = `⚡ STEAL SQUARE & $${spec.reboundPotCash.toLocaleString()} POT!`;
+
+      const passBtn = document.createElement('button');
+      passBtn.type = 'button';
+      passBtn.className = 'ws13-steal-btn ws13-steal-btn--pass';
+      passBtn.dataset.action = 'rebound-steal-pass';
+      passBtn.textContent = 'PASS SAFE';
+
+      btnRow.append(stealBtn, passBtn);
+      card.append(topRow, subRow, track, btnRow);
+
+      const cleanup = (): void => {
+        if (autoTimeout !== null) {
+          this.clearFlowTimeout(autoTimeout);
+          autoTimeout = null;
+        }
+        if (tickInterval !== null) {
+          window.clearInterval(tickInterval);
+          tickInterval = null;
+        }
+        window.removeEventListener('keydown', onKeyDown);
+        card.remove();
+      };
+
+      const finish = (choice: 'STEAL' | 'PASS'): void => {
+        if (settled) return;
+        settled = true;
+        this.activeReboundStealCleanup = null;
+        cleanup();
+        resolve(choice);
+      };
+
+      const onKeyDown = (ev: KeyboardEvent): void => {
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          finish('PASS');
+        }
+      };
+
+      stealBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        spec.onTapSfx?.();
+        finish('STEAL');
+      });
+      passBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        spec.onTapSfx?.();
+        finish('PASS');
+      });
+      window.addEventListener('keydown', onKeyDown);
+
+      this.activeReboundStealCleanup = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve('PASS');
+      };
+
+      this.rootEl.appendChild(card);
+
+      tickInterval = window.setInterval(() => {
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        const rem = Math.max(0, durationMs - (now - startMs));
+        timerPill.textContent = `${(rem / 1000).toFixed(1)}s`;
+      }, 100);
+
+      autoTimeout = this.scheduleFlowTimeout(() => finish('PASS'), durationMs);
+    });
   }
 
   public playMatchCurtainRaiser(spec: MatchCurtainRaiserSpecV7): Promise<void> {
@@ -3532,6 +3689,9 @@ export class BroadcastChromeUIV7 {
     lockedIn: boolean = false,
   ): void {
     this.hostDeskStripEl.dataset.locked = lockedIn ? 'true' : 'false';
+    if (!this.hostDeskAvatarEl.style.backgroundImage) {
+      this.hostDeskAvatarEl.style.backgroundImage = `url("${EMCEE_MEDALLION_ASSET_V7}")`;
+    }
     this.hostDeskAvatarEl.style.backgroundPosition =
       EMCEE_SPRITE_POSITIONS_V7[mood] ?? EMCEE_SPRITE_POSITIONS_V7.POISED;
     this.hostDeskQuipEl.textContent = formatOrphanProofCopyV7(text);
@@ -3573,6 +3733,17 @@ export class BroadcastChromeUIV7 {
         spec.baseChips > 0
           ? `★ ACT III · FINAL BROADCAST WAGER · $${spec.baseChips.toLocaleString()} AT STAKE!`
           : '★ ACT III · FINAL BROADCAST WAGER · SAFE $0 PLAY!';
+      this.twistFlareStripEl.classList.remove('ws7-hidden');
+    } else if (spec.isReboundSteal) {
+      this.clueHeaderRowEl.style.background =
+        'linear-gradient(95deg, #007482 0%, #009da8 50%, #c87b08 100%)';
+      this.clueHeaderRowEl.style.color = '#ffffff';
+      this.clueStakesChipEl.style.background = 'rgba(92, 48, 27, 0.42)';
+      this.clueStakesChipEl.style.color = '#ffd56b';
+
+      this.twistFlareStripEl.dataset.twist = 'SECRET_SQUARE';
+      this.twistFlareStripEl.textContent =
+        '⚡ REBOUND STEAL! · ANSWER RIGHT TO CLAIM SQUARE & SCOOP THE POT!';
       this.twistFlareStripEl.classList.remove('ws7-hidden');
     } else if (spec.isMatchPointTurn) {
       this.clueHeaderRowEl.style.background =
@@ -3680,9 +3851,14 @@ export class BroadcastChromeUIV7 {
     this.clueStemEl.innerHTML = twoTone.html;
     this.clueStemEl.dataset.long = twoTone.isLongCore ? 'true' : 'false';
 
-    this.clueStakesMetaEl.dataset.baseTags = '';
-    this.clueStakesMetaEl.textContent = '';
-    this.clueStakesMetaEl.classList.add('ws7-hidden');
+    const cleanStakesStrip = (spec.chainStakesStrip ?? '').trim();
+    this.clueStakesMetaEl.dataset.baseTags = cleanStakesStrip;
+    this.clueStakesMetaEl.dataset.tone = spec.chainStakesTone ?? 'chain';
+    this.clueStakesMetaEl.textContent = cleanStakesStrip;
+    this.clueStakesMetaEl.classList.toggle(
+      'ws7-hidden',
+      !cleanStakesStrip || this.blitzModeActive,
+    );
 
     this.activeQuestionToyId = spec.toyId ?? null;
     this.activeUseFiftyFiftyHandler = this.blitzModeActive ? null : (spec.onUseFiftyFifty ?? null);
@@ -4233,6 +4409,27 @@ export class BroadcastChromeUIV7 {
       badgesCluster.className = 'ws11-reveal-badges';
 
       const finalOdometerTarget = spec.totalTurnNetCash ?? spec.economy.netCashDelta;
+
+      let mountedPadCashBadge: HTMLElement | null = null;
+      let mountedWinningPad: HTMLElement | null = null;
+      if (hasChoicePads && spec.resolution.isCorrect && finalOdometerTarget > 0) {
+        const winningPad = this.toyBayEl.querySelector<HTMLElement>(
+          '.is-reveal-correct, [data-reveal="correct"]',
+        );
+        if (winningPad && !winningPad.querySelector('.ws12-pad-cash-cascade')) {
+          const padCashBadge = document.createElement('span');
+          padCashBadge.className = 'ws12-pad-cash-cascade';
+          padCashBadge.dataset.role = 'pad-cash-cascade';
+          const streakPrefix =
+            spec.economy.nextStreak >= 2 ? `${spec.economy.nextStreak}× STREAK ` : '';
+          padCashBadge.textContent = `${streakPrefix}+$${finalOdometerTarget.toLocaleString()}`;
+          winningPad.dataset.hasCashCascade = 'true';
+          winningPad.appendChild(padCashBadge);
+          mountedPadCashBadge = padCashBadge;
+          mountedWinningPad = winningPad;
+        }
+      }
+
       const cashFlap = document.createElement('span');
       cashFlap.className = 'ws11-reveal-cash-flap ws7-odometer-cell';
       cashFlap.dataset.total = 'true';
@@ -4266,6 +4463,20 @@ export class BroadcastChromeUIV7 {
       const bodyWrap = document.createElement('div');
       bodyWrap.className = 'ws11-reveal-drawer-body';
 
+      if (spec.chainBreakdownBadges && spec.chainBreakdownBadges.length > 0) {
+        const chainRow = document.createElement('div');
+        chainRow.className = 'ws13-reveal-chain-row';
+        chainRow.dataset.role = 'chain-payout-breakdown';
+        for (const badge of spec.chainBreakdownBadges) {
+          const pill = document.createElement('span');
+          pill.className = 'ws13-reveal-chain-pill';
+          pill.dataset.tone = badge.tone;
+          pill.textContent = badge.label;
+          chainRow.appendChild(pill);
+        }
+        bodyWrap.appendChild(chainRow);
+      }
+
       const whyCopy = document.createElement('div');
       whyCopy.className = 'ws11-reveal-why-copy ws7-aha-ribbon';
       whyCopy.textContent = formatOrphanProofCopyV7(spec.ahaFactoid);
@@ -4298,6 +4509,12 @@ export class BroadcastChromeUIV7 {
       const detachRevealListeners = (): void => {
         this.questionStageEl.removeEventListener('click', onInstantDismiss);
         window.removeEventListener('keydown', onKeyDismiss);
+        if (mountedPadCashBadge?.parentElement) {
+          mountedPadCashBadge.remove();
+        }
+        if (mountedWinningPad) {
+          delete mountedWinningPad.dataset.hasCashCascade;
+        }
         if (drawer.parentElement) {
           drawer.remove();
         }
@@ -6902,20 +7119,22 @@ export class BroadcastChromeUIV7 {
 
       const nextChartBtn = document.createElement('button');
       nextChartBtn.type = 'button';
-      nextChartBtn.className = 'ws7-gold-btn';
+      nextChartBtn.className = 'ws7-gold-btn ws12-bandstand-next-btn';
       nextChartBtn.dataset.action = 'bandstand-next-chart';
       nextChartBtn.style.minHeight = '44px';
       nextChartBtn.style.padding = '8px 14px';
       nextChartBtn.style.fontSize = '13.5px';
       nextChartBtn.textContent = '⏭ NEXT CHART';
       nextChartBtn.addEventListener('click', () => {
+        const prevScroll = body.scrollTop;
         const nextSpec = this.callbacks.onCycleNextBandstandTrack?.();
         if (nextSpec) {
           bandstandTitle.textContent = `NOW PLAYING: ${nextSpec.displayTitle}`;
         }
+        body.scrollTop = prevScroll;
       });
       bandstandBlock.append(bandstandMeta, nextChartBtn);
-      body.appendChild(bandstandBlock);
+      body.prepend(bandstandBlock);
 
       // Studio Chatter Frequency (Lively TV / Key Moments / Off — above the fold!)
       const chatterBand = document.createElement('div');

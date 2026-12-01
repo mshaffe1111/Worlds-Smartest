@@ -136,6 +136,8 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-announcer-stage,
 body:has(.ws7-question-stage:not(.ws7-hidden)) .ws7-announcer-stage,
 body:has(.ws7-live-toast-pill:not(.ws7-hidden)) .ws7-announcer-stage,
 body:has(.ws7-rival-chyron:not(.ws7-hidden)) .ws7-announcer-stage,
+body:has(.ws13-rebound-steal-bar) .ws7-announcer-stage,
+body:has(.ws13-rebound-steal-bar) .ws7-board-mode-ribbon,
 body:has(.ws7-question-stage:not(.ws7-hidden)) .ws8-pip-monitor,
 body:has(.ws7-question-stage:not(.ws7-hidden)) .ws7-rival-chyron,
 body:has(.ws7-question-stage:not(.ws7-hidden)) .ws7-board-mode-ribbon {
@@ -2973,15 +2975,38 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
 
 .ws7-clue-meta-line {
   font-family: var(--ws7-font-broadcast);
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.035em;
   text-transform: uppercase;
-  color: var(--ws7-peacock-deep);
+  color: #006B73;
+  background: rgba(0, 139, 148, 0.11);
+  border-radius: 8px;
+  padding: 4px 10px;
+  line-height: 1.25;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.ws7-clue-meta-line[data-tone='bridge'],
+.ws7-clue-meta-line[data-tone='rebound'],
+.ws7-clue-meta-line[data-tone='pot'] {
+  color: #6B3C00;
+  background: rgba(244, 169, 31, 0.22);
+}
+
+.ws7-clue-meta-line[data-tone='block'] {
+  color: #9E103C;
+  background: rgba(230, 57, 122, 0.14);
+}
+
+.ws7-clue-meta-line[data-tone='risk'] {
+  color: #6E3B23;
+  background: rgba(110, 59, 35, 0.1);
 }
 
 .ws7-clue-meta-line:empty {
@@ -6399,6 +6424,7 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
 
 /* Compact compression while Reveal Drawer is open so Question + Highlighted Choice + Drawer fit 100% zero-scroll! */
 .ws7-question-chassis[data-reveal-open='true'] .ws11-context-lead-in,
+.ws7-question-chassis[data-reveal-open='true'] .ws7-clue-meta-line,
 .ws7-question-chassis[data-reveal-open='true'] .ws7-picture-crt,
 .ws7-question-chassis[data-reveal-open='true'] .ws7-showcase-prompt,
 .ws7-question-chassis[data-reveal-open='true'] .ws8-shutter-left-col,
@@ -6406,20 +6432,206 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
   display: none !important;
 }
 
-@media (max-height: 760px) {
+/* v13 Post-Answer Scrabble Chain / Bridge / Pot Breakdown Pills */
+.ws13-reveal-chain-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.ws13-reveal-chain-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: var(--ws7-font-broadcast);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.ws13-reveal-chain-pill[data-tone='cyan'] {
+  background: linear-gradient(135deg, #00A8B5 0%, #007B84 100%);
+  color: #FFFDF7;
+  border: 1.5px solid #8BF8FF;
+}
+
+.ws13-reveal-chain-pill[data-tone='gold'] {
+  background: linear-gradient(135deg, #FFE28A 0%, #F2A922 100%);
+  color: #1A1208;
+  border: 1.5px solid #FFFDF7;
+}
+
+.ws13-reveal-chain-pill[data-tone='emerald'] {
+  background: linear-gradient(135deg, #18A957 0%, #0E7A3D 100%);
+  color: #FFFDF7;
+  border: 1.5px solid #FFE28A;
+}
+
+.ws13-reveal-chain-pill[data-tone='cerise'] {
+  background: linear-gradient(135deg, #E6397A 0%, #A8144C 100%);
+  color: #FFFDF7;
+  border: 1.5px solid #FFD56B;
+}
+
+/* v13 Bottom-Docked 1966 Living Color Rebound Steal Console (Zero Board Occlusion!) */
+.ws13-rebound-steal-bar {
+  position: fixed;
+  left: calc(var(--ws7-safe-left) + 8px);
+  right: calc(var(--ws7-safe-right) + 8px);
+  bottom: calc(var(--ws7-safe-bottom) + 10px);
+  margin: 0 auto;
+  width: min(640px, calc(100vw - 16px));
+  padding: 10px 14px 11px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #FFFDF7 0%, #F4E6C8 100%);
+  border: 2.5px solid #D9A441;
+  box-shadow:
+    0 0 0 3px #5C301B,
+    0 14px 36px rgba(42, 18, 8, 0.52);
+  z-index: 160;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: ws7MonitorReveal 0.16s cubic-bezier(0.2, 0.85, 0.3, 1) both;
+}
+
+.ws13-steal-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ws13-steal-kicker {
+  font-family: var(--ws7-font-broadcast);
+  font-size: clamp(13px, 1.9vw, 15px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #A8144C;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.ws13-steal-timer {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #5C301B;
+  color: #FFD56B;
+  font-family: var(--ws7-font-tote, var(--ws7-font-broadcast));
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.ws13-steal-sub {
+  font-family: var(--ws7-font-sans);
+  font-size: clamp(13.5px, 1.8vw, 15px);
+  font-weight: 800;
+  color: #141B29;
+  line-height: 1.25;
+}
+
+.ws13-steal-track {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(92, 48, 27, 0.18);
+  overflow: hidden;
+}
+
+.ws13-steal-track-fill {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #009EA8 0%, #F2A922 65%, #E6397A 100%);
+  animation: ws13StealDrain var(--ws13-steal-ms, 6000ms) linear forwards;
+}
+
+@keyframes ws13StealDrain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.ws13-steal-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.ws13-steal-btn {
+  min-height: 48px;
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-family: var(--ws7-font-broadcast);
+  font-size: clamp(13.5px, 2vw, 15px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.ws13-steal-btn--accept {
+  flex: 1 1 auto;
+  border: 2px solid #FFE28A;
+  background: linear-gradient(180deg, #00A5B0 0%, #007E87 55%, #005F66 100%);
+  color: #FFFDF7;
+  box-shadow: 0 3px 0 #004248;
+}
+
+.ws13-steal-btn--pass {
+  flex: 0 0 auto;
+  min-width: 112px;
+  border: 2px solid #C89636;
+  background: linear-gradient(180deg, #FFFDF7 0%, #EFE2C6 100%);
+  color: #141B29;
+  box-shadow: 0 3px 0 rgba(92, 48, 27, 0.25);
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  .ws13-rebound-steal-bar {
+    padding: 7px 11px 8px;
+    gap: 4px;
+  }
+  .ws13-steal-btn {
+    min-height: 44px;
+    padding: 6px 12px;
+  }
+}
+
+@media (max-height: 920px) {
   .ws7-question-chassis[data-reveal-open='true'] .ws7-classic-pads-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 5px !important;
   }
   .ws7-question-chassis[data-reveal-open='true'] .ws7-studio-pad {
-    min-height: 44px !important;
-    padding: 4px 8px !important;
+    min-height: 42px !important;
+    padding: 4px 10px !important;
   }
   .ws7-question-chassis[data-reveal-open='true'] .ws7-toy-bay {
     padding: 5px 8px !important;
   }
   .ws7-question-chassis[data-reveal-open='true'] .ws11-reveal-drawer-body {
     padding: 6px 11px 4px 11px;
+  }
+}
+
+@media (max-height: 740px) {
+  .ws7-question-chassis[data-reveal-open='true'] .ws7-classic-pads-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .ws7-question-chassis[data-reveal-open='true'] .ws7-studio-pad[data-has-cash-cascade='true'] {
+    grid-column: 1 / -1 !important;
   }
 }
 
@@ -6465,25 +6677,35 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
 }
 
 .ws11-bandstand-console {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #104954 0%, #133b72 100%);
-  border: 1.5px solid #f4a91f;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background:
+    radial-gradient(circle at 9px 9px, #ffd966 0 2px, #5c301b 2.5px 3.5px, transparent 4px),
+    radial-gradient(circle at calc(100% - 9px) 9px, #ffd966 0 2px, #5c301b 2.5px 3.5px, transparent 4px),
+    repeating-linear-gradient(
+      90deg,
+      rgba(92, 48, 27, 0.96) 0px,
+      rgba(92, 48, 27, 0.96) 7px,
+      rgba(74, 36, 19, 0.98) 7px,
+      rgba(74, 36, 19, 0.98) 14px
+    );
+  border: 2px solid #f2a922;
   color: #fff8e7;
   box-shadow:
-    inset 0 1px 0 rgba(255, 248, 220, 0.35),
-    0 4px 12px rgba(18, 8, 3, 0.32);
+    inset 0 1.5px 0 rgba(255, 236, 184, 0.45),
+    0 5px 14px rgba(24, 10, 4, 0.36);
 }
 
 .ws11-bandstand-meta {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
   flex: 1 1 190px;
 }
@@ -6492,17 +6714,22 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
   font-family: var(--ws7-font-broadcast);
   font-size: 13px;
   font-weight: 900;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: #ffe082;
 }
 
 .ws11-bandstand-title {
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #24130a 0%, #341b0e 52%, #1e0f07 100%);
+  border: 1.5px solid #e5b34b;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.62);
   font-family: var(--ws7-font-body);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 800;
   color: #fff8e7;
-  line-height: 1.25;
+  line-height: 1.24;
 }
 
 .ws11-chatter-pill-row {
@@ -6697,5 +6924,226 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
     display: none;
   }
 }
+
+/* ============================================================================
+   WAVE 4 DELUXE HARDWARE POLISH:
+   1. Post-Answer `+$CASH` / `2× STREAK +$700` Brass Split-Flap Cascade on Winning Paddle
+   2. Rival Turn `"● ON MIC"` Scoreboard Cameo Tally Glow Ring & Micro-Badge
+   3. Recessed Walnut, Spun-Brass & `#11` Bulb Trim on OPTIONS & WINNER'S CIRCLE
+   ============================================================================ */
+
+/* 1) Winning Choice Paddle Brass Split-Flap `+$CASH` Cascade */
+.ws7-studio-pad[data-has-cash-cascade='true'],
+.ws8-choice-pad[data-has-cash-cascade='true'],
+.ws7-pneumatic-row[data-has-cash-cascade='true'] {
+  position: relative;
+  padding-right: 126px !important;
+}
+
+.ws7-studio-pad[data-has-cash-cascade='true'] .ws7-pad-led,
+.ws7-studio-pad[data-has-cash-cascade='true'] .ws7-choice-radio {
+  opacity: 0;
+}
+
+.ws12-pad-cash-cascade {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background:
+    linear-gradient(
+      180deg,
+      #341b0e 0%,
+      #231108 48%,
+      #140904 49%,
+      #2b160b 52%,
+      #1c0d06 100%
+    );
+  border: 2px solid #ffd166;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 200, 0.55),
+    0 0 0 1.5px #5c301b,
+    0 4px 12px rgba(20, 9, 4, 0.58),
+    0 0 14px rgba(255, 209, 102, 0.65);
+  color: #ffe484;
+  font-family: var(--ws7-font-broadcast);
+  font-size: 13.5px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  line-height: 1.05;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  animation: ws12PadFlapCascadeIn 0.28s cubic-bezier(0.2, 1.32, 0.35, 1) both;
+}
+
+@media (max-width: 440px) {
+  .ws7-studio-pad[data-has-cash-cascade='true'],
+  .ws8-choice-pad[data-has-cash-cascade='true'],
+  .ws7-pneumatic-row[data-has-cash-cascade='true'] {
+    padding-right: 112px !important;
+  }
+  .ws12-pad-cash-cascade {
+    right: 6px;
+    padding: 3px 8px;
+    font-size: 13px;
+  }
+}
+
+@keyframes ws12PadFlapCascadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-50%) perspective(240px) rotateX(-78deg) scale(0.84);
+  }
+  68% {
+    opacity: 1;
+    transform: translateY(-50%) perspective(240px) rotateX(10deg) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-50%) perspective(240px) rotateX(0deg) scale(1);
+  }
+}
+
+/* 2) Rival Turn `"● ON MIC"` Scoreboard Tally Glow Ring & Badge */
+.ws7-rival-bug-cluster {
+  position: relative;
+}
+
+.ws12-rival-onmic-pill {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff4b3a 0%, #b8170e 100%);
+  border: 1.5px solid #ffd966;
+  color: #fffdf7;
+  font-family: var(--ws7-font-broadcast);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow:
+    0 2px 5px rgba(18, 6, 3, 0.65),
+    0 0 10px rgba(255, 75, 58, 0.8);
+}
+
+.ws7-solari-box[data-side='rival'][data-turn-active='true'] {
+  border-color: #ff6738 !important;
+  box-shadow:
+    inset 0 1px 4px rgba(0, 0, 0, 0.55),
+    0 0 0 1.5px rgba(255, 209, 102, 0.88),
+    0 0 18px rgba(224, 62, 54, 0.68) !important;
+}
+
+.ws7-solari-box[data-side='rival'][data-turn-active='true'] .ws7-gouache-medallion {
+  border-color: #ffd966 !important;
+  box-shadow:
+    0 0 0 2px #ff4b3a,
+    0 0 14px rgba(255, 107, 53, 0.95),
+    0 0 24px rgba(224, 62, 54, 0.65) !important;
+  animation: ws12RivalOnMicRing 0.9s ease-in-out infinite alternate;
+}
+
+.ws7-solari-box[data-side='rival'][data-turn-active='true'] .ws12-rival-onmic-pill {
+  display: inline-flex;
+}
+
+@media (max-width: 520px) {
+  .ws7-solari-box[data-side='rival'][data-turn-active='true'] .ws7-solari-tag {
+    display: none;
+  }
+}
+
+.ws7-rival-chyron-head::before {
+  content: '● ON MIC · ';
+  color: #c81e1e;
+}
+
+@keyframes ws12RivalOnMicRing {
+  0% {
+    box-shadow:
+      0 0 0 2px #ff4b3a,
+      0 0 10px rgba(255, 107, 53, 0.8),
+      0 0 18px rgba(224, 62, 54, 0.5);
+  }
+  100% {
+    box-shadow:
+      0 0 0 2.5px #ffd966,
+      0 0 16px rgba(255, 107, 53, 1),
+      0 0 26px rgba(224, 62, 54, 0.85);
+  }
+}
+
+/* 3) 1966 Recessed Walnut, Spun-Brass & `#11` Bulb Header Finish on OPTIONS & WINNER'S CIRCLE */
+.ws7-sheet,
+.ws7-mahogany-panel,
+.ws7-ceremony-card {
+  border: 3px solid #f2a922 !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 248, 220, 0.65),
+    0 0 0 2.5px #3b1c0c,
+    0 20px 48px rgba(18, 8, 3, 0.78) !important;
+}
+
+.ws7-sheet > .ws7-sheet-header:not(.ws7-curtain-header-marquee),
+.ws7-mahogany-panel > .ws7-sheet-header,
+.ws7-ceremony-card > .ws7-sheet-header {
+  position: relative;
+  padding-top: 12px !important;
+  background:
+    radial-gradient(circle at 12px 12px, #ffd966 0 2.2px, #5c301b 2.8px 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 12px) 12px, #ffd966 0 2.2px, #5c301b 2.8px 4px, transparent 4.5px),
+    repeating-linear-gradient(
+      90deg,
+      #5c2e17 0px,
+      #5c2e17 8px,
+      #4b2411 8px,
+      #4b2411 16px
+    ) !important;
+  border-bottom: 2.5px solid #f2a922 !important;
+}
+
+.ws7-sheet > .ws7-sheet-header:not(.ws7-curtain-header-marquee)::before,
+.ws7-mahogany-panel > .ws7-sheet-header::before,
+.ws7-ceremony-card > .ws7-sheet-header::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 26px;
+  right: 26px;
+  height: 5px;
+  pointer-events: none;
+  background-image: radial-gradient(circle, #fff8d6 0 1.8px, #ffd166 2.2px 2.8px, transparent 3.4px);
+  background-size: 18px 5px;
+  background-repeat: repeat-x;
+  filter: drop-shadow(0 0 4px rgba(255, 209, 102, 0.85));
+}
+
+.ws12-bandstand-next-btn {
+  background: linear-gradient(180deg, #ffe285 0%, #f2a922 58%, #cf820c 100%) !important;
+  color: #1a1109 !important;
+  border: 2px solid #fff7d6 !important;
+  border-radius: 10px !important;
+  font-family: var(--ws7-font-broadcast) !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.04em !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.72),
+    0 3px 0 #6e3b14,
+    0 5px 12px rgba(18, 8, 3, 0.42) !important;
+  cursor: pointer;
+}
+
 
 

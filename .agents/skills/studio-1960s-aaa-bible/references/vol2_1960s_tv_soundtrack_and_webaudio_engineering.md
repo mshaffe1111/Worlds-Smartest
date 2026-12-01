@@ -53,17 +53,15 @@ A 1960s game show feels alive because **every physical object on stage makes a g
 
 ---
 
-## 4. Technical Blueprint for Shipping Real Sampled Audio in `Worlds Smartest`
+## 4. Production Blueprint: Live-Recorded Big-Band Streamer & Ribbon-Mic VO Pipeline (`v11/v12` Standard)
 
-1. **Sample-Backed Instrument Engine (`public/assets/v7/audio/` or Local Compressed Sample Sprites):**
-   - Never rely on naked `OscillatorNode` math for acoustic instruments!
-   - Bundle compact, high-character **real recorded acoustic samples / SoundFont multi-samples** (`.mp3` / `.ogg` / `.wav` decoded into `AudioBuffer` at boot, keeping total boot payload lean `< 1.5–2.5 MB` cached by Service Worker):
-     - Real **Acoustic Grand Piano** multi-zone samples (`C2, C3, C4, C5`)
-     - Real **Plucked Upright Double Bass** samples (`E1, A1, D2, G2`)
-     - Real **Trumpet / Brass Section** stabs, swells & falls
-     - Real **Vibraphone / Marimba** struck bar samples
-     - Real **Jazz Drum Kit** samples (`Brushed Snare`, `Crisp Rim/Stick Snare`, `Warm Felt Kick`, `Jazz Ride Cymbal`, `Hi-Hat Chick`, `Tambourine`, `Bongo`)
-     - Real **Studio Crowd** (`Applause`, `Big Cheer`, `Ooh/Gasp`, `Aww Groan`) & **Mechanical Bells / Split-Flaps**
-   - Combine those real `AudioBuffer` recordings with WebAudio velocity filtering, human swing micro-timing (`58–62%` eighth-note swing ratio + `±6ms` humanization), dynamic voice-leading across 8–16 bar compositions, and the Capitol Chamber `ConvolverNode` + 5 XAG gain buses (`master`, `music`, `sfx`, `crowd`, `ambience`) so `recordMasterAudioSamples()` captures the exact rich stereo studio mix!
-2. **Mandatory Perceptual Verification:**
-   - Every audio change MUST be verified by recording `5–8s` `.wav` files from Title Screen, Board Groove, Thinking Bed, Correct Bell + Applause, and Wrong Buzzer via `recordMasterAudioSamples()` and listening to them directly via `read_file`.
+1. **Full-Phrase Live Ensemble Streaming (`src/v7/audio/LiveBigBandStreamerV10.ts` & `public/assets/v10/music/`):**
+   - **CRITICAL ANTI-REGRESSION LAW:** Never build musical scores out of naked `OscillatorNode` synths OR 1-second General-MIDI/SoundFont single-note JS step-sequencers! Triggering short isolated notes on a 16th-note grid still sounds like a mechanical home keyboard and causes listener fatigue within 2 minutes.
+   - Stream `20+` distinct, full-phrase live-recorded 1960s Big-Band, Mambo, Soul-Swing, and West-Coast Cool-Jazz performances (e.g., `17 U.S.C. § 105` public-domain USAF *Airmen of Note* / *U.S. Army Blues* + CC0 live studio stems) routed into the WebAudio `music` gain bus (`MediaElementAudioSourceNode` / decoded `AudioBuffer` streamer):
+     - **Mid-Song Resume Bookmarking:** Persist the playback timestamp (`currentTime`) of each board/hub chart when switching to a Thinking Bed or Bonus Stage so returning to the board resumes mid-arrangement instead of restarting Bar 1 every turn!
+     - **Studio 6A Bandstand Jukebox:** Expose `Now Playing` + `⏭ Next Chart` inside Options so players can browse all `20+` charts on demand.
+     - **iOS Hardware Mute-Switch Playback:** Set `navigator.audioSession.type = 'playback'` (where supported) on first user gesture so iPhones play studio audio cleanly like a native game/video app.
+2. **Spoken Studio VO Bank (`public/assets/v7/audio/vo/` & `public/assets/v10/vo/` — `276+` Lines):**
+   - Master all Host (*Grant Bellamy*), Announcer, Booth (*Roz Korman*), and Rival lines through warm RCA 44-BX ribbon-mic EQ (gentle `>5.8 kHz` roll-off + `200 Hz` warmth + Capitol chamber slap), enforce non-repeating shuffle decks per event pool, duck the band `-6 dB` smoothly during speech, and honor user-selectable **Chatter Frequency** (`Lively TV` / `Key Moments` / `Off`).
+3. **Mandatory Ear-Deduplication & Perceptual `.wav` Gate:**
+   - Whenever adding or re-cutting `.mp3` music tracks, listen to every track directly via `read_file` to verify **zero duplicate source stems** across track IDs, and verify live mixed output (`48 kHz` PCM / `recordMasterAudioSamples()`) across Title Fanfare, Board Groove, *Think!* Bed, Spoken VO ducking, Solenoid Bell + Applause, and AC Buzzer.

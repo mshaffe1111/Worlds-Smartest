@@ -35,6 +35,10 @@ import {
 } from '../contracts_v7';
 import { CAST_PROFILES_V7 } from '../campaign/CastAndRelicsCatalogV7';
 import { VIBE_PACK_CATEGORIES_V9, VIP_CELEB_CATALOG_V9 } from '../../v9/ShowroomAndCatalogsV9';
+import {
+  evaluateScrabbleChainForTileV13,
+  type ChainOwnerV13,
+} from '../../v13/ScrabbleChainEngineV13';
 
 // ----------------------------------------------------------------------------
 // 1. Canonical 16-Twist Specification Catalog (`BOARD_TWIST_SPECS_V7`)
@@ -581,6 +585,8 @@ export interface BoardTwistContextV7 {
   readonly cpuPlaystyle?: CpuPlaystyleIdV7;
   readonly cpuTemperament?: CpuTemperamentIdV7;
   readonly isCampaignEp1?: boolean;
+  readonly episodeNumber?: number;
+  readonly isPortraitMode?: boolean;
   readonly playerStreak?: number;
   readonly isBlitzPhase?: boolean;
   readonly isAct3Showdown?: boolean;
@@ -1733,6 +1739,7 @@ export interface StagedMatchBoardOverridesV7 {
   readonly cpuPlaystyle?: CpuPlaystyleIdV7;
   readonly cpuTemperament?: CpuTemperamentIdV7;
   readonly isCampaignEp1?: boolean;
+  readonly episodeNumber?: number;
 }
 
 export interface CpuTurnRollInputV7 {
@@ -2012,6 +2019,7 @@ export class BoardTwistsEngineV7 {
             cpuPlaystyle: nextContext.cpuPlaystyle ?? staged?.cpuPlaystyle,
             cpuTemperament: nextContext.cpuTemperament ?? staged?.cpuTemperament,
             isCampaignEp1: nextContext.isCampaignEp1 ?? staged?.isCampaignEp1 ?? false,
+            episodeNumber: nextContext.episodeNumber ?? staged?.episodeNumber,
             isBlitzPhase: false,
             isAct3Showdown: false,
             turnNumber: 1,
@@ -2059,6 +2067,8 @@ export class BoardTwistsEngineV7 {
         | 'isAct3Showdown'
         | 'cpuPlaystyle'
         | 'cpuTemperament'
+        | 'episodeNumber'
+        | 'isPortraitMode'
       >
     >,
     tiles?: BoardTileNodeV7[],
@@ -4589,6 +4599,7 @@ export class BoardTwistsEngineV7 {
     tileIndex: number,
     tiles: BoardTileNodeV7[],
     playerAnsweredCorrectly = true,
+    claimOwner: ChainOwnerV13 = 'PLAYER',
   ): TileTwistBreakdownV7 {
     const target = tiles.find((t) => t.index === tileIndex) ?? tiles[0];
     const breakdown = this.evaluateTileModifiers(target, tiles);
@@ -4600,19 +4611,23 @@ export class BoardTwistsEngineV7 {
       }
     }
 
-    target.state = playerAnsweredCorrectly ? 'CLAIMED_PLAYER' : 'CLAIMED_RIVAL';
-    target.isRivalTarget = false;
-    target.isRiggedSolenoid = false;
+    // v13 Rebound Shot Law: on a miss, keep the tile OPEN (or BLITZ_SURVIVOR) so
+    // the AI Rival Rebound Shot or opposing Couch Podium can contest & claim it!
+    if (playerAnsweredCorrectly) {
+      target.state = claimOwner === 'RIVAL' ? 'CLAIMED_RIVAL' : 'CLAIMED_PLAYER';
+      target.isRivalTarget = false;
+      target.isRiggedSolenoid = false;
+    } else {
+      target.state = target.state === 'BLITZ_SURVIVOR' ? 'BLITZ_SURVIVOR' : 'OPEN';
+      target.isRiggedSolenoid = false;
+    }
 
-    if (this.getActivePlayMode() === 'CONCENTRATION_PRIZE_MATCH') {
+    if (this.getActivePlayMode() === 'CONCENTRATION_PRIZE_MATCH' && playerAnsweredCorrectly) {
       const prize = this.concentrationPrizes.get(target.index) ?? 'NONE';
       if (prize !== 'NONE') {
         target.revealedConcentrationPrize = CONCENTRATION_PRIZE_NAMES_V7[prize];
         this.revealedConcentrationTiles.add(target.index);
-        this.concentrationTileClaimer.set(
-          target.index,
-          playerAnsweredCorrectly ? 'PLAYER' : 'RIVAL',
-        );
+        this.concentrationTileClaimer.set(target.index, claimOwner);
       }
     }
 
@@ -4680,7 +4695,10 @@ export class BoardTwistsEngineV7 {
    * `CpuTemperamentIdV7` (`HOTHEAD`, `ICE_VEINED`, `STEADY`, `SHOWBOAT`),
    * while strictly honoring `isVaultLocked`, `isTopologyLocked`, and 1-Turn Keyholder Priority!
    */
-  public chooseRivalTargetTile(tiles: BoardTileNodeV7[]): number | null {
+  public chooseRivalTargetTile(
+    tiles: BoardTileNodeV7[],
+    isPortraitOverride?: boolean,
+  ): number | null {
     const unprotectedOpen = tiles.filter(
       (t) =>
         (t.state === 'OPEN' || t.state === 'BLITZ_SURVIVOR') &&
@@ -4707,6 +4725,10 @@ export class BoardTwistsEngineV7 {
     const temperament: CpuTemperamentIdV7 =
       this.context.cpuTemperament ?? DEFAULT_RIVAL_TEMPERAMENT_V7[rivalId] ?? 'STEADY';
     const turnNumber = this.context.turnNumber ?? this.gimmick.turnCounter + 1;
+    const isPortraitForChain = isPortraitOverride ?? Boolean(this.context.isPortraitMode);
+    const isEarlyOnboarding =
+      !this.context.isDailyBroadcast &&
+      (this.context.episodeNumber !== undefined ? this.context.episodeNumber <= 3 : Boolean(this.context.isCampaignEp1));
     const strongSet = new Set<CategoryIdV7>(this.getEffectiveStrongCategories());
     const weakSet = new Set<CategoryIdV7>(this.getEffectiveWeakCategories());
 
@@ -4748,6 +4770,50 @@ export class BoardTwistsEngineV7 {
       if (tile.hasAmberTruce && RIVAL_SYMPATHETIC_SET_V7.has(rivalId)) score -= 220;
       if (tile.isRiggedSolenoid) score -= 75;
       if (visibleTwist === 'OPPONENT_CHOICE') score -= 60;
+
+      // v13 Tactical 8-Way Scrabble Chain & Bridge Rivalry AI!
+      const rivalChain = evaluateScrabbleChainForTileV13(
+        tiles,
+        tile.index,
+        'RIVAL',
+        this.context.boardId,
+        isPortraitForChain,
+      );
+      const playerChain = evaluateScrabbleChainForTileV13(
+        tiles,
+        tile.index,
+        'PLAYER',
+        this.context.boardId,
+        isPortraitForChain,
+      );
+      if (isEarlyOnboarding) {
+        // Episodes 1–3: fair, readable 2–3 chain building without ruthless locking
+        if (rivalChain.clusterSize === 2) score += 170;
+        else if (rivalChain.clusterSize === 3) score += 265;
+        else if (rivalChain.clusterSize >= 4) score += 315;
+        if (rivalChain.isDoubleBridge) score += 90;
+        if (playerChain.clusterSize >= 4) score += 115;
+      } else {
+        // Episodes 4+ / Quick / Daily / Sweeps: hunt bridges & block player 3+ chain bridges!
+        if (rivalChain.clusterSize === 2) score += 195;
+        else if (rivalChain.clusterSize === 3) score += 350;
+        else if (rivalChain.clusterSize === 4) score += 530;
+        else if (rivalChain.clusterSize >= 5) score += 720;
+        if (rivalChain.isIslandMerge) score += 320;
+        else if (rivalChain.isDoubleBridge) score += 175;
+
+        const blockMult = playstyle === 'BLOCKER' ? 1.45 : playstyle === 'CLUTCH_SHARK' ? 1.2 : 1.0;
+        if (playerChain.isIslandMerge) {
+          score += Math.round(460 * blockMult);
+        } else if (playerChain.clusterSize >= 4) {
+          score += Math.round(410 * blockMult);
+        } else if (playerChain.clusterSize === 3 && playerChain.adjacentOwnedCount >= 1) {
+          score += Math.round(285 * blockMult);
+        }
+        if (playerChain.isDoubleBridge) {
+          score += Math.round(155 * blockMult);
+        }
+      }
 
       // Concentration Match/Steal Awareness: hunt open partner of an already-revealed prize!
       if (playMode === 'CONCENTRATION_PRIZE_MATCH') {

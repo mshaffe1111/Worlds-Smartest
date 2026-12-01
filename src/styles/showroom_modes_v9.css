@@ -2837,12 +2837,44 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
 
 .ws9-booth-sheet.ws10-editorial-sheet {
   width: min(95vw, 680px);
+  border: 3px solid #f2a922 !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 248, 220, 0.65),
+    0 0 0 2.5px #3b1c0c,
+    0 20px 48px rgba(18, 8, 3, 0.78) !important;
 }
 
 .ws10-editorial-sheet .ws9-shell-header {
+  position: relative;
   flex-wrap: nowrap;
   align-items: center;
   gap: 10px;
+  padding-top: 12px !important;
+  background:
+    radial-gradient(circle at 12px 12px, #ffd966 0 2.2px, #5c301b 2.8px 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 12px) 12px, #ffd966 0 2.2px, #5c301b 2.8px 4px, transparent 4.5px),
+    repeating-linear-gradient(
+      90deg,
+      #5c2e17 0px,
+      #5c2e17 8px,
+      #4b2411 8px,
+      #4b2411 16px
+    ) !important;
+  border-bottom: 2.5px solid #f2a922 !important;
+}
+
+.ws10-editorial-sheet .ws9-shell-header::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 26px;
+  right: 26px;
+  height: 5px;
+  pointer-events: none;
+  background-image: radial-gradient(circle, #fff8d6 0 1.8px, #ffd166 2.2px 2.8px, transparent 3.4px);
+  background-size: 18px 5px;
+  background-repeat: repeat-x;
+  filter: drop-shadow(0 0 4px rgba(255, 209, 102, 0.85));
 }
 
 .ws10-editorial-sheet .ws9-shell-header > div {
@@ -2854,6 +2886,25 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
   flex: 0 0 auto;
   min-width: 44px;
   min-height: 44px;
+  border-radius: 10px !important;
+  border: 2px solid #f2a922 !important;
+  background: linear-gradient(180deg, #fffdf7 0%, #efe0c2 100%) !important;
+  color: #2b1307 !important;
+  font-size: 22px !important;
+  font-weight: 900 !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 6px rgba(18, 8, 3, 0.45) !important;
+}
+
+.ws9-modal-backdrop.ws10-hub-submodal {
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(24, 12, 6, 0.42) 0%,
+    rgba(16, 8, 4, 0.72) 100%
+  ) !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 .ws10-editorial-body {
@@ -3418,35 +3469,59 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
 }
 
 @media (max-width: 600px) and (orientation: portrait) {
+  .ws9-modal-backdrop.ws12-plinko-modal-backdrop,
+  .ws9-modal-backdrop:has(.ws12-plinko-stage) {
+    align-items: flex-end !important;
+    padding: 156px 6px 6px !important;
+  }
   .ws9-plinko-stage.ws12-plinko-stage {
-    max-height: min(696px, calc(100dvh - 80px)) !important;
+    max-height: calc(100dvh - 162px) !important;
+  }
+  .ws12-plinko-shell-body {
+    overflow-y: hidden !important;
   }
   .ws12-plinko-board {
-    max-width: 266px;
-    aspect-ratio: 360 / 456 !important;
+    min-height: 0 !important;
+    max-width: 294px !important;
+    height: 252px !important;
+    aspect-ratio: auto !important;
   }
 }
 
 @media (max-height: 700px) and (orientation: portrait) {
+  .ws9-modal-backdrop.ws12-plinko-modal-backdrop,
   .ws9-modal-backdrop:has(.ws12-plinko-stage) {
-    align-items: center !important;
-    padding: 4px 6px !important;
+    align-items: flex-end !important;
+    padding: 146px 6px 4px !important;
   }
   .ws9-plinko-stage.ws12-plinko-stage {
-    max-height: calc(100dvh - 8px) !important;
+    max-height: calc(100dvh - 150px) !important;
   }
   .ws12-plinko-shell-header {
-    padding: 4px 8px !important;
+    padding: 3px 8px !important;
   }
   .ws12-plinko-shell-body {
-    padding: 4px 6px 5px !important;
+    padding: 3px 6px 4px !important;
+    overflow-y: hidden !important;
   }
   .ws12-plinko-panel {
-    gap: 4px;
+    gap: 3px;
+  }
+  .ws12-plinko-status-row {
+    padding: 2px 7px;
+  }
+  .ws12-plinko-chute-wrap {
+    padding: 3px 4px;
+    gap: 3px;
+  }
+  .ws12-plinko-rail-track {
+    height: 12px;
   }
   .ws12-plinko-board {
-    max-width: 222px !important;
-    aspect-ratio: 360 / 412 !important;
+    min-height: 0 !important;
+    max-width: 282px !important;
+    height: 204px !important;
+    aspect-ratio: auto !important;
   }
   .ws12-plinko-drop-btn {
     min-height: 48px;
@@ -3455,8 +3530,8 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
     display: none;
   }
   .ws12-plinko-result-banner {
-    min-height: 30px;
-    padding: 3px 8px;
+    min-height: 28px;
+    padding: 2px 8px;
   }
 }
 
@@ -4961,5 +5036,65 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
     letter-spacing: -0.04em !important;
   }
 }
+
+/* Wave 4 Hardware Console Polish for SHOWROOM & GAME MODES */
+.ws9-showroom-shell.ws12-showroom-shell {
+  border: 3px solid #f2a922 !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 248, 220, 0.65),
+    0 0 0 2.5px #3b1c0c,
+    0 20px 48px rgba(18, 8, 3, 0.78) !important;
+}
+
+.ws12-showroom-header,
+.ws12-plinko-shell-header {
+  position: relative;
+  padding-top: 10px !important;
+  border-bottom: 2.5px solid #f2a922 !important;
+}
+
+.ws12-showroom-header::before,
+.ws12-plinko-shell-header::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 22px;
+  right: 22px;
+  height: 5px;
+  pointer-events: none;
+  background-image: radial-gradient(circle, #fff8d6 0 1.8px, #ffd166 2.2px 2.8px, transparent 3.4px);
+  background-size: 18px 5px;
+  background-repeat: repeat-x;
+  filter: drop-shadow(0 0 4px rgba(255, 209, 102, 0.85));
+}
+
+.ws10-editorial-row {
+  border: 2px solid #d9a441;
+  border-left-width: 6px;
+  box-shadow:
+    inset 0 1.5px 0 #ffffff,
+    0 3px 0 rgba(92, 48, 27, 0.32),
+    0 6px 14px rgba(28, 12, 4, 0.14);
+}
+
+.ws10-editorial-row-icon {
+  border: 1.5px solid #f2a922;
+}
+
+@media (max-width: 520px) {
+  .ws10-editorial-body {
+    padding: 10px 12px 14px !important;
+    gap: 8px !important;
+  }
+  .ws10-editorial-list {
+    gap: 6px !important;
+  }
+  .ws10-editorial-row {
+    min-height: 54px;
+    padding: 9px 11px;
+    gap: 10px;
+  }
+}
+
 
 

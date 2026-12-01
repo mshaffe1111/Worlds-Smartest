@@ -2835,8 +2835,13 @@
   }
 }
 
-/* Compact Mobile Portrait (`390x660`) — Zero Scroll! */
+/* Compact Mobile Portrait (`390x660`) — Zero Scroll & Zero Wing-Arch Collision! */
 @media (max-height: 700px) and (orientation: portrait) {
+  .wst7-gremlin-backdrop {
+    padding-top: 146px;
+    padding-bottom: 6px;
+  }
+
   .wst7-turntable-pedestal {
     height: 10px;
   }
@@ -2844,11 +2849,28 @@
   .wst7-platter-floor-reflection {
     height: 10px;
   }
+
   .wst7-wheel-stage,
   .wst7-gremlin-stage {
     margin-top: auto;
-    margin-bottom: 4px;
-    gap: 6px;
+    margin-bottom: 2px;
+    gap: 5px;
+  }
+
+  .wst7-gremlin-header {
+    padding: 4px 12px 5px;
+    gap: 2px;
+  }
+
+  .wst7-gremlin-header .wst7-kicker-ribbon {
+    padding: 2px 12px;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+
+  .wst7-gremlin-header .wst7-pyl-heat-pill {
+    padding: 2px 9px;
+    font-size: 13px;
   }
 
   .wst7-curtain-proscenium {
@@ -2857,9 +2879,13 @@
     gap: 8px;
   }
 
-  .wst7-wheel-headline,
-  .wst7-gremlin-headline {
+  .wst7-wheel-headline {
     font-size: clamp(22px, 6vw, 30px);
+  }
+
+  .wst7-gremlin-headline {
+    font-size: clamp(19px, 5.2vw, 24px);
+    line-height: 1.02;
   }
 
   .wst7-wheel-cabinet {
@@ -2868,20 +2894,26 @@
   }
 
   .wst7-gremlin-board-frame {
-    padding: 7px;
-    gap: 5px;
-    grid-template-rows: repeat(4, minmax(54px, auto));
+    padding: 5px;
+    gap: 4px;
+    grid-template-rows: repeat(4, minmax(49px, 52px));
   }
 
   .wst7-pyl-square {
-    min-height: 54px;
-    padding: 4px 3px;
+    min-height: 49px;
+    padding: 2px 2px;
   }
 
   .wst7-gremlin-controls,
   .wst7-wheel-controls {
-    gap: 7px;
+    gap: 5px;
     width: 100%;
+  }
+
+  .wst7-gremlin-controls .wst7-btn-pyl-stop,
+  .wst7-gremlin-controls .wst7-btn-pyl-pass {
+    min-height: 48px;
+    padding: 6px 12px;
   }
 }
 

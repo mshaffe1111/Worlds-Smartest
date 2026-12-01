@@ -2191,5 +2191,1116 @@ export function buildTier1Tests() {
         };
       },
     },
+
+    // =========================================================================
+    // V13: Living Color 8-Way Scrabble Chain Grid + Live Rebound Pot Suite
+    // =========================================================================
+    {
+      id: 'T1-V13-01',
+      tier: 1,
+      feature: 'V13',
+      minRelease: 4,
+      title: 'v13: 8-way Scrabble Chain (Solo -> Bridge Merge -> Diagonal 4-Chain) + 3D circuit bars + zero-clip mobile',
+      viewports: ['1440x900', '390x844', '390x660'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+
+        const settleAndDismissToBoard = async (forceRivalMiss = true) => {
+          const deadline = Date.now() + 16_000;
+          let seededForTurn = -1;
+          while (Date.now() < deadline) {
+            const st = await browser.evalFn((forceMiss) => {
+              const tel = window.__WS_V7__?.getTelemetry?.() || {};
+              const p = tel.phase;
+              const noSale = document.querySelector('button[data-action="bargain-no-sale"]');
+              if (noSale) { noSale.click(); return { act: 'NO_SALE', p }; }
+              const passBtn = document.querySelector('button[data-action="rebound-steal-pass"]');
+              if (passBtn) { passBtn.click(); return { act: 'PASS_STEAL', p }; }
+              const card = document.querySelector('.ws7-theater-card');
+              if (card) {
+                if (forceMiss && typeof window.__WS_V7__?.peekRivalTargetIndex === 'function') {
+                  const rIdx = window.__WS_V7__.peekRivalTargetIndex();
+                  if (typeof rIdx === 'number') {
+                    const tn = tel.turnNumber;
+                    const rem = (tn * 29 + rIdx * 19 + 7) % 100;
+                    window.__WS_V7__.setMatchSeed((197 - rem) % 100);
+                  }
+                }
+                card.click();
+                return { act: 'CARD', p, tn: tel.turnNumber };
+              }
+              const chy = document.querySelector('.ws7-rival-chyron:not(.ws7-hidden)');
+              if (chy) { chy.click(); return { act: 'CHYRON', p }; }
+              const pylBank = document.querySelector('.wst7-pyl-bank-btn:not([disabled])');
+              if (pylBank) { pylBank.click(); return { act: 'PYL_BANK', p }; }
+              const cur = document.querySelector('.wst7-curtain-arch-btn:not([disabled])');
+              if (cur) { cur.click(); return { act: 'CURTAIN', p }; }
+              const whl = document.querySelector('button[data-action="spin-big-wheel"]:not([disabled])');
+              if (whl) { whl.click(); return { act: 'WHEEL', p }; }
+              return { act: p, p, tn: tel.turnNumber };
+            }, forceRivalMiss);
+            if (st?.tn) seededForTurn = st.tn;
+            if (st?.act === 'BOARD_SELECT') {
+              await sleep(340);
+              return;
+            }
+            await sleep(140);
+          }
+          const ph = await browser.evalJs('window.__WS_V7__?.getTelemetry?.()?.phase');
+          throw new Error(`Did not return to BOARD_SELECT (stuck in phase=${ph}, lastTurn=${seededForTurn})`);
+        };
+
+        // Helper: click an open tile and claim it cleanly (retries if a random 25% non-choice Showcase toy missed!)
+        const claimTileCleanly = async (tileIndex, { checkStakesRegex = null, checkBridgeBadge = false } = {}) => {
+          for (let tries = 0; tries < 3; tries++) {
+            await sleep(240);
+            const pt = await browser.evalFn((idx) => {
+              const t = window.__WS_V7__.getTelemetry();
+              return (t.tileScreenPoints || []).find((p) => p.index === idx) || null;
+            }, tileIndex);
+            if (!pt) throw new Error(`Tile ${tileIndex} missing from telemetry`);
+            if (pt.state === 'CLAIMED_PLAYER') return;
+            if (pt.state !== 'OPEN' && pt.state !== 'BLITZ_SURVIVOR') {
+              throw new Error(`Tile ${tileIndex} not open before claim: ${JSON.stringify(pt)}`);
+            }
+            await browser.mouseClick(pt.clientX, pt.clientY);
+            // Dismiss pre-clue Curtain or Big Wheel if present and wait for Question Monitor to actually open!
+            const opened = await (async () => {
+              const dl = Date.now() + 10_000;
+              const startedAt = Date.now();
+              let retried = false;
+              while (Date.now() < dl) {
+                const ph = await browser.evalJs(`(() => {
+                  const cur = document.querySelector('.wst7-curtain-arch-btn:not([disabled])');
+                  if (cur) { cur.click(); return 'CURTAIN'; }
+                  const whl = document.querySelector('button[data-action="spin-big-wheel"]:not([disabled])');
+                  if (whl) { whl.click(); return 'WHEEL'; }
+                  const p = window.__WS_V7__?.getTelemetry?.()?.phase || '';
+                  const mounted = Boolean(document.querySelector('.ws7-question-stage:not(.ws7-hidden) #ws7-toy-mount [data-toy-id]'));
+                  return p === 'QUESTION_OPEN' && mounted ? 'QUESTION_READY' : p;
+                })()`);
+                if (ph === 'QUESTION_READY') return true;
+                if (!retried && ph === 'BOARD_SELECT' && Date.now() - startedAt > 900) {
+                  retried = true;
+                  const fresh = await browser.evalFn(
+                    (idx) => (window.__WS_V7__.getTelemetry().tileScreenPoints || []).find((p) => p.index === idx) || null,
+                    tileIndex,
+                  );
+                  if (fresh) await browser.mouseClick(fresh.clientX, fresh.clientY);
+                }
+                await sleep(160);
+              }
+              return false;
+            })();
+            if (!opened) throw new Error(`Clicking tile ${tileIndex} did not reach QUESTION_OPEN`);
+
+            if (checkStakesRegex && tries === 0) {
+              const meta = await browser.evalJs(
+                '(document.querySelector(".ws7-clue-meta-line")?.textContent || "").trim()',
+              );
+              if (!checkStakesRegex.test(meta)) {
+                throw new Error(`Expected Question Monitor stakes matching ${checkStakesRegex}, got "${meta}"`);
+              }
+            }
+
+            // Force 100% Rival Rebound Miss (roll01 = 0.97) on `tileIndex` if a random 25% non-choice Showcase toy misses!
+            // (If player hits, `settleAndDismissToBoard` sets exact 0.97 miss seed for Rival's normal turn right on `.ws7-theater-card`!)
+            await browser.evalFn((idx) => {
+              const tel = window.__WS_V7__.getTelemetry();
+              const rem = (tel.turnNumber * 43 + idx * 23 + 17) % 100;
+              window.__WS_V7__.setMatchSeed((197 - rem) % 100);
+            }, tileIndex);
+
+            await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: true });
+
+            if (checkBridgeBadge) {
+              const badgeRes = await browser.waitFor(
+                'Boolean(document.querySelector("[data-role=\\"chain-payout-breakdown\\"]")) && /BRIDGE MERGE/i.test(document.querySelector("[data-role=\\"chain-payout-breakdown\\"]")?.textContent || "")',
+                3_000,
+              );
+              // Only require badge if we actually scored (4-choice hit)
+              const claimedNow = await browser.evalFn(
+                (idx) => (window.__WS_V7__.getTelemetry().tileScreenPoints || []).find((p) => p.index === idx)?.state,
+                tileIndex,
+              );
+              if (claimedNow === 'CLAIMED_PLAYER' && !badgeRes) {
+                throw new Error('Post-answer reveal drawer missing BRIDGE MERGE chain payout badge');
+              }
+            }
+
+            await settleAndDismissToBoard(true);
+            const afterState = await browser.evalFn(
+              (idx) => (window.__WS_V7__.getTelemetry().tileScreenPoints || []).find((p) => p.index === idx)?.state,
+              tileIndex,
+            );
+            if (afterState === 'CLAIMED_PLAYER') return;
+          }
+          throw new Error(`Failed to claim tile ${tileIndex} after 3 attempts`);
+        };
+
+        // Pick a clean non-VIP-bluff 4-tile geometry on 4x3 Classic Tote (horizontal & vertical island-merge quartets!)
+        const quartet = await browser.evalJs(`(() => {
+          const pts = window.__WS_V7__.getTelemetry().tileScreenPoints || [];
+          const openClean = (idx) => {
+            const p = pts.find(t => t.index === idx);
+            return p && p.state === 'OPEN' && p.tvTwistV9 !== 'VIP_BLUFF' && p.tvTwist !== 'SHOWCASE_BONUS' && p.tvTwist !== 'PRESS_LUCK_SPIN';
+          };
+          const openNonVip = (idx) => {
+            const p = pts.find(t => t.index === idx);
+            return p && p.state === 'OPEN' && p.tvTwistV9 !== 'VIP_BLUFF';
+          };
+          const candidates = [
+            { a: 0, b: 2, bridge: 1, fourth: 5 },
+            { a: 1, b: 3, bridge: 2, fourth: 6 },
+            { a: 4, b: 6, bridge: 5, fourth: 1 },
+            { a: 5, b: 7, bridge: 6, fourth: 2 },
+            { a: 8, b: 10, bridge: 9, fourth: 5 },
+            { a: 9, b: 11, bridge: 10, fourth: 6 },
+            { a: 0, b: 8, bridge: 4, fourth: 5 },
+            { a: 1, b: 9, bridge: 5, fourth: 4 },
+            { a: 2, b: 10, bridge: 6, fourth: 5 },
+            { a: 3, b: 11, bridge: 7, fourth: 6 },
+          ];
+          // Pass 1: ALL 4 tiles are OPEN and clean (no Vault/VIP/Showcase/PYL)
+          for (const c of candidates) {
+            if (openClean(c.a) && openClean(c.b) && openClean(c.bridge) && openClean(c.fourth)) return c;
+          }
+          // Pass 2: a, b, fourth are OPEN & non-VIP; bridge is non-VIP (may unlock from a if LOCKED_VAULT)
+          for (const c of candidates) {
+            const bridgeTile = pts.find(t => t.index === c.bridge);
+            const bridgeOk = bridgeTile && bridgeTile.tvTwistV9 !== 'VIP_BLUFF';
+            if (openNonVip(c.a) && openNonVip(c.b) && bridgeOk && openNonVip(c.fourth)) return c;
+          }
+          return candidates[0];
+        })()`);
+
+        // Turn 1: Claim Island #1 (`quartet.a`, Solo 1.0x)
+        await claimTileCleanly(quartet.a, { checkStakesRegex: /MISS:/i });
+
+        // Turn 2: Claim non-adjacent Island #2 (`quartet.b`)
+        await claimTileCleanly(quartet.b);
+
+        // Turn 3: Verify Double-Bridge Island Merge math on `quartet.bridge` (merges Island {a} + Island {b}!)
+        const bridgeEval = await browser.evalFn(
+          (idx) => window.__WS_V7__.evalScrabbleChain(idx, 'PLAYER'),
+          quartet.bridge,
+        );
+        if (
+          bridgeEval.clusterSize !== 3 ||
+          bridgeEval.multiplier !== 1.5 ||
+          bridgeEval.chainFlatBonus !== 200 ||
+          bridgeEval.adjacentOwnedCount !== 2 ||
+          bridgeEval.mergedIslandCount !== 2 ||
+          !bridgeEval.isIslandMerge ||
+          bridgeEval.bridgeBonusCash !== 125
+        ) {
+          throw new Error(`Unexpected Double-Bridge Island Merge eval for quartet=${JSON.stringify(quartet)}: ${JSON.stringify(bridgeEval)}`);
+        }
+
+        await claimTileCleanly(quartet.bridge, {
+          checkStakesRegex: /BRIDGE\s+3-CHAIN/i,
+          checkBridgeBadge: true,
+        });
+
+        // Verify zero-clip Mobile Portrait (390x844 & 390x660) with live glowing 3D Peacock Cyan circuit bars on BOARD_SELECT
+        // (guaranteed before Turn 5 Act II Re-Rack clears Act I claims!)
+        for (const [vw, vh] of [[390, 844], [390, 660]]) {
+          await browser.setViewport(vw, vh, { mobile: true, dpr: 2 });
+          await sleep(280);
+          const mTel = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+          if ((mTel.scrabbleCircuitMeshes?.playerVisible ?? 0) < 1) {
+            throw new Error(`3D Scrabble circuit bars disappeared on Mobile Portrait ${vw}x${vh}`);
+          }
+          await assertTopHudR1Aligned(browser);
+          await assertStageLayoutR1Aligned(browser, {
+            requireCrown: true,
+            requireNoLegacyClutter: true,
+            mobileMode: true,
+          });
+        }
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await sleep(280);
+
+        // Turn 4: Verify Diagonal + Vertical 4-Chain (`quartet.fourth`, touching 2–3 owned tiles -> 2.0x +$400!)
+        const fourthEval = await browser.evalFn(
+          (idx) => window.__WS_V7__.evalScrabbleChain(idx, 'PLAYER'),
+          quartet.fourth,
+        );
+        if (
+          fourthEval.clusterSize !== 4 ||
+          fourthEval.multiplier !== 2.0 ||
+          fourthEval.chainFlatBonus !== 400 ||
+          fourthEval.adjacentOwnedCount < 2
+        ) {
+          throw new Error(`Unexpected 4-Chain diagonal eval: ${JSON.stringify(fourthEval)}`);
+        }
+
+        // Capture live 4-Chain + >=4 glowing 3D circuit bars right on claim (before any Turn 5 Act II Re-Rack!)
+        let peakFourthTel = null;
+        for (let tries = 0; tries < 3; tries++) {
+          const pt = await browser.evalFn((idx) => {
+            const t = window.__WS_V7__.getTelemetry();
+            return (t.tileScreenPoints || []).find((p) => p.index === idx) || null;
+          }, quartet.fourth);
+          if (!pt || (pt.state !== 'OPEN' && pt.state !== 'BLITZ_SURVIVOR')) break;
+          await browser.mouseClick(pt.clientX, pt.clientY);
+          const opened = await browser.waitFor(
+            'window.__WS_V7__?.getTelemetry?.()?.phase === "QUESTION_OPEN" && Boolean(document.querySelector(".ws7-question-stage:not(.ws7-hidden) #ws7-toy-mount [data-toy-id]"))',
+            8_000,
+          );
+          if (!opened) throw new Error(`Fourth tile ${quartet.fourth} did not open QUESTION_OPEN`);
+          await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: true });
+          await browser.waitFor('Boolean(document.querySelector(".ws7-theater-card"))', 4_000);
+          const snap = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+          if ((snap.scrabbleChains?.playerMaxChain ?? 0) >= 4) {
+            peakFourthTel = snap;
+            await settleAndDismissToBoard(true);
+            break;
+          }
+          await settleAndDismissToBoard(true);
+        }
+
+        if (
+          !peakFourthTel ||
+          (peakFourthTel.scrabbleChains?.playerMaxChain ?? 0) < 4 ||
+          (peakFourthTel.scrabbleCircuitMeshes?.playerVisible ?? 0) < 4
+        ) {
+          throw new Error(
+            `Expected 4+ chain & >=4 glowing 3D Peacock Cyan circuit bars, got chains=${JSON.stringify(peakFourthTel?.scrabbleChains)}, meshes=${JSON.stringify(peakFourthTel?.scrabbleCircuitMeshes)}`,
+          );
+        }
+
+        return {
+          status: 'PASS',
+          metrics: {
+            quartet,
+            bridgeEval: {
+              clusterSize: bridgeEval.clusterSize,
+              mult: bridgeEval.multiplier,
+              flat: bridgeEval.chainFlatBonus,
+              bridge: bridgeEval.bridgeBonusCash,
+              islands: bridgeEval.mergedIslandCount,
+            },
+            fourthCluster: peakFourthTel.scrabbleChains.playerMaxChain,
+            playerCircuitBars: peakFourthTel.scrabbleCircuitMeshes.playerVisible,
+          },
+          detail: `Verified Solo -> Bridge Merge (+$125) -> Diagonal 4-Chain (2.0x +$400) with ${peakFourthTel.scrabbleCircuitMeshes.playerVisible} glowing 3D bars across Desktop & Mobile`,
+        };
+      },
+    },
+    {
+      id: 'T1-V13-02',
+      tier: 1,
+      feature: 'V13',
+      minRelease: 4,
+      title: 'v13: Player Miss -> $0 deducted + Full Tile Value into Rebound Pot + Rival Rebound Shot (Hit & Miss paths)',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+
+        const waitBoardClean = async () => {
+          const dl = Date.now() + 14_000;
+          while (Date.now() < dl) {
+            const act = await browser.evalJs(`(() => {
+              const noSale = document.querySelector('button[data-action="bargain-no-sale"]');
+              if (noSale) { noSale.click(); return 'NO_SALE'; }
+              const passBtn = document.querySelector('button[data-action="rebound-steal-pass"]');
+              if (passBtn) { passBtn.click(); return 'PASS_STEAL'; }
+              const card = document.querySelector('.ws7-theater-card');
+              if (card) { card.click(); return 'CARD'; }
+              const chy = document.querySelector('.ws7-rival-chyron:not(.ws7-hidden)');
+              if (chy) { chy.click(); return 'CHYRON'; }
+              const pylBank = document.querySelector('.wst7-pyl-bank-btn:not([disabled])');
+              if (pylBank) { pylBank.click(); return 'PYL'; }
+              return window.__WS_V7__?.getTelemetry?.()?.phase || '';
+            })()`);
+            if (act === 'BOARD_SELECT') {
+              await sleep(340);
+              return;
+            }
+            await sleep(140);
+          }
+          throw new Error('Timed out returning to BOARD_SELECT in T1-V13-02');
+        };
+
+        // Turn 1 (guaranteed 4-choice TOY_01): Bank real cash so we can prove $0 is deducted on miss!
+        await browser.clickBoardTileFromTelemetry();
+        await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: true });
+        await waitBoardClean();
+        const afterTurn1 = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+        if (afterTurn1.playerMatchScore <= 0) {
+          throw new Error(`Expected banked score > 0 after Turn 1 hit, got ${afterTurn1.playerMatchScore}`);
+        }
+
+        // Helper: open a clean classic tile, verify 4-choice so oracle(false) guarantees a true MISS,
+        // seed Rival Rebound Shot for exact Hit (roll01=0.05) or Miss (roll01=0.97), and assert!
+        const executeMissReboundCase = async (wantRivalReboundHit) => {
+          for (let attempt = 0; attempt < 5; attempt++) {
+            const pick = await browser.evalJs(`(() => {
+              const tel = window.__WS_V7__.getTelemetry();
+              const clean = (tel.tileScreenPoints || []).filter(
+                p => p.state === 'OPEN' && p.tvTwist === 'NONE' && p.tvTwistV9 === 'NONE'
+              );
+              const fallback = (tel.tileScreenPoints || []).filter(
+                p => p.state === 'OPEN' && p.tvTwistV9 !== 'VIP_BLUFF' && p.tvTwist !== 'BIG_WHEEL_SPIN' && p.tvTwist !== 'MYSTERY_CURTAIN' && p.tvTwist !== 'SHOWCASE_BONUS'
+              );
+              const pt = clean[0] || fallback[0] || null;
+              return pt ? { pt, rivalBefore: tel.rivalMatchScore, turn: tel.turnNumber } : null;
+            })()`);
+            if (!pick) throw new Error('No clean open tile available for Miss Rebound test');
+
+            await browser.mouseClick(pick.pt.clientX, pick.pt.clientY);
+            const opened = await (async () => {
+              const dl = Date.now() + 8_000;
+              const startedAt = Date.now();
+              let retried = false;
+              while (Date.now() < dl) {
+                const st = await browser.evalJs(`(() => {
+                  const cur = document.querySelector('.wst7-curtain-arch-btn:not([disabled])');
+                  if (cur) { cur.click(); return 'CURTAIN'; }
+                  const whl = document.querySelector('button[data-action="spin-big-wheel"]:not([disabled])');
+                  if (whl) { whl.click(); return 'WHEEL'; }
+                  const p = window.__WS_V7__?.getTelemetry?.()?.phase || '';
+                  const mounted = Boolean(document.querySelector('.ws7-question-stage:not(.ws7-hidden) #ws7-toy-mount [data-toy-id]'));
+                  return p === 'QUESTION_OPEN' && mounted ? 'QUESTION_READY' : p;
+                })()`);
+                if (st === 'QUESTION_READY') return true;
+                if (!retried && st === 'BOARD_SELECT' && Date.now() - startedAt > 900) {
+                  retried = true;
+                  const fresh = await browser.evalFn(
+                    (idx) => (window.__WS_V7__.getTelemetry().tileScreenPoints || []).find((p) => p.index === idx) || null,
+                    pick.pt.index,
+                  );
+                  if (fresh) await browser.mouseClick(fresh.clientX, fresh.clientY);
+                }
+                await sleep(150);
+              }
+              return false;
+            })();
+            if (!opened) throw new Error(`Tile ${pick.pt.index} did not open QUESTION_OPEN`);
+
+            const qCheck = await browser.evalJs(`(() => {
+              const tel = window.__WS_V7__.getTelemetry();
+              const choices = document.querySelectorAll('#ws7-toy-mount [data-choice-idx]').length;
+              const toyId = document.querySelector('#ws7-toy-mount [data-toy-id]')?.getAttribute('data-toy-id') || '';
+              return { bankedBefore: tel.playerMatchScore, potBefore: tel.reboundPotCash, choices, toyId };
+            })()`);
+
+            // Only 4-choice classic clues guarantee deterministic miss via oracle(false)
+            if (qCheck.choices !== 4 || (qCheck.toyId !== 'TOY_01_KNIFE_SWITCH' && qCheck.toyId !== 'TOY_02_CONFIDENCE_PNEUMATIC')) {
+              await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: true });
+              await waitBoardClean();
+              continue;
+            }
+
+            // Set deterministic seed for Rival Rebound Shot on (turnNumber, pick.pt.index)
+            await browser.evalFn(({ idx, hit }) => {
+              const tel = window.__WS_V7__.getTelemetry();
+              const rem = (tel.turnNumber * 43 + idx * 23 + 17) % 100;
+              const target = hit ? 105 : 197;
+              window.__WS_V7__.setMatchSeed((target - rem) % 100);
+            }, { idx: pick.pt.index, hit: wantRivalReboundHit });
+
+            await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: false });
+
+            // Immediately verify $0 deducted & Rebound Pot grew by at least tile base value!
+            const sawMissPot = await browser.waitFor(
+              `window.__WS_V7__?.getTelemetry?.()?.reboundPotCash >= ${qCheck.potBefore + 150} && window.__WS_V7__?.getTelemetry?.()?.playerMatchScore === ${qCheck.bankedBefore}`,
+              4_000,
+            );
+            if (!sawMissPot) {
+              const snap = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+              throw new Error(
+                `Expected $0 deducted and pot >= ${qCheck.potBefore + 150} on miss (toy=${qCheck.toyId}): ${JSON.stringify({ bankedBefore: qCheck.bankedBefore, score: snap.playerMatchScore, pot: snap.reboundPotCash })}`,
+              );
+            }
+
+            // Wait for Rival Rebound Shot choreography to finish cleanly
+            await waitBoardClean();
+
+            const after = await browser.evalFn((idx) => {
+              const tel = window.__WS_V7__.getTelemetry();
+              const t = (tel.tileScreenPoints || []).find((p) => p.index === idx);
+              const flap = document.querySelector('.ws7-rebound-flap:not(.ws7-hidden)');
+              return {
+                playerMatchScore: tel.playerMatchScore,
+                rivalMatchScore: tel.rivalMatchScore,
+                reboundPotCash: tel.reboundPotCash,
+                tileState: t?.state,
+                flapText: flap ? (flap.textContent || '').trim() : '',
+              };
+            }, pick.pt.index);
+
+            if (after.playerMatchScore !== qCheck.bankedBefore) {
+              throw new Error(`Banked cash was altered on miss! before=${qCheck.bankedBefore}, after=${after.playerMatchScore}`);
+            }
+
+            if (wantRivalReboundHit) {
+              if (after.tileState !== 'CLAIMED_RIVAL') {
+                throw new Error(`Expected Rival Rebound Hit to claim square as CLAIMED_RIVAL, got ${after.tileState}`);
+              }
+              if (after.reboundPotCash !== 0) {
+                throw new Error(`Expected Rival Rebound Hit to scoop pot to $0, got $${after.reboundPotCash}`);
+              }
+              if (after.rivalMatchScore <= pick.rivalBefore + 150) {
+                throw new Error(`Expected Rival score to jump by claim + pot: ${pick.rivalBefore} -> ${after.rivalMatchScore}`);
+              }
+              return { bankedPreserved: qCheck.bankedBefore, rivalGain: after.rivalMatchScore - pick.rivalBefore };
+            } else {
+              if (after.tileState !== 'OPEN') {
+                throw new Error(`Expected missed tile to stay OPEN when Rival also misses rebound, got ${after.tileState}`);
+              }
+              if (after.reboundPotCash < 150 || !/REBOUND\s+\+\$/i.test(after.flapText)) {
+                throw new Error(`Expected Live Rebound Pot to stay hot in HUD flap, got ${JSON.stringify(after)}`);
+              }
+              return { bankedPreserved: qCheck.bankedBefore, hotPot: after.reboundPotCash };
+            }
+          }
+          throw new Error(`Could not find a 4-choice clue across 5 attempts for wantRivalReboundHit=${wantRivalReboundHit}`);
+        };
+
+        const hitRes = await executeMissReboundCase(true);
+        const missRes = await executeMissReboundCase(false);
+
+        return {
+          status: 'PASS',
+          metrics: {
+            bankedPreserved: missRes.bankedPreserved,
+            rivalGainOnReboundHit: hitRes.rivalGain,
+            hotPotAfterDoubleMiss: missRes.hotPot,
+          },
+          detail: `Verified $0 deducted on miss, Rival Rebound Hit (+$${hitRes.rivalGain} & CLAIMED_RIVAL), and Double-Miss hot pot ($${missRes.hotPot})`,
+        };
+      },
+    },
+    {
+      id: 'T1-V13-03',
+      tier: 1,
+      feature: 'V13',
+      minRelease: 4,
+      title: 'v13: Rival Miss -> Live Rebound Pot grows + Interactive Player Rebound Steal (PASS SAFE & STEAL SQUARE)',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+
+        const triggerGuaranteedRivalMissPrompt = async () => {
+          for (let attempt = 0; attempt < 5; attempt++) {
+            await sleep(320);
+            const pt = await browser.evalJs(`(() => {
+              const pts = window.__WS_V7__.getTelemetry().tileScreenPoints || [];
+              return pts.find(p => p.state === 'OPEN' && p.tvTwist === 'NONE' && p.tvTwistV9 === 'NONE')
+                || pts.find(p => p.state === 'OPEN' && p.tvTwistV9 !== 'VIP_BLUFF' && p.tvTwist !== 'PRESS_LUCK_SPIN' && p.tvTwist !== 'BIG_WHEEL_SPIN' && p.tvTwist !== 'MYSTERY_CURTAIN' && p.tvTwist !== 'SHOWCASE_BONUS')
+                || null;
+            })()`);
+            if (!pt) throw new Error('No clean open tile available for T1-V13-03');
+            await browser.mouseClick(pt.clientX, pt.clientY);
+            const qOpen = await (async () => {
+              const dl = Date.now() + 8_000;
+              const startedAt = Date.now();
+              let retried = false;
+              while (Date.now() < dl) {
+                const st = await browser.evalJs(`(() => {
+                  const p = window.__WS_V7__?.getTelemetry?.()?.phase || '';
+                  const mounted = Boolean(document.querySelector('.ws7-question-stage:not(.ws7-hidden) #ws7-toy-mount [data-toy-id]'));
+                  return p === 'QUESTION_OPEN' && mounted ? 'QUESTION_READY' : p;
+                })()`);
+                if (st === 'QUESTION_READY') return true;
+                if (!retried && st === 'BOARD_SELECT' && Date.now() - startedAt > 900) {
+                  retried = true;
+                  const fresh = await browser.evalFn(
+                    (idx) => (window.__WS_V7__.getTelemetry().tileScreenPoints || []).find((p) => p.index === idx) || null,
+                    pt.index,
+                  );
+                  if (fresh) await browser.mouseClick(fresh.clientX, fresh.clientY);
+                }
+                await sleep(150);
+              }
+              return false;
+            })();
+            if (!qOpen) throw new Error(`Tile ${pt.index} did not open QUESTION_OPEN`);
+
+            await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: true });
+
+            // Wait for Post-Answer Theater Card so we can peek the EXACT tile Rival is about to target!
+            const sawCard = await browser.waitFor('Boolean(document.querySelector(".ws7-theater-card"))', 4_000);
+            if (!sawCard) throw new Error('Post-answer theater card did not appear');
+
+            // Check if Player actually scored (needed to run normal Rival turn, not Rival Rebound Shot)
+            const scoredThisTurn = await browser.evalFn(
+              (idx) => (window.__WS_V7__.getTelemetry().tileScreenPoints || []).find((p) => p.index === idx)?.state === 'CLAIMED_PLAYER',
+              pt.index,
+            );
+            if (!scoredThisTurn) {
+              // Random 25% non-choice Showcase toy missed; dismiss cleanly & retry next clean tile
+              const dl = Date.now() + 12_000;
+              while (Date.now() < dl) {
+                const act = await browser.evalJs(`(() => {
+                  const card = document.querySelector('.ws7-theater-card');
+                  if (card) { card.click(); return 'CARD'; }
+                  const chy = document.querySelector('.ws7-rival-chyron:not(.ws7-hidden)');
+                  if (chy) { chy.click(); return 'CHY'; }
+                  const noSale = document.querySelector('button[data-action="bargain-no-sale"]');
+                  if (noSale) { noSale.click(); return 'NOSALE'; }
+                  return window.__WS_V7__?.getTelemetry?.()?.phase || '';
+                })()`);
+                if (act === 'BOARD_SELECT') break;
+                await sleep(140);
+              }
+              continue;
+            }
+
+            // Compute EXACT seed for Rival's chosen tile so roll01 = 0.97 (guaranteed honest Rival Miss!)
+            await browser.evalJs(`(() => {
+              const tel = window.__WS_V7__.getTelemetry();
+              const rIdx = window.__WS_V7__.peekRivalTargetIndex();
+              if (typeof rIdx === 'number') {
+                const rem = (tel.turnNumber * 29 + rIdx * 19 + 7) % 100;
+                window.__WS_V7__.setMatchSeed((197 - rem) % 100);
+              }
+            })()`);
+            await browser.evalJs('document.querySelector(".ws7-theater-card")?.click()');
+
+            // Fast-forward Rival miss animation cleanly until REBOUND_STEAL_PROMPT mounts!
+            const dl = Date.now() + 12_000;
+            while (Date.now() < dl) {
+              const st = await browser.evalJs(`(() => {
+                const p = window.__WS_V7__?.getTelemetry?.()?.phase || '';
+                if (p === 'REBOUND_STEAL_PROMPT') return 'REBOUND_STEAL_PROMPT';
+                const noSale = document.querySelector('button[data-action="bargain-no-sale"]');
+                if (noSale) { noSale.click(); return 'NOSALE'; }
+                const chy = document.querySelector('.ws7-rival-chyron:not(.ws7-hidden)');
+                if (chy) { chy.click(); return 'CHY'; }
+                return p;
+              })()`);
+              if (st === 'REBOUND_STEAL_PROMPT') return true;
+              await sleep(120);
+            }
+            const stuckPhase = await browser.evalJs('window.__WS_V7__?.getTelemetry?.()?.phase');
+            throw new Error(`Did not reach REBOUND_STEAL_PROMPT after seeded Rival Miss (phase=${stuckPhase})`);
+          }
+          throw new Error('Could not trigger REBOUND_STEAL_PROMPT across 5 attempts');
+        };
+
+        // Path 1: Rival misses -> Rebound Steal prompt appears -> Click PASS SAFE -> Pot stays hot!
+        await triggerGuaranteedRivalMissPrompt();
+        const promptInfo = await browser.evalJs(`(() => {
+          const accept = document.querySelector('button[data-action="rebound-steal-accept"]');
+          const pass = document.querySelector('button[data-action="rebound-steal-pass"]');
+          const ar = accept ? accept.getBoundingClientRect() : null;
+          const pr = pass ? pass.getBoundingClientRect() : null;
+          return {
+            pot: window.__WS_V7__.getTelemetry().reboundPotCash,
+            acceptH: ar ? Math.round(ar.height) : 0,
+            passH: pr ? Math.round(pr.height) : 0,
+          };
+        })()`);
+        if (promptInfo.pot < 150 || promptInfo.acceptH < 44 || promptInfo.passH < 44) {
+          throw new Error(`Invalid Rebound Steal prompt geometry or pot: ${JSON.stringify(promptInfo)}`);
+        }
+        await browser.clickSelector('button[data-action="rebound-steal-pass"]');
+        const backAfterPass = await browser.waitFor(
+          'window.__WS_V7__?.getTelemetry?.()?.phase === "BOARD_SELECT"',
+          8_000,
+        );
+        if (!backAfterPass) throw new Error('Clicking PASS SAFE did not return to BOARD_SELECT');
+        const potAfterPass = await browser.evalJs('window.__WS_V7__.getTelemetry().reboundPotCash');
+        if (potAfterPass < 150) {
+          throw new Error(`Expected Rebound Pot to remain hot after PASS SAFE, got $${potAfterPass}`);
+        }
+
+        // Path 2: Rival misses again -> Click STEAL SQUARE & POT! -> Answer right -> Claim square & scoop pot!
+        await triggerGuaranteedRivalMissPrompt();
+        const beforeSteal = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+        await browser.clickSelector('button[data-action="rebound-steal-accept"]');
+        const qOpen = await browser.waitFor(
+          'window.__WS_V7__?.getTelemetry?.()?.phase === "QUESTION_OPEN"',
+          6_000,
+        );
+        if (!qOpen) throw new Error('Clicking STEAL SQUARE & POT did not open QUESTION_OPEN');
+        const flare = await browser.evalJs(
+          '(document.querySelector(".ws7-twist-flare-strip")?.textContent || "").trim()',
+        );
+        if (!/REBOUND STEAL/i.test(flare)) {
+          throw new Error(`Expected REBOUND STEAL flare header, got "${flare}"`);
+        }
+        await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: true });
+        await browser.waitFor('Boolean(document.querySelector(".ws7-theater-card"))', 4_000);
+        const stealBadges = await browser.evalJs(
+          'Array.from(document.querySelectorAll(".ws13-reveal-chain-pill")).map((el) => (el.textContent || "").trim())',
+        );
+        if (stealBadges.some((b) => /POT SCOOPED \+\$/i.test(b))) {
+          throw new Error(`Rebound Steal reveal badge double-counted tile cash: ${JSON.stringify(stealBadges)}`);
+        }
+        // Dismiss steal reveal card & any mid-match bargain to return cleanly to BOARD_SELECT
+        const backAfterSteal = await (async () => {
+          const dl = Date.now() + 12_000;
+          while (Date.now() < dl) {
+            const st = await browser.evalJs(`(() => {
+              const card = document.querySelector('.ws7-theater-card');
+              if (card) { card.click(); return 'CARD'; }
+              const noSale = document.querySelector('button[data-action="bargain-no-sale"]');
+              if (noSale) { noSale.click(); return 'NOSALE'; }
+              return window.__WS_V7__?.getTelemetry?.()?.phase || '';
+            })()`);
+            if (st === 'BOARD_SELECT') return true;
+            await sleep(140);
+          }
+          return false;
+        })();
+        if (!backAfterSteal) throw new Error('Rebound Steal clue did not return cleanly to BOARD_SELECT');
+
+        const afterSteal = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+        const stealGain = afterSteal.playerMatchScore - beforeSteal.playerMatchScore;
+        if (afterSteal.reboundPotCash !== 0 || stealGain < beforeSteal.reboundPotCash) {
+          throw new Error(
+            `Rebound Steal did not scoop pot + claim square: beforePot=${beforeSteal.reboundPotCash}, afterPot=${afterSteal.reboundPotCash}, gain=${stealGain}`,
+          );
+        }
+        if ((afterSteal.correctCountInMatch ?? 0) > (afterSteal.cluesAnsweredInMatch ?? 0)) {
+          throw new Error(
+            `Rebound Steal corrupted match accuracy (>100%): ${afterSteal.correctCountInMatch}/${afterSteal.cluesAnsweredInMatch}`,
+          );
+        }
+
+        return {
+          status: 'PASS',
+          metrics: {
+            potAfterPass,
+            stealGain,
+            accuracyRatio: `${afterSteal.correctCountInMatch}/${afterSteal.cluesAnsweredInMatch}`,
+            stealBadges,
+            promptBtnHeights: [promptInfo.acceptH, promptInfo.passH],
+          },
+          detail: `Verified Rival Miss -> Live Rebound Pot -> PASS SAFE ($${potAfterPass} stays hot) & STEAL SQUARE (+$${stealGain}, acc=${afterSteal.correctCountInMatch}/${afterSteal.cluesAnsweredInMatch})`,
+        };
+      },
+    },
+    {
+      id: 'T1-V13-04',
+      tier: 1,
+      feature: 'V13',
+      minRelease: 4,
+      title: 'v13: 2-Player Couch Showdown builds dual Peacock Cyan (P1) & Cerise/Tangerine (P2) 3D Scrabble Chains + Miss-to-Pot',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await openGameModesAndClick(browser, 'couch-party');
+        const setupReady = await browser.waitFor('Boolean(document.querySelector(".wsc8-launch-paddle"))', 8_000);
+        if (!setupReady) throw new Error('2P Couch setup sheet did not open');
+        // Select 10-Turn Prime-Time Show so we have generous headroom for dual chains + miss verification!
+        await browser.evalJs('document.querySelector("button.wsc8-rocker-btn[data-turns=\\"10\\"]")?.click()');
+        await sleep(120);
+        await browser.clickSelector('.wsc8-launch-paddle');
+
+        const waitCouchBoard = async () => {
+          const deadline = Date.now() + 14_000;
+          while (Date.now() < deadline) {
+            await browser.dismissPreBoardOverlays({ maxSteps: 2 });
+            const st = await browser.evalJs(`(() => {
+              const p = window.__WS_V7__?.getTelemetry?.()?.phase;
+              const noSale = document.querySelector('button[data-action="bargain-no-sale"]');
+              if (noSale) { noSale.click(); return 'NOSALE'; }
+              const card = document.querySelector('.ws7-theater-card');
+              if (card) { card.click(); return 'CARD'; }
+              const handoff = document.querySelector('.wsc8-backdrop button, .wsc8-handoff-btn');
+              if (handoff) { handoff.click(); return 'HANDOFF'; }
+              const pylBank = document.querySelector('.wst7-pyl-bank-btn:not([disabled])');
+              if (pylBank) { pylBank.click(); return 'PYL_BANK'; }
+              const pylSpin = document.querySelector('.wst7-pyl-stop-btn:not([disabled]), .wst7-pyl-spin-btn:not([disabled]), .wst7-gremlin-stage button:not([disabled])');
+              if (pylSpin) { pylSpin.click(); return 'PYL_SPIN'; }
+              const cur = document.querySelector('.wst7-curtain-arch-btn:not([disabled])');
+              if (cur) { cur.click(); return 'CURTAIN'; }
+              const whl = document.querySelector('button[data-action="spin-big-wheel"]:not([disabled])');
+              if (whl) { whl.click(); return 'WHEEL'; }
+              return p;
+            })()`);
+            if (st === 'BOARD_SELECT') {
+              const clearBackdrop = await browser.waitFor(
+                '!document.querySelector(".wsc8-backdrop, .wsv8-ccb-overlay, .ws7-theater-card")',
+                2_000,
+              );
+              if (clearBackdrop) {
+                await sleep(340);
+                return;
+              }
+            }
+            await sleep(150);
+          }
+          const diag = await browser.evalJs(`(() => ({
+            phase: window.__WS_V7__?.getTelemetry?.()?.phase,
+            turn: window.__WS_V7__?.getTelemetry?.()?.turnNumber,
+            btns: Array.from(document.querySelectorAll('#ui-root button:not([disabled])')).map(b => (b.innerText || b.className || '').trim().slice(0, 40)).slice(0, 8),
+          }))()`);
+          throw new Error(`2P Couch did not reach BOARD_SELECT (${JSON.stringify(diag)})`);
+        };
+
+        await waitCouchBoard();
+
+        // Dynamically pick an open tile that extends `owner`'s chain without boxing in the other podium!
+        const playCouchTurn = async (owner, wantCorrect) => {
+          const pt = await browser.evalFn((own) => {
+            const tel = window.__WS_V7__.getTelemetry();
+            const pts = (tel.tileScreenPoints || []).filter(
+              (p) => p.state === 'OPEN' && p.tvTwistV9 !== 'VIP_BLUFF' && p.tvTwist !== 'SHOWCASE_BONUS' && p.tvTwist !== 'BIG_WHEEL_SPIN' && p.tvTwist !== 'MYSTERY_CURTAIN' && p.tvTwist !== 'PRESS_LUCK_SPIN',
+            );
+            const fallback = (tel.tileScreenPoints || []).filter((p) => p.state === 'OPEN');
+            const pool = pts.length > 0 ? pts : fallback;
+            const opp = own === 'PLAYER' ? 'RIVAL' : 'PLAYER';
+            const selfAlreadyChained = own === 'PLAYER'
+              ? (tel.scrabbleChains?.playerMaxChain ?? 0) >= 2
+              : (tel.scrabbleChains?.rivalMaxChain ?? 0) >= 2;
+            const oppAlreadyChained = opp === 'PLAYER'
+              ? (tel.scrabbleChains?.playerMaxChain ?? 0) >= 2
+              : (tel.scrabbleChains?.rivalMaxChain ?? 0) >= 2;
+            let best = null;
+            for (const p of pool) {
+              const selfEv = window.__WS_V7__.evalScrabbleChain(p.index, own);
+              const oppEv = window.__WS_V7__.evalScrabbleChain(p.index, opp);
+              // If self already has a 2-chain and opponent still needs one, avoid taking tiles adjacent to opponent!
+              const score = selfAlreadyChained && !oppAlreadyChained
+                ? -oppEv.clusterSize * 100 + selfEv.clusterSize
+                : selfEv.clusterSize * 100 - oppEv.clusterSize * 10;
+              if (!best || score > best.score) {
+                best = { p, score };
+              }
+            }
+            return best ? best.p : null;
+          }, owner);
+          if (!pt) throw new Error(`No open tile found in Couch 2P for ${owner}`);
+
+          await browser.mouseClick(pt.clientX, pt.clientY);
+          const opened = await (async () => {
+            const dl = Date.now() + 9_000;
+            let retriedClick = false;
+            const startedAt = Date.now();
+            while (Date.now() < dl) {
+              const st = await browser.evalJs(`(() => {
+                const cur = document.querySelector('.wst7-curtain-arch-btn:not([disabled])');
+                if (cur) { cur.click(); return 'CURTAIN'; }
+                const whl = document.querySelector('button[data-action="spin-big-wheel"]:not([disabled])');
+                if (whl) { whl.click(); return 'WHEEL'; }
+                const hm = document.querySelector('button[data-action="hotmic-handoff-ready"]');
+                if (hm) { hm.click(); return 'HOTMIC'; }
+                const p = window.__WS_V7__?.getTelemetry?.()?.phase || '';
+                const mounted = Boolean(document.querySelector('.ws7-question-stage:not(.ws7-hidden) #ws7-toy-mount [data-toy-id]'));
+                return p === 'QUESTION_OPEN' && mounted ? 'QUESTION_READY' : p;
+              })()`);
+              if (st === 'QUESTION_READY') return true;
+              if (!retriedClick && st === 'BOARD_SELECT' && Date.now() - startedAt > 900) {
+                retriedClick = true;
+                const fresh = await browser.evalFn(
+                  (idx) => (window.__WS_V7__.getTelemetry().tileScreenPoints || []).find((p) => p.index === idx) || null,
+                  pt.index,
+                );
+                if (fresh) await browser.mouseClick(fresh.clientX, fresh.clientY);
+              }
+              await sleep(150);
+            }
+            return false;
+          })();
+          if (!opened) throw new Error('Couch 2P tile click did not reach QUESTION_OPEN');
+
+          const qInfo = await browser.evalJs(`(() => {
+            const tel = window.__WS_V7__.getTelemetry();
+            const choices = document.querySelectorAll('#ws7-toy-mount [data-choice-idx]').length;
+            const toyId = document.querySelector('#ws7-toy-mount [data-toy-id]')?.getAttribute('data-toy-id') || '';
+            return { choices, toyId, p1Score: tel.playerMatchScore, p2Score: tel.rivalMatchScore, pot: tel.reboundPotCash };
+          })()`);
+
+          await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect });
+          await waitCouchBoard();
+          return { pt, qInfo };
+        };
+
+        // Run alternating P1 / P2 turns until BOTH P1 and P2 achieve >= 2-Chain with visible 3D circuit bars!
+        let activeIdx = 0; // 0 = P1 ('PLAYER'), 1 = P2 ('RIVAL')
+        let bothChained = false;
+        let afterChains = null;
+        for (let step = 0; step < 10; step++) {
+          const owner = activeIdx === 0 ? 'PLAYER' : 'RIVAL';
+          await playCouchTurn(owner, true);
+          activeIdx = activeIdx === 0 ? 1 : 0;
+          afterChains = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+          if (
+            (afterChains.scrabbleChains?.playerMaxChain ?? 0) >= 2 &&
+            (afterChains.scrabbleChains?.rivalMaxChain ?? 0) >= 2 &&
+            (afterChains.scrabbleCircuitMeshes?.playerVisible ?? 0) >= 1 &&
+            (afterChains.scrabbleCircuitMeshes?.rivalVisible ?? 0) >= 1
+          ) {
+            bothChained = true;
+            break;
+          }
+        }
+
+        if (!bothChained || !afterChains) {
+          throw new Error(
+            `Expected dual P1 & P2 chains + 3D bars in Couch 2P: chains=${JSON.stringify(afterChains?.scrabbleChains)}, meshes=${JSON.stringify(afterChains?.scrabbleCircuitMeshes)}`,
+          );
+        }
+
+        // Next 4-choice turn: deliberate MISS -> verify $0 deducted from active podium & Rebound Pot >= $150!
+        let verifiedCouchMiss = false;
+        let missPot = 0;
+        for (let mTry = 0; mTry < 5; mTry++) {
+          const owner = activeIdx === 0 ? 'PLAYER' : 'RIVAL';
+          const { qInfo } = await playCouchTurn(owner, false);
+          const afterMiss = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+          const beforeScore = activeIdx === 0 ? qInfo.p1Score : qInfo.p2Score;
+          const afterScore = activeIdx === 0 ? afterMiss.playerMatchScore : afterMiss.rivalMatchScore;
+          activeIdx = activeIdx === 0 ? 1 : 0;
+          if (qInfo.choices === 4 && (qInfo.toyId === 'TOY_01_KNIFE_SWITCH' || qInfo.toyId === 'TOY_02_CONFIDENCE_PNEUMATIC')) {
+            if (afterScore !== beforeScore || afterMiss.reboundPotCash < qInfo.pot + 150) {
+              throw new Error(
+                `Couch 2P miss violated $0 deduction or Rebound Pot (toy=${qInfo.toyId}): before=${beforeScore}, after=${afterScore}, pot=${qInfo.pot}->${afterMiss.reboundPotCash}`,
+              );
+            }
+            verifiedCouchMiss = true;
+            missPot = afterMiss.reboundPotCash;
+            break;
+          }
+        }
+        if (!verifiedCouchMiss) {
+          throw new Error('Could not verify 4-choice miss in Couch 2P across 4 attempts');
+        }
+
+        return {
+          status: 'PASS',
+          metrics: {
+            p1Chain: afterChains.scrabbleChains.playerMaxChain,
+            p2Chain: afterChains.scrabbleChains.rivalMaxChain,
+            p1Bars: afterChains.scrabbleCircuitMeshes.playerVisible,
+            p2Bars: afterChains.scrabbleCircuitMeshes.rivalVisible,
+            missPot,
+          },
+          detail: `Couch 2P verified dual P1 (${afterChains.scrabbleCircuitMeshes.playerVisible} Cyan bar) & P2 (${afterChains.scrabbleCircuitMeshes.rivalVisible} Cerise bar) chains + $${missPot} miss pot`,
+        };
+      },
+    },
+    {
+      id: 'T1-V13-05',
+      tier: 1,
+      feature: 'V13',
+      minRelease: 4,
+      title: 'v13: VIP Bluff honors Scrabble Chain + Rebound Pot + $0 miss deduction, and Tiered Ziggurat builds 3D sloped chains',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        const settleClean = async (forceRivalMiss = true) => {
+          const dl = Date.now() + 14_000;
+          while (Date.now() < dl) {
+            const act = await browser.evalFn((forceMiss) => {
+              const tel = window.__WS_V7__?.getTelemetry?.() || {};
+              document.querySelector('button[data-action="bargain-no-sale"]')?.click();
+              document.querySelector('button[data-action="rebound-steal-pass"]')?.click();
+              const card = document.querySelector('.ws7-theater-card');
+              if (card) {
+                if (forceMiss && typeof window.__WS_V7__?.peekRivalTargetIndex === 'function') {
+                  const rIdx = window.__WS_V7__.peekRivalTargetIndex();
+                  if (typeof rIdx === 'number') {
+                    const rem = (tel.turnNumber * 29 + rIdx * 19 + 7) % 100;
+                    window.__WS_V7__.setMatchSeed((197 - rem) % 100);
+                  }
+                }
+                card.click();
+                return 'CARD';
+              }
+              document.querySelector('.ws7-rival-chyron:not(.ws7-hidden)')?.click();
+              document.querySelector('.wst7-pyl-bank-btn:not([disabled])')?.click();
+              document.querySelector('.wst7-curtain-arch-btn:not([disabled])')?.click();
+              document.querySelector('button[data-action="spin-big-wheel"]:not([disabled])')?.click();
+              return tel.phase || '';
+            }, forceRivalMiss);
+            if (act === 'BOARD_SELECT') {
+              await sleep(320);
+              return;
+            }
+            await sleep(140);
+          }
+          throw new Error('Timed out returning to BOARD_SELECT in T1-V13-05');
+        };
+
+        const openTileToQuestion = async (tileIndex) => {
+          await sleep(240);
+          const pt = await browser.evalFn(
+            (idx) => (window.__WS_V7__.getTelemetry().tileScreenPoints || []).find((p) => p.index === idx) || null,
+            tileIndex,
+          );
+          if (!pt || pt.state !== 'OPEN') throw new Error(`Tile ${tileIndex} not OPEN: ${JSON.stringify(pt)}`);
+          await browser.mouseClick(pt.clientX, pt.clientY);
+          const dl = Date.now() + 10_000;
+          const startedAt = Date.now();
+          let retried = false;
+          while (Date.now() < dl) {
+            const st = await browser.evalJs(`(() => {
+              const cur = document.querySelector('.wst7-curtain-arch-btn:not([disabled])');
+              if (cur) { cur.click(); return 'CURTAIN'; }
+              const whl = document.querySelector('button[data-action="spin-big-wheel"]:not([disabled])');
+              if (whl) { whl.click(); return 'WHEEL'; }
+              const p = window.__WS_V7__?.getTelemetry?.()?.phase || '';
+              const mounted = Boolean(document.querySelector('.ws7-question-stage:not(.ws7-hidden) #ws7-toy-mount [data-toy-id]'));
+              return p === 'QUESTION_OPEN' && mounted ? 'QUESTION_READY' : p;
+            })()`);
+            if (st === 'QUESTION_READY') return;
+            if (!retried && st === 'BOARD_SELECT' && Date.now() - startedAt > 900) {
+              retried = true;
+              const fresh = await browser.evalFn(
+                (idx) => (window.__WS_V7__.getTelemetry().tileScreenPoints || []).find((p) => p.index === idx) || null,
+                tileIndex,
+              );
+              if (fresh) await browser.mouseClick(fresh.clientX, fresh.clientY);
+            }
+            await sleep(150);
+          }
+          throw new Error(`Tile ${tileIndex} did not reach QUESTION_OPEN`);
+        };
+
+        // Part A: Test BOTH VIP_BLUFF Win (Chain + Pot Scoop) and Loss ($0 deducted + Pot Drop + Rival Rebound)
+        const outcomes = { win: null, loss: null };
+        for (const pickBtn of ['button.is-trust', 'button.is-bluff']) {
+          await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+          await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+          await enterCampaignBoard(browser);
+
+          const setup = await browser.evalJs(`(() => {
+            const pts = window.__WS_V7__.getTelemetry().tileScreenPoints || [];
+            const vip = pts.find((p) => p.state === 'OPEN' && p.tvTwistV9 === 'VIP_BLUFF');
+            if (!vip) return null;
+            const isGridAdj = (a, b) => {
+              const rA = Math.floor(a / 4), cA = a % 4;
+              const rB = Math.floor(b / 4), cB = b % 4;
+              return a !== b && Math.abs(rA - rB) <= 1 && Math.abs(cA - cB) <= 1;
+            };
+            const adjClean = pts.find(
+              (p) => isGridAdj(p.index, vip.index) && p.state === 'OPEN' && p.tvTwistV9 !== 'VIP_BLUFF' && p.tvTwist === 'NONE',
+            );
+            const adj = adjClean || pts.find(
+              (p) => isGridAdj(p.index, vip.index) && p.state === 'OPEN' && p.tvTwistV9 !== 'VIP_BLUFF',
+            );
+            return { vip, adj };
+          })()`);
+          if (!setup?.vip || !setup?.adj) {
+            throw new Error(`Missing VIP_BLUFF + adjacent open tile: ${JSON.stringify(setup)}`);
+          }
+
+          // Turn 1: Claim adjacent tile to build a live 2-Chain & seed Rival miss to seed Live Rebound Pot!
+          await openTileToQuestion(setup.adj.index);
+          await browser.answerCurrentClue({ waitMs: 360, oracle, wantCorrect: true });
+          await settleClean(true);
+
+          const beforeVip = await browser.evalFn((idx) => {
+            const tel = window.__WS_V7__.getTelemetry();
+            const pt = (tel.tileScreenPoints || []).find((p) => p.index === idx);
+            const chain = window.__WS_V7__.evalScrabbleChain(idx, 'PLAYER');
+            return { pt, score: tel.playerMatchScore, pot: tel.reboundPotCash, turn: tel.turnNumber, chain };
+          }, setup.vip.index);
+
+          // Ensure Rival Rebound Miss on VIP loss so we can verify pot grew cleanly
+          await browser.evalFn(({ idx, turn }) => {
+            const rem = (turn * 43 + idx * 23 + 17) % 100;
+            window.__WS_V7__.setMatchSeed((197 - rem) % 100);
+          }, { idx: setup.vip.index, turn: beforeVip.turn });
+
+          await browser.mouseClick(beforeVip.pt.clientX, beforeVip.pt.clientY);
+          const modalUp = await browser.waitFor('Boolean(document.querySelector(".ws9-vip-bluff-card"))', 6_000);
+          if (!modalUp) throw new Error('VIP Bluff modal did not open');
+
+          const btnTexts = await browser.evalJs(
+            'Array.from(document.querySelectorAll(".ws9-vip-bluff-card button")).map((b) => b.innerText.replace(/\\s+/g, " ").trim())',
+          );
+          if (btnTexts.some((t) => /-\$[0-9]/.test(t))) {
+            throw new Error(`VIP Bluff button still advertised negative cash deduction: ${JSON.stringify(btnTexts)}`);
+          }
+
+          await browser.clickSelector(`.ws9-vip-bluff-card ${pickBtn}`);
+          const won = await browser.waitFor('Boolean(document.querySelector(".ws12-vip-outcome-banner[data-won]"))', 2_000)
+            ? await browser.evalJs('document.querySelector(".ws12-vip-outcome-banner")?.getAttribute("data-won") === "true"')
+            : false;
+          await browser.evalJs('document.querySelector(".ws9-vip-bluff-card")?.click()');
+          await settleClean(true);
+
+          const afterVip = await browser.evalFn((idx) => {
+            const tel = window.__WS_V7__.getTelemetry();
+            const t = (tel.tileScreenPoints || []).find((p) => p.index === idx);
+            return {
+              score: tel.playerMatchScore,
+              pot: tel.reboundPotCash,
+              state: t?.state,
+              chains: tel.scrabbleChains,
+              meshes: tel.scrabbleCircuitMeshes,
+            };
+          }, setup.vip.index);
+
+          const delta = afterVip.score - beforeVip.score;
+          if (won) {
+            const minExpectedWin =
+              Math.round((beforeVip.pt.baseChips * beforeVip.chain.multiplier) / 25) * 25 +
+              beforeVip.chain.totalChainFlatCash +
+              beforeVip.pot;
+            if (delta < minExpectedWin || afterVip.state !== 'CLAIMED_PLAYER' || (afterVip.meshes?.playerVisible ?? 0) < 1) {
+              throw new Error(
+                `VIP Bluff WIN failed v13 chain/pot payout: delta=${delta}, minExpected=${minExpectedWin}, beforePot=${beforeVip.pot}, after=${JSON.stringify(afterVip)}`,
+              );
+            }
+            outcomes.win = { delta, minExpectedWin, bars: afterVip.meshes.playerVisible };
+          } else {
+            if (delta !== 0 || afterVip.pot < beforeVip.pot + beforeVip.pt.baseChips || afterVip.state !== 'OPEN') {
+              throw new Error(
+                `VIP Bluff LOSS violated $0 deduction or Rebound Pot drop: delta=${delta}, pot=${beforeVip.pot}->${afterVip.pot}, state=${afterVip.state}`,
+              );
+            }
+            outcomes.loss = { delta, potBefore: beforeVip.pot, potAfter: afterVip.pot };
+          }
+        }
+
+        if (!outcomes.win || !outcomes.loss) {
+          throw new Error(`Expected both VIP Bluff win & loss verification, got ${JSON.stringify(outcomes)}`);
+        }
+
+        // Part B: Verify Tiered Ziggurat (BOARD_10_SOVEREIGN_ZIGGURAT) cross-elevation 3D circuit bars!
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        await browser.evalJs('window.__WS_V7__.previewStageAndBoard("STAGE_10_SOVEREIGN_SANCTUM", "BOARD_10_SOVEREIGN_ZIGGURAT")');
+        await sleep(320);
+
+        // Claim Apex tile 0 (tierY=0.34), then an adjacent Mid Terrace tile (tierY=0.24)
+        await openTileToQuestion(0);
+        await browser.answerCurrentClue({ waitMs: 360, oracle, wantCorrect: true });
+        await settleClean(true);
+
+        for (let tries = 0; tries < 3; tries++) {
+          const midIdx = await browser.evalJs(`(() => {
+            const pts = window.__WS_V7__.getTelemetry().tileScreenPoints || [];
+            const cands = pts.filter((p) => p.state === 'OPEN' && p.tvTwistV9 !== 'VIP_BLUFF' && Math.abs(p.tierY - 0.24) < 0.02);
+            for (const c of cands) {
+              if (window.__WS_V7__.evalScrabbleChain(c.index, 'PLAYER').clusterSize >= 2) return c.index;
+            }
+            return null;
+          })()`);
+          if (typeof midIdx !== 'number') break;
+          await openTileToQuestion(midIdx);
+          await browser.answerCurrentClue({ waitMs: 360, oracle, wantCorrect: true });
+          await settleClean(true);
+          const done = await browser.evalJs('(window.__WS_V7__.getTelemetry().scrabbleCircuitMeshes?.playerVisible ?? 0) >= 1');
+          if (done) break;
+        }
+
+        const zigTel = await browser.evalJs('window.__WS_V7__.getTelemetry()');
+        if ((zigTel.scrabbleChains?.playerMaxChain ?? 0) < 2 || (zigTel.scrabbleCircuitMeshes?.playerVisible ?? 0) < 1) {
+          throw new Error(`Ziggurat cross-tier chain did not illuminate 3D sloped bar: ${JSON.stringify({ chains: zigTel.scrabbleChains, meshes: zigTel.scrabbleCircuitMeshes })}`);
+        }
+
+        return {
+          status: 'PASS',
+          metrics: { vipWin: outcomes.win, vipLoss: outcomes.loss, zigguratBars: zigTel.scrabbleCircuitMeshes.playerVisible },
+          detail: `Verified VIP Bluff v13 Win (+$${outcomes.win.delta} w/ chain+pot) & Loss ($0 lost, pot $${outcomes.loss.potBefore}->$${outcomes.loss.potAfter}) + Ziggurat cross-tier 3D circuit bar`,
+        };
+      },
+    },
   ];
 }

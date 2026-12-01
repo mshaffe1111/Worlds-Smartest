@@ -1908,6 +1908,7 @@ export class StudioAnnouncerControllerV7 {
   private readonly copyEl: HTMLParagraphElement | null = null;
   private readonly spectrumRuleEl: HTMLDivElement | null = null;
   private emceeSpriteLoaded = false;
+  private emceeSpriteLoadStarted = false;
 
   private readonly linesByEvent = new Map<AnnouncerEventIdV7, StudioAnnouncerLineSpecV7[]>();
   private readonly shuffleBags = new Map<string, StudioAnnouncerLineSpecV7[]>();
@@ -2027,20 +2028,22 @@ export class StudioAnnouncerControllerV7 {
       this.micEmblemEl = micEmblem;
       this.copyEl = copy;
       this.spectrumRuleEl = spectrumRule;
-
-      // Preload 1966 2x2 Illustrated Emcee Portrait Sheet cleanly
-      if (typeof Image !== 'undefined') {
-        const preloadImg = new Image();
-        preloadImg.onload = () => {
-          this.emceeSpriteLoaded = true;
-          if (!this.disposed && this.emceeMedallionEl) {
-            const currentMood = (this.emceeMedallionEl.dataset.mood as EmceeMoodV7) || 'POISED';
-            this.applyEmceeMedallionMood(currentMood);
-          }
-        };
-        preloadImg.src = EMCEE_MEDALLION_ASSET_V7;
-      }
     }
+  }
+
+  private ensureEmceeSpriteLoaded(): void {
+    if (this.emceeSpriteLoaded || this.emceeSpriteLoadStarted || typeof Image === 'undefined') return;
+    this.emceeSpriteLoadStarted = true;
+    const preloadImg = new Image();
+    preloadImg.crossOrigin = 'anonymous';
+    preloadImg.onload = () => {
+      this.emceeSpriteLoaded = true;
+      if (!this.disposed && this.emceeMedallionEl) {
+        const currentMood = (this.emceeMedallionEl.dataset.mood as EmceeMoodV7) || 'POISED';
+        this.applyEmceeMedallionMood(currentMood);
+      }
+    };
+    preloadImg.src = EMCEE_MEDALLION_ASSET_V7;
   }
 
   private applySpeakerPortrait(
@@ -2063,6 +2066,7 @@ export class StudioAnnouncerControllerV7 {
 
   private applyEmceeMedallionMood(mood: EmceeMoodV7): void {
     if (!this.emceeMedallionEl) return;
+    this.ensureEmceeSpriteLoaded();
     this.emceeMedallionEl.dataset.mood = mood;
     if (this.emceeSpriteLoaded) {
       this.emceeMedallionEl.style.backgroundImage = `url("${EMCEE_MEDALLION_ASSET_V7}")`;

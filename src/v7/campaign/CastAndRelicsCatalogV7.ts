@@ -169,7 +169,7 @@ export const CAST_PROFILES_V7: Record<CastIdV7, CastProfileV7> = {
     signatureTellText:
       'Twists her blue triage ballpoint pen cleanly between her fingers whenever a Truce square opens—honor her truce and she keeps the broadcast spotless.',
     cheatChannel: 'HONEST',
-    baseAccuracy: 0.48,
+    baseAccuracy: 0.52,
     playstyle: 'PROFESSOR',
     temperament: 'STEADY',
     seasonTier: 1,
@@ -190,7 +190,7 @@ export const CAST_PROFILES_V7: Record<CastIdV7, CastProfileV7> = {
     signatureTellText:
       'Lifts his brass inspection lens and cocks an ear toward the floor cables whenever Control Booth A juices a square—calm, rock-steady blocker who seals off your rows like a Manhattan circuit breaker.',
     cheatChannel: 'HONEST',
-    baseAccuracy: 0.52,
+    baseAccuracy: 0.55,
     playstyle: 'BLOCKER',
     temperament: 'STEADY',
     seasonTier: 1,
@@ -1314,17 +1314,17 @@ export const CAST_TV_GUIDE_BIOS_V7: Record<CastIdV7, string> = {
     'TV GUIDE CLOSE-UP: Standards & Practices’ sleepless investigator pays clean certified bounties to challengers who expose booth rigging on camera.',
 };
 
-/** Helper returning smooth onboarding Rival accuracy (Ep 1 48%, Ep 2 52%, Ep 3 55%, Ep 4 57% -> S04 85% Masterminds). */
+/** Helper returning smooth onboarding Rival accuracy (Ep 1 52%, Ep 2 55%, Ep 3 58%, Ep 4 60% -> S04 85% Masterminds). */
 export function getEpisodeRivalAccuracyV7(
   rivalId: RivalIdV7,
   episodeNumber: number,
 ): number {
   const base = CAST_PROFILES_V7[rivalId]?.baseAccuracy ?? 0.58;
-  if (episodeNumber <= 1) return Math.min(base, 0.48);
-  if (episodeNumber === 2) return Math.min(base, 0.52);
-  if (episodeNumber === 3) return Math.min(base, 0.55);
-  if (episodeNumber === 4) return Math.min(base, 0.57);
-  if (episodeNumber <= 6) return Math.min(base, 0.59);
+  if (episodeNumber <= 1) return Math.min(base, 0.52);
+  if (episodeNumber === 2) return Math.min(base, 0.55);
+  if (episodeNumber === 3) return Math.min(base, 0.58);
+  if (episodeNumber === 4) return Math.min(base, 0.6);
+  if (episodeNumber <= 6) return Math.min(base, 0.62);
   return base;
 }
 
@@ -1942,6 +1942,7 @@ export interface TurnEconomyInputV7 {
   readonly boothArrestsThisMatch?: number;
   readonly juryBoonChips?: number;
   readonly juryBaneMultPenalty?: number;
+  readonly chainMultBonus?: number;
   readonly isFinale?: boolean;
   readonly allowFinaleJackpot?: boolean;
 }
@@ -1984,7 +1985,9 @@ export function evaluateTurnEconomyV7(input: TurnEconomyInputV7): TurnEconomyBre
     Boolean(input.isFinale) &&
     Boolean(input.allowFinaleJackpot) &&
     (input.correctCountBeforeTurn ?? 0) >= 2;
-  const maxTotalMultCap = finaleJackpotUnlocked ? 4.5 : 3.5;
+  const chainMultBonus = Math.max(0, Number(input.chainMultBonus ?? 0));
+  const maxTotalMultCap =
+    (finaleJackpotUnlocked ? 4.5 : 3.5) + (chainMultBonus > 0 ? 2.0 : 0);
   const turnCashCap = Math.max(4500, rivalExpected * 2);
 
   let effectiveAccuracy = Math.max(0, Math.min(1, input.resolution.accuracyRatio));
@@ -2000,17 +2003,7 @@ export function evaluateTurnEconomyV7(input: TurnEconomyInputV7): TurnEconomyBre
   const scored = input.resolution.isCorrect || effectiveAccuracy >= 0.35;
 
   if (!scored) {
-    let penaltyCash = 0;
-    if (input.waiver?.stageVice === 'DOUBLE_OR_NOTHING') {
-      const baseSting = relicIds.has('relic_ribbon_mic_windscreen') ? 50 : 100;
-      if (relicIds.has('relic_ribbon_mic_windscreen')) {
-        triggeredRelicIds.push('relic_ribbon_mic_windscreen');
-      }
-      penaltyCash = Math.min(Math.max(0, Math.floor(input.playerMatchScore)), baseSting);
-      if (penaltyCash > 0) {
-        notes.push(`Double-or-Nothing miss penalty: -$${penaltyCash}`);
-      }
-    }
+    // v13 Rebound Pot Law: NEVER deduct banked cash on a board miss!
     return {
       scored: false,
       baseChips: 0,
@@ -2028,8 +2021,8 @@ export function evaluateTurnEconomyV7(input: TurnEconomyInputV7): TurnEconomyBre
       turnCashCap,
       wasCapped: false,
       turnCash: 0,
-      penaltyCash,
-      netCashDelta: -penaltyCash,
+      penaltyCash: 0,
+      netCashDelta: 0,
       cleanSideDividend: 0,
       contrabandSideCut: 0,
       nextStreak: 0,
@@ -2373,7 +2366,7 @@ export function evaluateTurnEconomyV7(input: TurnEconomyInputV7): TurnEconomyBre
       maxTotalMultCap,
       Math.max(
         1.0,
-        1.0 + boardMult + waiverMult + relicMult + foilMult + regimeMult - banePenalty,
+        1.0 + boardMult + chainMultBonus + waiverMult + relicMult + foilMult + regimeMult - banePenalty,
       ),
     ).toFixed(2),
   );

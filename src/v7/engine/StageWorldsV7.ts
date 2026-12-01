@@ -4384,9 +4384,21 @@ export function buildStageWorldV7(
   const wrapUv = wrapCycGeom.getAttribute('uv') as THREE.BufferAttribute;
   const rgbaColors = new Float32Array(wrapUv.count * 4);
   for (let u = 0; u < wrapUv.count; u++) {
-    const ux = 1.0 - wrapUv.getX(u);
+    const t = 1.0 - wrapUv.getX(u);
+    let ux = t;
+    if (stageId === 'STAGE_01_IBC_DAYTIME_FUNK') {
+      // Constant-slope 1:1 wings on Stage-Left (audience + Norelco camera) & Stage-Right (studio panels + Booth),
+      // tucking the empty bleacher gap (`0.262..0.56`) cleanly behind the opaque center 3D Tote Board (`t = 0.30..0.44`)!
+      if (t <= 0.3) {
+        ux = (t / 0.3) * 0.26;
+      } else if (t < 0.44) {
+        ux = 0.26 + ((t - 0.3) / 0.14) * 0.32;
+      } else {
+        ux = 0.58 + ((t - 0.44) / 0.56) * 0.42;
+      }
+    }
     wrapUv.setX(u, ux);
-    const edgeDist = Math.min(ux, 1.0 - ux);
+    const edgeDist = Math.min(t, 1.0 - t);
     const edgeFade = THREE.MathUtils.smoothstep(edgeDist, 0.0, 0.065);
     rgbaColors[u * 4 + 0] = 1.0;
     rgbaColors[u * 4 + 1] = 1.0;
@@ -5053,22 +5065,22 @@ export function buildStageWorldV7(
   );
   const challengerPodium = challengerRig.group;
   challengerPodium.name = 'ChallengerPodium_1v1';
-  challengerPodium.position.set(-3.44, 0, -0.22);
+  challengerPodium.position.set(-3.5, 0, -0.22);
   challengerPodium.rotation.y = 0.34;
   challengerPodium.scale.setScalar(0.86);
 
   const championRig = buildContestantPodium1966('CHAMPION', 'DELGADO', 0xc8372d, '#C8372D', 0xffbf3c);
   const championPodium = championRig.group;
   championPodium.name = 'ChampionPodium_1v1';
-  championPodium.position.set(3.14, 0, -0.18);
+  championPodium.position.set(3.16, 0, -0.18);
   championPodium.rotation.y = -0.34;
   championPodium.scale.setScalar(0.86);
 
-  // Grant Bellamy's Sleek Mid-Century Walnut & Brass Host Lectern + Waist-Up 1966 Standee
+  // Grant Bellamy's Sleek Mid-Century Walnut & Brass Host Lectern + Circular Brushed-Brass Medallion
   const hostLectern = new THREE.Group();
   hostLectern.name = 'GrantBellamyHostLectern';
-  hostLectern.position.set(-2.64, 0, -0.04);
-  hostLectern.rotation.y = 0.24;
+  hostLectern.position.set(-2.55, 0, -0.04);
+  hostLectern.rotation.y = 0.22;
   hostLectern.scale.setScalar(0.8);
   hostLectern.add(createContactShadowDisc({ radius: 0.44, opacity: 0.54, yOffset: 0.004 }));
   const lecBase = createFilletedShaft({ radius: 0.26, topRadius: 0.11, height: 0.09, material: goldMat });
@@ -5085,52 +5097,128 @@ export function buildStageWorldV7(
   lecDesk.rotation.x = 0.22;
   const lecFrontApron = createChamferedBox({
     width: 0.52,
-    height: 0.34,
+    height: 0.54,
     depth: 0.055,
     cornerRadius: 0.04,
     material: walnutMat,
   });
-  lecFrontApron.position.set(0, 0.84, 0.14);
+  lecFrontApron.position.set(0, 0.74, 0.14);
   const lecBrassTrim = createChamferedBox({
     width: 0.46,
-    height: 0.24,
+    height: 0.2,
     depth: 0.03,
     cornerRadius: 0.03,
     material: goldMat,
     castShadow: false,
   });
-  lecBrassTrim.position.set(0, 0.84, 0.165);
+  lecBrassTrim.position.set(0, 0.89, 0.165);
   let hostNameplateTex: THREE.CanvasTexture | null = null;
+  let hostMedallionCanvas: HTMLCanvasElement | null = null;
+  let hostMedallionTex: THREE.CanvasTexture | null = null;
+  const paintBellamyMedallionFace = (
+    sourceImg?: CanvasImageSource | null,
+    srcW = 0,
+    srcH = 0,
+    cropMode: 'STANDEE_BUST' | 'QUADRANT_PORTRAIT' = 'STANDEE_BUST',
+  ): void => {
+    if (!hostMedallionCanvas) return;
+    const mctx = hostMedallionCanvas.getContext('2d');
+    if (!mctx) return;
+    const s = hostMedallionCanvas.width;
+    const r = s * 0.5;
+    mctx.clearRect(0, 0, s, s);
+    const bg = mctx.createRadialGradient(r, r * 0.84, s * 0.06, r, r, r);
+    bg.addColorStop(0, '#FFE499');
+    bg.addColorStop(0.46, '#008B94');
+    bg.addColorStop(1, '#0A4E56');
+    mctx.fillStyle = bg;
+    mctx.beginPath();
+    mctx.arc(r, r, r, 0, Math.PI * 2);
+    mctx.fill();
+    // Warm 1966 sunburst rays inside circular brass cameo
+    mctx.save();
+    mctx.translate(r, r);
+    mctx.fillStyle = 'rgba(255, 226, 130, 0.22)';
+    for (let i = 0; i < 12; i++) {
+      mctx.beginPath();
+      const a0 = (i * Math.PI) / 6 - 0.09;
+      const a1 = (i * Math.PI) / 6 + 0.09;
+      mctx.moveTo(0, 0);
+      mctx.lineTo(Math.cos(a0) * r, Math.sin(a0) * r);
+      mctx.lineTo(Math.cos(a1) * r, Math.sin(a1) * r);
+      mctx.closePath();
+      mctx.fill();
+    }
+    mctx.restore();
+    if (sourceImg && srcW > 0 && srcH > 0) {
+      mctx.save();
+      mctx.beginPath();
+      mctx.arc(r, r, r * 0.94, 0, Math.PI * 2);
+      mctx.clip();
+      const qW = srcW * 0.5;
+      const qH = srcH * 0.5;
+      if (cropMode === 'QUADRANT_PORTRAIT') {
+        // Single-face top-left quadrant of `grant_bellamy.jpg` (zero 2x2 contact sheet!)
+        mctx.drawImage(sourceImg, qW * 0.1, qH * 0.03, qW * 0.8, qH * 0.8, 0, s * 0.04, s, s);
+      } else {
+        // Single-face head-and-bowtie crop from top-left pose of `standee_grant_4pose.webp`
+        mctx.drawImage(sourceImg, qW * 0.13, qH * 0.02, qW * 0.66, qH * 0.66, s * 0.03, s * 0.05, s * 0.94, s * 0.94);
+      }
+      mctx.restore();
+    }
+    mctx.strokeStyle = '#FFD966';
+    mctx.lineWidth = 6;
+    mctx.beginPath();
+    mctx.arc(r, r, r - 4, 0, Math.PI * 2);
+    mctx.stroke();
+    if (hostMedallionTex) hostMedallionTex.needsUpdate = true;
+  };
   if (typeof document !== 'undefined') {
     const npc = document.createElement('canvas');
     npc.width = 256;
-    npc.height = 128;
+    npc.height = 112;
     const npctx = npc.getContext('2d');
     if (npctx) {
       npctx.fillStyle = '#F6EDDA';
-      npctx.fillRect(0, 0, 256, 128);
+      npctx.fillRect(0, 0, 256, 112);
       npctx.fillStyle = '#D99B26';
-      npctx.fillRect(8, 8, 240, 44);
+      npctx.fillRect(8, 8, 240, 38);
       npctx.strokeStyle = '#6E3B23';
       npctx.lineWidth = 5;
-      npctx.strokeRect(5, 5, 246, 118);
+      npctx.strokeRect(5, 5, 246, 102);
       npctx.fillStyle = '#FFFDF7';
-      npctx.font = '900 24px "Jost", Arial, sans-serif';
+      npctx.font = '900 22px "Jost", Arial, sans-serif';
       npctx.textAlign = 'center';
       npctx.textBaseline = 'middle';
-      npctx.fillText('EMCEE', 128, 31, 224);
+      npctx.fillText('EMCEE', 128, 28, 224);
       npctx.fillStyle = '#141B29';
-      npctx.font = '900 38px "Jost", Arial, sans-serif';
-      npctx.fillText('BELLAMY', 128, 88, 228);
+      npctx.font = '900 35px "Jost", Arial, sans-serif';
+      npctx.fillText('BELLAMY', 128, 76, 228);
     }
     hostNameplateTex = new THREE.CanvasTexture(npc);
     hostNameplateTex.colorSpace = THREE.SRGBColorSpace;
     const npMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.42, 0.2),
+      new THREE.PlaneGeometry(0.42, 0.175),
       new THREE.MeshBasicMaterial({ map: hostNameplateTex, toneMapped: false }),
     );
-    npMesh.position.set(0, 0.84, 0.184);
+    npMesh.position.set(0, 0.89, 0.184);
     hostLectern.add(npMesh);
+
+    hostMedallionCanvas = document.createElement('canvas');
+    hostMedallionCanvas.width = 192;
+    hostMedallionCanvas.height = 192;
+    hostMedallionTex = new THREE.CanvasTexture(hostMedallionCanvas);
+    hostMedallionTex.colorSpace = THREE.SRGBColorSpace;
+    paintBellamyMedallionFace(null);
+    const bellamyMedallionRig = createCircularPortraitMedallionRig({
+      radius: 0.118,
+      standinTexture: hostMedallionTex,
+      walnutMaterial: walnutMat,
+      brassMaterial: goldMat,
+      name: 'GrantBellamyLecternBrassMedallion1966',
+    });
+    bellamyMedallionRig.group.position.set(0, 0.62, 0.174);
+    hostLectern.add(bellamyMedallionRig.group);
   }
   const micStemSide = createFilletedShaft({
     radius: 0.014,
@@ -5444,6 +5532,15 @@ export function buildStageWorldV7(
           hostPortraitTex = tex;
           grantStandeeRig.faceMaterial.map = tex;
           grantStandeeRig.faceMaterial.needsUpdate = true;
+          const img = tex.image as { width?: number; height?: number } | undefined;
+          if (img && img.width && img.height) {
+            paintBellamyMedallionFace(
+              tex.image as CanvasImageSource,
+              img.width,
+              img.height,
+              'STANDEE_BUST',
+            );
+          }
           onAsyncAssetLoaded?.();
         },
         undefined,
@@ -8431,10 +8528,10 @@ export function buildStageWorldV7(
             activeCameraZone === 'CENTER_TOTE');
         const stage1AudienceYaw = isStage1HubOrCenter
           ? aspect < 0.85
-            ? -0.22
+            ? -0.44
             : aspect < 1.15
-              ? -0.16
-              : -0.1
+              ? -0.26
+              : -0.12
           : 0;
         const parallaxYaw = reducedMotionMode ? 0 : -camPos.x * 0.012;
         paintedCycMesh.rotation.y = stage1AudienceYaw + parallaxYaw;
@@ -8705,6 +8802,9 @@ export function buildStageWorldV7(
       championRig.tex?.dispose();
       hostNameplateTex?.dispose();
       hostNameplateTex = null;
+      hostMedallionTex?.dispose();
+      hostMedallionTex = null;
+      hostMedallionCanvas = null;
       boothGlassTex?.dispose();
       paintedStage1Tex?.dispose();
       paintedStage1Tex = null;

@@ -77,10 +77,18 @@ function createVipPortraitSpriteEl(
   return frame;
 }
 
+export interface VipBluffV13Context {
+  readonly chainMultiplier?: number;
+  readonly chainFlatBonus?: number;
+  readonly chainBadgeLabel?: string;
+  readonly reboundPotCash?: number;
+}
+
 export async function openVipBluffModalV9(opts: {
   root?: HTMLElement;
   scenario: VipBluffScenarioV9;
   tileValue: number;
+  v13Context?: VipBluffV13Context;
   onPlayTapSfx?: () => void;
 }): Promise<VipBluffDecisionResultV9> {
   await loadAtlasManifestV9();
@@ -88,10 +96,20 @@ export async function openVipBluffModalV9(opts: {
   const host = opts.root ?? document.body;
   const { scenario } = opts;
   const safeVal = Math.max(100, Math.round(opts.tileValue || scenario.tileValue || 200));
+  const chainMult = Math.max(1.0, opts.v13Context?.chainMultiplier ?? 1.0);
+  const chainFlat = Math.max(0, Math.round(opts.v13Context?.chainFlatBonus ?? 0));
+  const livePot = Math.max(0, Math.round(opts.v13Context?.reboundPotCash ?? 0));
+
   const trustHonestDelta = safeVal;
-  const trustBluffDelta = -Math.round(safeVal * 0.5);
-  const callHonestDelta = -Math.round(safeVal * 0.5);
   const callBluffDelta = Math.round(safeVal * 1.5);
+  // v13 Rebound Pot Law: ZERO banked cash deducted on a missed VIP Bluff!
+  const trustBluffDelta = 0;
+  const callHonestDelta = 0;
+
+  const trustWinTotal =
+    Math.round((trustHonestDelta * chainMult) / 25) * 25 + chainFlat + livePot;
+  const callWinTotal =
+    Math.round((callBluffDelta * chainMult) / 25) * 25 + chainFlat + livePot;
 
   const portraitEntry = getAtlasSpriteEntryV9(scenario.vip.targetId);
 
@@ -210,6 +228,23 @@ export async function openVipBluffModalV9(opts: {
     outcomeBanner.style.display = 'none';
     body.appendChild(outcomeBanner);
 
+    // 3b. Optional v13 Scrabble Chain & Rebound Pot stakes ribbon
+    const v13StakesParts: string[] = [];
+    if (opts.v13Context?.chainBadgeLabel) {
+      v13StakesParts.push(opts.v13Context.chainBadgeLabel);
+    }
+    if (livePot > 0) {
+      v13StakesParts.push(`🪙 SCOOP $${livePot.toLocaleString()} POT`);
+    }
+    if (v13StakesParts.length > 0) {
+      const stakesRibbon = document.createElement('div');
+      stakesRibbon.className = 'ws13-vip-stakes-strip';
+      stakesRibbon.style.cssText =
+        'background:linear-gradient(180deg,#FFFDF7 0%,#F5E6C8 100%);color:#00535C;border:2px solid #D9A441;border-radius:10px;padding:6px 12px;text-align:center;font-family:var(--ws7-font-broadcast);font-size:13px;font-weight:900;letter-spacing:0.03em;line-height:1.25;';
+      stakesRibbon.textContent = `WIN: ${v13StakesParts.join(' · ')} · MISS: $0 LOST ($${safeVal.toLocaleString()} → POT + RIVAL SHOT)`;
+      body.appendChild(stakesRibbon);
+    }
+
     // 4. Sculpted Backlit Contestant Lock-In Paddles (`TRUST 'EM` vs `CALL BLUFF!`)
     const btnGrid = document.createElement('div');
     btnGrid.className = 'ws12-vip-paddles-grid';
@@ -219,7 +254,7 @@ export async function openVipBluffModalV9(opts: {
     trustBtn.className = 'ws9-btn ws9-btn-peacock ws12-vip-paddle is-trust';
     trustBtn.innerHTML = `
       <span class="ws12-vip-paddle-main">🤝 TRUST ’EM</span>
-      <span class="ws12-vip-paddle-sub">Honest: +$${trustHonestDelta.toLocaleString()} · Bluff: -$${Math.abs(trustBluffDelta).toLocaleString()}</span>
+      <span class="ws12-vip-paddle-sub">Honest: +$${trustWinTotal.toLocaleString()} · Bluff: $0 ($${safeVal.toLocaleString()} → POT)</span>
     `;
 
     const callBtn = document.createElement('button');
@@ -227,7 +262,7 @@ export async function openVipBluffModalV9(opts: {
     callBtn.className = 'ws9-btn ws9-btn-cerise ws12-vip-paddle is-bluff';
     callBtn.innerHTML = `
       <span class="ws12-vip-paddle-main">🚨 CALL BLUFF!</span>
-      <span class="ws12-vip-paddle-sub">Caught: +$${callBluffDelta.toLocaleString()} · Honest: -$${Math.abs(callHonestDelta).toLocaleString()}</span>
+      <span class="ws12-vip-paddle-sub">Caught: +$${callWinTotal.toLocaleString()} · Honest: $0 ($${safeVal.toLocaleString()} → POT)</span>
     `;
 
     btnGrid.append(trustBtn, callBtn);
@@ -267,18 +302,19 @@ export async function openVipBluffModalV9(opts: {
         }
       }
 
-      const won = deltaCash > 0;
+      const won = outcomeKind === 'HONEST_TRUSTED' || outcomeKind === 'BLUFF_CAUGHT';
+      const winDisplayTotal = outcomeKind === 'BLUFF_CAUGHT' ? callWinTotal : trustWinTotal;
       outcomeBanner.style.display = 'block';
       outcomeBanner.dataset.won = String(won);
 
       const headline =
         outcomeKind === 'BLUFF_CAUGHT'
-          ? `🚨 BLUFF CAUGHT! +$${deltaCash.toLocaleString()}`
+          ? `🚨 BLUFF CAUGHT! +$${winDisplayTotal.toLocaleString()}`
           : outcomeKind === 'HONEST_TRUSTED'
-            ? `🤝 GENUINE PRO! +$${deltaCash.toLocaleString()}`
+            ? `🤝 GENUINE PRO! +$${winDisplayTotal.toLocaleString()}`
             : outcomeKind === 'BLUFF_TRUSTED'
-              ? `🎭 HOODWINKED! -$${Math.abs(deltaCash).toLocaleString()}`
-              : `😬 FALSE ALARM — HONEST ANSWER! -$${Math.abs(deltaCash).toLocaleString()}`;
+              ? `🎭 HOODWINKED! $0 LOST · $${safeVal.toLocaleString()} → REBOUND POT`
+              : `😬 FALSE ALARM! $0 LOST · $${safeVal.toLocaleString()} → REBOUND POT`;
 
       outcomeBanner.innerHTML = `
         <div class="ws12-vip-outcome-head">${headline}</div>

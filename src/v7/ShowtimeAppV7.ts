@@ -151,7 +151,14 @@ import {
   type TactileSfxEventV7,
 } from './toys/TactileContraptions14V7';
 import { mountFourShutterLadderDeluxeV8 } from './toys/FourShutterLadderDeluxeV8';
-import { BroadcastChromeUIV7 } from './ui/BroadcastChromeUIV7';
+import {
+  BroadcastChromeUIV7,
+  type PostAnswerChainBadgeV13,
+} from './ui/BroadcastChromeUIV7';
+import type {
+  ChainOwnerV13,
+  ScrabbleChainEvaluationV13,
+} from '../v13/ScrabbleChainEngineV13';
 import {
   TitleAndOnboardingControllerV7,
   type QuickPlaySelectionV7,
@@ -250,6 +257,7 @@ export type MatchPhaseV7 =
   | 'QUESTION_OPEN'
   | 'POST_ANSWER_THEATER'
   | 'RIVAL_TURN'
+  | 'REBOUND_STEAL_PROMPT'
   | 'CANARY_BREAK'
   | 'CEREMONY';
 
@@ -2004,6 +2012,7 @@ export class ShowtimeAppV7 {
     this.ui.hideModalStage();
     this.ui.hideTitleHub();
     this.ui.hideRivalTurnChyron();
+    this.ui.hideReboundStealPrompt();
     this.uiRoot
       .querySelectorAll('.ws9-modal-backdrop, .wsv8-ccb-overlay, .wsv8-credits-overlay')
       .forEach((el) => el.remove());
@@ -2172,6 +2181,10 @@ export class ShowtimeAppV7 {
       cpuPlaystyle: rivalProfile.playstyle ?? DEFAULT_RIVAL_PLAYSTYLE_V7[bp.rivalId],
       cpuTemperament: rivalProfile.temperament ?? DEFAULT_RIVAL_TEMPERAMENT_V7[bp.rivalId],
       isCampaignEp1: comboOverride?.isCampaignEp1 ?? false,
+      episodeNumber:
+        this.isQuickPlay || this.isDailyBroadcast || this.activeSweepsMatchContext
+          ? 4
+          : bp.episodeNumber,
     });
 
     const loadSpec: Parameters<InteractiveBoard3DControllerV7['loadBoard']>[0] = {
@@ -2776,6 +2789,7 @@ export class ShowtimeAppV7 {
     this.ui.hideUtilityModalStage();
     this.ui.hideModalStage();
     this.ui.hideRivalTurnChyron();
+    this.ui.hideReboundStealPrompt();
     this.ui.setBoardModeBanner(null);
 
     this.activeCouchDirector = null;
@@ -3233,6 +3247,7 @@ export class ShowtimeAppV7 {
     this.ui.hideUtilityModalStage();
     this.ui.hideModalStage();
     this.ui.hideRivalTurnChyron();
+    this.ui.hideReboundStealPrompt();
 
     const save = this.campaign.getState();
     const isCampaignEp1 =
@@ -3621,6 +3636,161 @@ export class ShowtimeAppV7 {
     }
   }
 
+  private syncBoardChainPerspective(): void {
+    if (this.activeCouchDirector) {
+      const owner: ChainOwnerV13 =
+        this.activeCouchDirector.activePodium === 1 ? 'RIVAL' : 'PLAYER';
+      this.board.setActiveChainOwner(owner, {
+        isCouchMode: true,
+        playerShortLabel: this.activeCouchDirector.spec.podium1.name,
+        rivalShortLabel: this.activeCouchDirector.spec.podium2.name,
+      });
+    } else {
+      this.board.setActiveChainOwner('PLAYER', {
+        isCouchMode: false,
+        playerShortLabel: 'YOU',
+        rivalShortLabel: 'RIVAL',
+      });
+    }
+  }
+
+  private buildQuestionChainStakesV13(opts: {
+    readonly selfChain: ScrabbleChainEvaluationV13;
+    readonly oppChain: ScrabbleChainEvaluationV13;
+    readonly tileCash: number;
+    readonly livePotCash: number;
+    readonly isCouchMode: boolean;
+    readonly isReboundSteal?: boolean;
+  }): { readonly strip: string; readonly tone: 'chain' | 'bridge' | 'block' | 'rebound' | 'pot' | 'risk' } {
+    const { selfChain, oppChain, tileCash, livePotCash, isCouchMode, isReboundSteal } = opts;
+    const fmtMult = (m: number): string => (m === Math.floor(m) ? `${m}.0×` : `${m}×`);
+    const winParts: string[] = [];
+
+    if (selfChain.clusterSize >= 2) {
+      const bonusPart =
+        selfChain.totalChainFlatCash > 0 ? ` +$${selfChain.totalChainFlatCash.toLocaleString()}` : '';
+      const prefix = selfChain.isIslandMerge
+        ? `⚡ BRIDGE ${selfChain.clusterSize}-CHAIN`
+        : selfChain.clusterSize >= 6
+          ? '🔗 BLACKOUT 6+'
+          : `🔗 ${selfChain.clusterSize}-CHAIN`;
+      winParts.push(`${prefix} (${fmtMult(selfChain.multiplier)}${bonusPart})`);
+    }
+    if (livePotCash > 0) {
+      winParts.push(`🪙 SCOOP $${livePotCash.toLocaleString()} POT`);
+    }
+    if (!isReboundSteal && oppChain.clusterSize >= 3 && oppChain.adjacentOwnedCount >= 1) {
+      winParts.push(`⚠️ BLOCKS ${isCouchMode ? 'OPP' : 'RIVAL'} ${oppChain.clusterSize}-CHAIN`);
+    }
+
+    if (isReboundSteal) {
+      return {
+        strip: `⚡ STEAL WIN: ${winParts.join(' · ') || `CLAIM $${tileCash} SQUARE`} · MISS: $0 LOST (POT STAYS HOT)`,
+        tone: 'rebound',
+      };
+    }
+
+    const missText = isCouchMode
+      ? `MISS: $${tileCash} → POT ($0 LOST)`
+      : `MISS: $${tileCash} → POT + RIVAL SHOT`;
+
+    if (winParts.length > 0) {
+      const tone = selfChain.isIslandMerge
+        ? 'bridge'
+        : selfChain.clusterSize >= 2
+          ? 'chain'
+          : oppChain.clusterSize >= 3
+            ? 'block'
+            : 'pot';
+      return {
+        strip: `WIN: ${winParts.join(' · ')} · ${missText}`,
+        tone,
+      };
+    }
+    return {
+      strip: missText,
+      tone: 'risk',
+    };
+  }
+
+  private buildPostAnswerChainBadgesV13(opts: {
+    readonly scored: boolean;
+    readonly chainEval: ScrabbleChainEvaluationV13;
+    readonly reboundScoopedCash: number;
+    readonly priorHotPotCash?: number;
+    readonly tilePotDropCash: number;
+    readonly potTotalNow: number;
+    readonly rivalFirstName: string;
+    readonly isCouchMode: boolean;
+    readonly isReboundSteal?: boolean;
+  }): PostAnswerChainBadgeV13[] {
+    const badges: PostAnswerChainBadgeV13[] = [];
+    const {
+      scored,
+      chainEval,
+      reboundScoopedCash,
+      priorHotPotCash,
+      tilePotDropCash,
+      potTotalNow,
+      rivalFirstName,
+      isCouchMode,
+      isReboundSteal,
+    } = opts;
+    if (scored) {
+      if (isReboundSteal) {
+        badges.push({ label: '⚡ REBOUND STEAL!', tone: 'gold' });
+      }
+      if (chainEval.clusterSize >= 2) {
+        const multTxt =
+          chainEval.multiplier === Math.floor(chainEval.multiplier)
+            ? `${chainEval.multiplier}.0×`
+            : `${chainEval.multiplier}×`;
+        badges.push({
+          label:
+            chainEval.clusterSize >= 6
+              ? `🔗 STUDIO BLACKOUT · ${multTxt} +$${chainEval.chainFlatBonus.toLocaleString()}`
+              : `🔗 ${chainEval.clusterSize}-CHAIN · ${multTxt} +$${chainEval.chainFlatBonus.toLocaleString()}`,
+          tone: 'cyan',
+        });
+      }
+      if (chainEval.bridgeBonusCash > 0) {
+        badges.push({
+          label: `${chainEval.isIslandMerge ? '⚡ BRIDGE MERGE' : '⚡ DOUBLE-BRIDGE'} +$${chainEval.bridgeBonusCash.toLocaleString()}`,
+          tone: 'gold',
+        });
+      }
+      if (reboundScoopedCash > 0) {
+        const extraHotPot = Math.max(0, Math.round(priorHotPotCash ?? 0));
+        const potLabel = isReboundSteal
+          ? extraHotPot > 0
+            ? `🪙 POT $${reboundScoopedCash.toLocaleString()} (+$${extraHotPot.toLocaleString()} EXTRA)`
+            : `🪙 $${reboundScoopedCash.toLocaleString()} POT CLAIMED`
+          : `🪙 POT SCOOPED +$${reboundScoopedCash.toLocaleString()}`;
+        badges.push({
+          label: potLabel,
+          tone: 'emerald',
+        });
+      }
+    } else if (isReboundSteal) {
+      badges.push({
+        label: `🪙 $0 LOST · $${potTotalNow.toLocaleString()} POT STAYS LIVE!`,
+        tone: 'gold',
+      });
+    } else {
+      badges.push({
+        label: `🪙 +$${tilePotDropCash.toLocaleString()} → REBOUND POT ($${potTotalNow.toLocaleString()})`,
+        tone: 'gold',
+      });
+      if (!isCouchMode) {
+        badges.push({
+          label: `⚡ ${rivalFirstName.toUpperCase()} REBOUND SHOT NEXT!`,
+          tone: 'cerise',
+        });
+      }
+    }
+    return badges;
+  }
+
   private beginBoardSelectTurn(): void {
     this.phase = 'BOARD_SELECT';
     this.boardSelectArmedAtMs = performance.now() + 90;
@@ -3632,7 +3802,11 @@ export class ShowtimeAppV7 {
     this.activeTileIndex = null;
     this.activeClue = null;
     this.ui.hideRivalTurnChyron();
+    this.ui.hideReboundStealPrompt();
     this.focusCameraOnTile(null, 0);
+
+    // Sync v13 Scrabble Chain perspective (handles both Solo/Campaign and Couch 2P P1/P2!)
+    this.syncBoardChainPerspective();
 
     // Sync turnNumber into BoardTwistsEngine so CLUTCH_SHARK & ROVING_SPOTLIGHT stay exact
     const twists = this.getLiveTwistsEngine();
@@ -3640,6 +3814,7 @@ export class ShowtimeAppV7 {
       {
         turnNumber: this.turnNumber,
         isAct3Showdown: this.isAct3Showdown,
+        isPortraitMode: this.board.isPortraitLayout(),
       },
       this.board.getTiles() as never,
     );
@@ -4112,10 +4287,23 @@ export class ShowtimeAppV7 {
     const couchCanPollSwap = this.activeCouchDirector
       ? this.activeCouchDirector.canUseAudiencePoll()
       : this.audiencePollAvailableInMatch;
+    const swapSelfOwner: ChainOwnerV13 =
+      this.activeCouchDirector?.activePodium === 1 ? 'RIVAL' : 'PLAYER';
+    const swapOppOwner: ChainOwnerV13 = swapSelfOwner === 'PLAYER' ? 'RIVAL' : 'PLAYER';
+    const swapSelfChain = this.board.getScrabbleChainEval(this.activeTileIndex, swapSelfOwner);
+    const swapOppChain = this.board.getScrabbleChainEval(this.activeTileIndex, swapOppOwner);
+    const swapStakes = this.buildQuestionChainStakesV13({
+      selfChain: swapSelfChain,
+      oppChain: swapOppChain,
+      tileCash: tile.baseChips,
+      livePotCash: this.reboundPot.getPotCash(),
+      isCouchMode: Boolean(this.activeCouchDirector),
+    });
+
     const toyMountEl = this.ui.openQuestionChassis({
       clue: displayClue,
       baseChips: tile.baseChips,
-      liveMultPreview: 1.0,
+      liveMultPreview: Math.max(1.0, swapSelfChain.multiplier),
       countdownSeconds: Number.isFinite(this.remainingClueSec) ? this.remainingClueSec : 30,
       totalCountdownSeconds: Number.isFinite(this.remainingClueSec) ? this.remainingClueSec : 30,
       noTimerMode: this.activeNoTimerInTurn,
@@ -4126,6 +4314,8 @@ export class ShowtimeAppV7 {
       showcaseFormatName: isShowcaseSelected
         ? TOY_CONTRAPTION_META_V7[swapDraw.selectedToy]?.name
         : undefined,
+      chainStakesStrip: swapStakes.strip,
+      chainStakesTone: swapStakes.tone,
       fiftyFiftyAvailable: couchCanFiftySwap && allowFiftyFiftyOnCard,
       audiencePollAvailable: couchCanPollSwap,
       freeSwapAvailable: false,
@@ -5098,52 +5288,91 @@ export class ShowtimeAppV7 {
         seed: (this.activeMatchSeedOffset + this.turnNumber * 41 + tileIndex) >>> 0,
       });
 
+      const vipChainEval = this.board.getScrabbleChainEval(tileIndex, 'PLAYER');
+      const vipPotBefore = this.reboundPot.getPotCash();
+      const vipChainLabel =
+        vipChainEval.clusterSize >= 2
+          ? vipChainEval.isIslandMerge
+            ? `⚡ BRIDGE ${vipChainEval.clusterSize}-CHAIN (${vipChainEval.multiplier}× +$${vipChainEval.totalChainFlatCash.toLocaleString()})`
+            : `🔗 ${vipChainEval.clusterSize}-CHAIN (${vipChainEval.multiplier}× +$${vipChainEval.totalChainFlatCash.toLocaleString()})`
+          : undefined;
+
       this.setStudioSignAndCrowd('JACKPOT', 'GASP', 2400);
       const bluffOutcome = await openVipBluffModalV9({
         root: this.uiRoot,
         scenario,
         tileValue: tile.baseChips,
+        v13Context: {
+          chainMultiplier: vipChainEval.multiplier,
+          chainFlatBonus: vipChainEval.totalChainFlatCash,
+          chainBadgeLabel: vipChainLabel,
+          reboundPotCash: vipPotBefore,
+        },
         onPlayTapSfx: () => this.audio.playUiTap(),
       });
       if (this.disposed || gen !== this.matchGenerationId) return;
 
-      const wonBluff = bluffOutcome.deltaCash > 0;
+      const wonBluff =
+        bluffOutcome.outcomeKind === 'HONEST_TRUSTED' ||
+        bluffOutcome.outcomeKind === 'BLUFF_CAUGHT';
       const caught = bluffOutcome.outcomeKind === 'BLUFF_CAUGHT';
       const honest = !bluffOutcome.wasBluff;
-      this.playerMatchScore = Math.max(0, this.playerMatchScore + bluffOutcome.deltaCash);
+      const preBluffTwist = tile.tvTwist;
+      const preBluffTwistV9: ClassicTvTileTwistV9 = tile.tvTwistV9 ?? 'VIP_BLUFF';
+      const vipTileCash = tile.baseChips;
+
       this.cluesAnsweredInMatch += 1;
+      this.board.claimPlayerTile(tileIndex, wonBluff, 'PLAYER');
+      const vipModeBonus = this.board.evaluateBoardModePostClaim(tileIndex, wonBluff);
+      const vipR7Bonus = isR7BoardPlayModeV9(this.board.getActiveBoardModeV9())
+        ? this.board.resolvePostTurnBoardModeV9(tileIndex, 'PLAYER', wonBluff)
+        : null;
+
+      let vipTotalGain = 0;
+      let vipScoopedPot = 0;
       if (wonBluff) {
         this.correctCountInMatch += 1;
         this.currentStreak += 1;
         this.maxStreakInMatch = Math.max(this.maxStreakInMatch, this.currentStreak);
+        if (this.reboundPot.hasActivePot()) {
+          vipScoopedPot = this.reboundPot.scoopPot('LEFT', 'YOU');
+        }
+        const vipBaseScaled =
+          Math.round((Math.max(0, bluffOutcome.deltaCash) * vipChainEval.multiplier) / 25) * 25 +
+          vipChainEval.totalChainFlatCash;
+        vipTotalGain =
+          vipBaseScaled +
+          vipScoopedPot +
+          Math.max(0, vipModeBonus.bonusCash) +
+          Math.max(0, vipR7Bonus?.bonusCash ?? 0);
+        this.playerMatchScore += vipTotalGain;
+        if (vipChainEval.clusterSize >= 2) {
+          this.board.pulseScrabbleChainCluster(vipChainEval.clusterIndices, 'PLAYER', 2.2);
+        }
       } else {
+        // v13 Rebound Pot Law: $0 deducted from banked score; tile value drops straight into Live Rebound Pot!
         this.currentStreak = 0;
+        this.reboundPot.addMissToPot(vipTileCash);
       }
 
       this.audio.playVipBluffOutcome(caught, honest);
-      if (bluffOutcome.deltaCash > 0) {
+      if (wonBluff) {
         this.setStudioSignAndCrowd('APPLAUSE', 'OVATION', 2400);
         this.triggerApplauseSign(2.4);
-        this.vfx.burstLivingColorConfetti('MEDIUM', screenPt);
+        this.vfx.burstLivingColorConfetti(
+          vipChainEval.clusterSize >= 4 || vipScoopedPot > 0 ? 'JACKPOT' : 'MEDIUM',
+          screenPt,
+        );
       } else if (bluffOutcome.outcomeKind === 'BLUFF_TRUSTED') {
         this.setStudioSignAndCrowd('LAUGH', 'LAUGH', 2200);
       } else {
         this.setStudioSignAndCrowd('JACKPOT', 'SYMPATHY', 1800);
       }
 
-      const preBluffTwist = tile.tvTwist;
-      const preBluffTwistV9: ClassicTvTileTwistV9 = tile.tvTwistV9 ?? 'VIP_BLUFF';
-      this.board.claimPlayerTile(tileIndex, wonBluff);
-      const vipModeBonus = this.board.evaluateBoardModePostClaim(tileIndex, wonBluff);
-      if (vipModeBonus.bonusCash !== 0) {
-        this.playerMatchScore = Math.max(0, this.playerMatchScore + vipModeBonus.bonusCash);
-      }
-      if (vipModeBonus.bannerHeadline) {
-        this.ui.showLiveToast(
-          vipModeBonus.bannerHeadline,
-          vipModeBonus.bonusCash < 0 ? 'crimson' : 'emerald',
-          2600,
-        );
+      if (vipModeBonus.bannerHeadline && wonBluff) {
+        this.ui.showLiveToast(vipModeBonus.bannerHeadline, 'emerald', 2600);
+      } else if (vipR7Bonus?.bannerHeadline && wonBluff) {
+        this.ui.showLiveToast(vipR7Bonus.bannerHeadline, 'emerald', 2600);
       }
       if (this.isDailyBroadcast) {
         this.dailyTileHistory.push(
@@ -5165,13 +5394,19 @@ export class ShowtimeAppV7 {
       this.syncBoardSpotlightBeams();
       this.syncTopBroadcastBug();
 
+      const vipSubLabel = wonBluff
+        ? vipChainEval.clusterSize >= 2
+          ? `${scenario.vip.name} · 🔗 ${vipChainEval.clusterSize}-CHAIN (${vipChainEval.multiplier}×)${vipScoopedPot > 0 ? ' + 🪙 POT!' : ''}`
+          : vipScoopedPot > 0
+            ? `${scenario.vip.name} · 🪙 POT SCOOPED!`
+            : `${scenario.vip.name} · ${bluffOutcome.outcomeKind.replace(/_/g, ' ')}`
+        : `🪙 +$${vipTileCash} → REBOUND POT · $0 LOST`;
+
       this.vfx.spawnFloatingScorePop(
         screenPt.xPx,
         screenPt.yPx,
-        bluffOutcome.deltaCash >= 0
-          ? `+$${bluffOutcome.deltaCash.toLocaleString()}`
-          : `-$${Math.abs(bluffOutcome.deltaCash).toLocaleString()}`,
-        `${scenario.vip.name} · ${bluffOutcome.outcomeKind.replace(/_/g, ' ')}`,
+        wonBluff ? `+$${vipTotalGain.toLocaleString()}` : '$0',
+        vipSubLabel,
         wonBluff ? 'JACKPOT' : 'GOLD',
       );
 
@@ -5181,7 +5416,11 @@ export class ShowtimeAppV7 {
       }
       await sleepMs(160);
       if (this.disposed || gen !== this.matchGenerationId) return;
-      await this.executeVisibleRivalTurn(gen);
+      if (!wonBluff) {
+        await this.executeRivalReboundShot(tileIndex, vipTileCash, gen);
+      } else {
+        await this.executeVisibleRivalTurn(gen);
+      }
       if (this.disposed || gen !== this.matchGenerationId) return;
 
       this.turnNumber += 1;
@@ -5382,6 +5621,19 @@ export class ShowtimeAppV7 {
       : Math.max(0, tile.boardMultBonus);
     const rivalProfileForPreview =
       CAST_PROFILES_V7[this.activeBlueprint.rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO;
+    const activeChainOwnerPreview: ChainOwnerV13 =
+      this.activeCouchDirector?.activePodium === 1 ? 'RIVAL' : 'PLAYER';
+    const oppChainOwnerPreview: ChainOwnerV13 =
+      activeChainOwnerPreview === 'PLAYER' ? 'RIVAL' : 'PLAYER';
+    const selfChainPreview = this.board.getScrabbleChainEval(tileIndex, activeChainOwnerPreview);
+    const oppChainPreview = this.board.getScrabbleChainEval(tileIndex, oppChainOwnerPreview);
+    const questionChainStakes = this.buildQuestionChainStakesV13({
+      selfChain: selfChainPreview,
+      oppChain: oppChainPreview,
+      tileCash: baseChipsForPreview,
+      livePotCash: this.reboundPot.getPotCash(),
+      isCouchMode: Boolean(this.activeCouchDirector),
+    });
 
     const previewEconomy = evaluateTurnEconomyV7({
       tile: {
@@ -5424,6 +5676,7 @@ export class ShowtimeAppV7 {
       boothArrestsThisMatch: this.boothArrestsInMatch,
       juryBoonChips: this.activeJuryBallot?.boonChipsPerTurn ?? 0,
       juryBaneMultPenalty: this.activeJuryBallot?.baneMultPenalty ?? 0,
+      chainMultBonus: selfChainPreview.multBonusAdd,
       isFinale: this.activeBlueprint.isFinale,
       allowFinaleJackpot: this.turnNumber >= this.totalTurnsInCurrentMatch - 1,
     });
@@ -5498,6 +5751,8 @@ export class ShowtimeAppV7 {
       },
       isMatchPointTurn,
       isAct3Showdown: this.isAct3Showdown,
+      chainStakesStrip: isHotMicTurn ? undefined : questionChainStakes.strip,
+      chainStakesTone: questionChainStakes.tone,
       hostIntroLine: isHotMicTurn
         ? '🔥 HOT MIC AMBUSH! 10 SECONDS ON THE CLOCK!'
         : hostIntro.hostLine,
@@ -5672,7 +5927,20 @@ export class ShowtimeAppV7 {
     const prevOpponentScore =
       couchDirector && couchPodiumIdx === 1 ? this.playerMatchScore : this.rivalMatchScore;
 
+    const liveToyMount = this.uiRoot.querySelector<HTMLElement>('#ws7-toy-mount');
+    const hasChoicePadsForReveal = Boolean(
+      liveToyMount?.querySelector(
+        '.ws7-studio-pad, .ws7-pneumatic-row, .ws7-fuse-wire-btn, .ws8-choice-pad',
+      ),
+    );
+    const revealPadsSnapshotHtml =
+      hasChoicePadsForReveal && liveToyMount ? liveToyMount.innerHTML : '';
+
     this.disposeActiveContraption();
+    if (revealPadsSnapshotHtml && liveToyMount) {
+      liveToyMount.innerHTML = revealPadsSnapshotHtml;
+      liveToyMount.classList.remove('ws7-hidden');
+    }
     this.engine.setCardApertureOpen(false);
     this.audio.setClueSanctuaryActive(false);
 
@@ -5711,7 +5979,8 @@ export class ShowtimeAppV7 {
       this.rivalMatchScore =
         hm.saboteur === 1 ? hmOutcome.saboteurCash : hmOutcome.receiverCash;
 
-      this.board.claimPlayerTile(tileIdx, resolution.isCorrect);
+      const hmOwner: ChainOwnerV13 = hm.receiver === 1 ? 'RIVAL' : 'PLAYER';
+      this.board.claimPlayerTile(tileIdx, resolution.isCorrect, hmOwner);
       this.board.evaluateBoardModePostClaim(tileIdx, resolution.isCorrect);
       const hmTwists = this.getLiveTwistsEngine();
       hmTwists?.unlockTopologyAfterClaim(
@@ -5820,10 +6089,13 @@ export class ShowtimeAppV7 {
         ? Math.min(1, resolution.accuracyRatio + 0.15)
         : resolution.accuracyRatio;
 
-    // Evaluate live 16-twist board claim & 8-Board-Gameplay-Mode bonus BEFORE `evaluateTurnEconomyV7`
-    // so `modeBonus.multAdd` (e.g. `EYE_GUESS` `DOUBLE_2X` `+1.0x`) feeds directly into `totalMult`!
+    // Evaluate live 16-twist board claim, v13 8-Way Scrabble Chain & 8-Board-Gameplay-Mode bonus
+    // BEFORE `evaluateTurnEconomyV7` so chain & mode multipliers reconcile 1:1 into `totalMult`!
+    const activeClaimOwner: ChainOwnerV13 =
+      couchDirector && couchPodiumIdx === 1 ? 'RIVAL' : 'PLAYER';
     const prelimScored = resolution.isCorrect || prelimEffAcc >= 0.35;
-    const twistBreakdown = this.board.claimPlayerTile(tileIdx, prelimScored);
+    const chainEval = this.board.getScrabbleChainEval(tileIdx, activeClaimOwner);
+    const twistBreakdown = this.board.claimPlayerTile(tileIdx, prelimScored, activeClaimOwner);
     if (twistBreakdown.respectedAmberTruce) {
       this.respectedAmberTruceInMatch = true;
     }
@@ -5886,11 +6158,13 @@ export class ShowtimeAppV7 {
       boothArrestsThisMatch: this.boothArrestsInMatch,
       juryBoonChips: this.activeJuryBallot?.boonChipsPerTurn ?? 0,
       juryBaneMultPenalty: this.activeJuryBallot?.baneMultPenalty ?? 0,
+      chainMultBonus: prelimScored ? chainEval.multBonusAdd : 0,
       isFinale: this.activeBlueprint.isFinale,
       allowFinaleJackpot: this.turnNumber >= this.totalTurnsInCurrentMatch - 1,
     });
 
-    const modeBonusCash = modeBonus.bonusCash;
+    const modeBonusCash = economy.scored ? modeBonus.bonusCash : Math.max(0, modeBonus.bonusCash);
+    const chainFlatBonusCash = economy.scored ? chainEval.totalChainFlatCash : 0;
     const actualModeSteal = economy.scored
       ? Math.min(modeBonus.rivalStealCash, prevOpponentScore)
       : 0;
@@ -5911,17 +6185,19 @@ export class ShowtimeAppV7 {
     }
     this.syncBoardSpotlightBeams();
 
-    // Scoop or feed the gleaming Studio Rebound Pot!
+    // v13 Rebound Pot Law: scoop full pot on HIT; drop FULL tile value into Live Rebound Pot on MISS ($0 deducted!)
     let reboundScoopedCash = 0;
+    let tilePotDropCash = 0;
     if (economy.scored && this.reboundPot.hasActivePot()) {
       const winnerSide = couchDirector && couchPodiumIdx === 1 ? 'RIGHT' : 'LEFT';
       const winnerLabel = couchDirector ? couchDirector.getActivePlayer().name : 'YOU';
       reboundScoopedCash = this.reboundPot.scoopPot(winnerSide, winnerLabel);
     } else if (!economy.scored) {
-      this.reboundPot.addMissToPot(100);
+      tilePotDropCash = baseChipsForEconomy;
+      this.reboundPot.addMissToPot(tilePotDropCash);
     }
 
-    // Update live match counters & feat trophies with exact 1:1 net score delta!
+    // Update live match counters & feat trophies with exact 1:1 net score delta (ZERO banked deduction on miss!)
     const antiWallUnderdogBonus =
       !this.isDailyBroadcast &&
       !this.isQuickPlay &&
@@ -5930,13 +6206,15 @@ export class ShowtimeAppV7 {
       economy.netCashDelta > 0
         ? Math.round((economy.netCashDelta * this.activeAntiWallMercy.underdogBonusRatio) / 25) * 25
         : 0;
-    const rawTurnGain =
-      economy.netCashDelta +
-      antiWallUnderdogBonus +
-      modeBonusCash +
-      actualModeSteal +
-      reboundScoopedCash;
-    const totalTurnGain = Math.max(-prevPlayerScore, rawTurnGain);
+    const rawTurnGain = economy.scored
+      ? economy.netCashDelta +
+        antiWallUnderdogBonus +
+        modeBonusCash +
+        actualModeSteal +
+        reboundScoopedCash +
+        chainFlatBonusCash
+      : 0;
+    const totalTurnGain = Math.max(0, rawTurnGain);
     if (couchDirector && couchPodiumIdx === 1) {
       this.rivalMatchScore = prevPlayerScore + totalTurnGain;
       if (actualModeSteal > 0) {
@@ -6057,21 +6335,38 @@ export class ShowtimeAppV7 {
         this.triggerApplauseSign(2.4);
       }
 
-      // Kinetic 1966 Floating Score Popup + Studio Flashbulbs on big hits!
+      // Pulse 3D Scrabble Circuit Connector Bars + Kinetic 1966 Floating Score Popup!
+      if (chainEval.clusterSize >= 2) {
+        this.board.pulseScrabbleChainCluster(chainEval.clusterIndices, activeClaimOwner, 2.2);
+        this.vfx.burstLivingColorConfetti(
+          chainEval.clusterSize >= 4 ? 'JACKPOT' : 'MEDIUM',
+          tileScreenPt,
+        );
+      }
+      const chainVfxSubtitle = chainEval.isIslandMerge
+        ? `⚡ BRIDGE MERGE · ${chainEval.clusterSize}-CHAIN! ${chainEval.multiplier}×`
+        : chainEval.clusterSize >= 2
+          ? chainEval.clusterSize >= 6
+            ? '🔗 STUDIO BLACKOUT · 3.0×!'
+            : `🔗 ${chainEval.clusterSize}-CHAIN! ${chainEval.multiplier}×${reboundScoopedCash > 0 ? ' · 🪙 POT!' : ''}`
+          : reboundScoopedCash > 0
+            ? `🪙 POT SCOOPED +$${reboundScoopedCash.toLocaleString()}!`
+            : topoUnlock?.keyProtectedSafeIdx !== null && topoUnlock?.keyProtectedSafeIdx !== undefined
+              ? '🗝️ SAFE UNLOCKED · 1-TURN SHIELD!'
+              : this.currentStreak >= 2
+                ? `🔥 ${this.currentStreak}× HOT STREAK`
+                : getFriendlyCategoryLabelV7(preClaimTile.category);
+
       this.vfx.spawnFloatingScorePop(
         tileScreenPt.xPx,
         tileScreenPt.yPx,
         totalTurnGain >= 0
           ? `+$${totalTurnGain.toLocaleString()}`
           : `-$${Math.abs(totalTurnGain).toLocaleString()}`,
-        topoUnlock?.keyProtectedSafeIdx !== null && topoUnlock?.keyProtectedSafeIdx !== undefined
-          ? '🗝️ SAFE UNLOCKED · 1-TURN SHIELD!'
-          : this.currentStreak >= 2
-            ? `🔥 ${this.currentStreak}× HOT STREAK`
-            : getFriendlyCategoryLabelV7(preClaimTile.category),
-        totalTurnGain >= 450 ? 'JACKPOT' : 'PEACOCK',
+        chainVfxSubtitle,
+        totalTurnGain >= 450 || chainEval.clusterSize >= 3 ? 'JACKPOT' : 'PEACOCK',
       );
-      if (totalTurnGain >= 450 || this.currentStreak >= 3) {
+      if (totalTurnGain >= 450 || this.currentStreak >= 3 || chainEval.clusterSize >= 3) {
         this.vfx.flashStudioAudienceBulbs({ count: 12, durationMs: 800 });
       }
 
@@ -6278,6 +6573,16 @@ export class ShowtimeAppV7 {
       if (this.disposed || gen !== this.matchGenerationId) return;
     }
 
+    const postAnswerChainBadges = this.buildPostAnswerChainBadgesV13({
+      scored: economy.scored,
+      chainEval,
+      reboundScoopedCash,
+      tilePotDropCash,
+      potTotalNow: this.reboundPot.getPotCash(),
+      rivalFirstName: rivalProfile.name.split(' ')[0] ?? rivalProfile.name,
+      isCouchMode: Boolean(couchDirector),
+    });
+
     await this.ui.playPostAnswerTheater({
       resolution,
       ahaFactoid: postAhaFactoid,
@@ -6287,6 +6592,7 @@ export class ShowtimeAppV7 {
       dwellMs: theaterDwellMs,
       turboMode: this.turboModeEnabled,
       discoveryCallout: this.pendingDiscoveryBannerText ?? undefined,
+      chainBreakdownBadges: postAnswerChainBadges,
       hostQuip: flavorEval.wittyHostLine || hostReveal.hostQuip,
       hostMood: hostReveal.mood,
     });
@@ -6523,6 +6829,9 @@ export class ShowtimeAppV7 {
         step.turnNumber,
         this.totalTurnsInCurrentMatch,
         {
+          subtitle: this.reboundPot.hasActivePot()
+            ? `🪙 $${this.reboundPot.getPotCash().toLocaleString()} LIVE REBOUND POT ON THE BOARD!`
+            : undefined,
           reducedMotion: save.settings.reducedMotion,
           onTapSfx: () => this.audio.playUiTap(),
           onSwooshSfx: () => this.audio.playTileSelect(),
@@ -6539,9 +6848,15 @@ export class ShowtimeAppV7 {
     await sleepMs(this.turboModeEnabled ? 20 : 120);
     if (this.disposed || gen !== this.matchGenerationId) return;
 
-    // Mandatory ~1.5s Live Rival Turn Broadcast Chyron & 3D Choreography!
-    await this.executeVisibleRivalTurn(gen);
-    if (this.disposed || gen !== this.matchGenerationId) return;
+    // v13 Rebound Shot Cascade: if YOU missed, Rival immediately takes a live Rebound Shot on THAT exact square!
+    if (!economy.scored) {
+      await this.executeRivalReboundShot(tileIdx, tilePotDropCash, gen);
+      if (this.disposed || gen !== this.matchGenerationId) return;
+    } else {
+      // Mandatory ~1.5s Live Rival Turn Broadcast Chyron & 3D Choreography!
+      await this.executeVisibleRivalTurn(gen);
+      if (this.disposed || gen !== this.matchGenerationId) return;
+    }
 
     // ------------------------------------------------------------------------
     // True 3-Act Broadcast Escalation:
@@ -6633,7 +6948,7 @@ export class ShowtimeAppV7 {
     const soloOfferBundle =
       !this.isDailyBroadcast &&
       !this.instantBargainOfferedInMatch &&
-      (this.turnNumber === 4 || this.turnNumber === 6)
+      (this.turnNumber === 4 || this.turnNumber === 6 || this.turnNumber === 7)
         ? this.buildSafeLeadBargainOfferBundle({
             playerCash: this.playerMatchScore,
             rivalCash: this.rivalMatchScore,
@@ -7459,9 +7774,27 @@ export class ShowtimeAppV7 {
         ? this.reboundPot.scoopPot('RIGHT', rivalProfile.name)
         : 0;
       const multRes = this.cpuHeelDirector.applyArmedMultiplierToCpuClaim(rivalTileShownCash);
-      const gain = multRes.finalClaimCash + rivalScoop;
+      const rivalChain = this.board.getScrabbleChainEval(targetTile.index, 'RIVAL');
+      const rivalChainClaimCash =
+        Math.round((multRes.finalClaimCash * rivalChain.multiplier) / 25) * 25 +
+        rivalChain.totalChainFlatCash;
+      const gain = rivalChainClaimCash + rivalScoop;
       this.rivalMatchScore += gain;
       this.audio.playSplitFlapTick();
+
+      if (rivalChain.clusterSize >= 2) {
+        this.board.pulseScrabbleChainCluster(rivalChain.clusterIndices, 'RIVAL', 2.0);
+        const rivalTilePt = this.getTileScreenCoordinates(targetTile.index);
+        this.vfx.spawnFloatingScorePop(
+          rivalTilePt.xPx,
+          rivalTilePt.yPx,
+          `+$${gain.toLocaleString()}`,
+          rivalChain.isIslandMerge
+            ? `⚡ ${rivalProfile.name.split(' ')[0].toUpperCase()} BRIDGE ${rivalChain.clusterSize}-CHAIN!`
+            : `🔗 ${rivalProfile.name.split(' ')[0].toUpperCase()} ${rivalChain.clusterSize}-CHAIN (${rivalChain.multiplier}×)`,
+          'GOLD',
+        );
+      }
 
       const foundStrong = isStrong && this.discoverRivalStrongCategory(rivalId, targetTile.category);
       if (foundStrong) {
@@ -7478,9 +7811,13 @@ export class ShowtimeAppV7 {
         });
       }
       const multTag = multRes.appliedMult > 1 ? ` · ${multRes.appliedMult}× BOOST!` : '';
+      const chainTag =
+        rivalChain.clusterSize >= 2
+          ? ` · 🔗 ${rivalChain.clusterSize}-CHAIN (${rivalChain.multiplier}×${rivalChain.totalChainFlatCash > 0 ? ` +$${rivalChain.totalChainFlatCash}` : ''})`
+          : '';
       const subline = foundStrong
-        ? `★ STRONG CATEGORY SCOUTED: ${rivalTileCatLabel}!${multTag}`
-        : `${playstyle.replace(/_/g, ' ')} · ${cpuOutcome.demeanorTag}${evSuffix}${multTag}`;
+        ? `★ STRONG CATEGORY SCOUTED: ${rivalTileCatLabel}!${chainTag}${multTag}`
+        : `${playstyle.replace(/_/g, ' ')} · ${cpuOutcome.demeanorTag}${chainTag}${evSuffix}${multTag}`;
 
       if (rivalScoop > 0) {
         this.pipMonitor.showReaction({
@@ -7497,7 +7834,7 @@ export class ShowtimeAppV7 {
 
       this.ui.showRivalTurnChyron({
         rivalId,
-        headline: `${rivalProfile.name} CLAIMED ${rivalTileCatLabel} (+$${gain})`,
+        headline: `${rivalProfile.name} CLAIMED ${rivalTileCatLabel} (+$${gain.toLocaleString()})`,
         subline,
         tone: foundStrong ? 'scout' : 'claim',
         emotion: 'POISED',
@@ -7577,30 +7914,240 @@ export class ShowtimeAppV7 {
           return;
         }
       }
-    } else {
-      this.cpuStreak = 0;
-      const reboundAdded = 100;
-      const reboundPotTotal = this.reboundPot.addMissToPot(reboundAdded);
-      const foundWeak = isWeak && this.discoverRivalWeakCategory(rivalId, targetTile.category);
-      // Suppress overlapping announcer rebound popup so CAM 2, top-center Rebound Pot pill, and chyron share one authoritative total!
-      void this.audio.voices.playPoolVoice('POOL_RIVAL_STUMBLED', { minCooldownMs: 4500 });
+      if (!this.rivalTurnSkipRequested && !this.turboModeEnabled) {
+        await sleepMs(360);
+      }
+      this.rivalFastForwardHeld = false;
+      this.ui.hideRivalTurnChyron();
+      this.audio.notifyBoardTurnCompleted(this.turnNumber);
+      return;
+    }
+
+    // v13 Rival Miss -> Full Tile Value drops into Live Rebound Pot + Interactive Player `⚡ REBOUND STEAL!`
+    this.cpuStreak = 0;
+    const reboundAdded = rivalTileShownCash;
+    const reboundPotTotal = this.reboundPot.addMissToPot(reboundAdded);
+    const foundWeak = isWeak && this.discoverRivalWeakCategory(rivalId, targetTile.category);
+    void this.audio.voices.playPoolVoice('POOL_RIVAL_STUMBLED', { minCooldownMs: 4500 });
+    this.pipMonitor.showReaction({
+      rivalId,
+      castId: rivalId,
+      displayName: rivalProfile.name,
+      emotion: 'RATTLED',
+      badgeLabel: `REBOUND POT $${reboundPotTotal.toLocaleString()}`,
+      quipText: `${rivalProfile.name} missed ${rivalTileCatLabel}—$${reboundAdded} drops into the Rebound Pot ($${reboundPotTotal.toLocaleString()} live)!`,
+      accentHex: rivalProfile.accentHex,
+      durationMs: 2200,
+    });
+    this.ui.showRivalTurnChyron({
+      rivalId,
+      headline: `${rivalProfile.name} MISSED ${rivalTileCatLabel} · +$${reboundAdded} TO POT!`,
+      subline: foundWeak
+        ? `💡 WEAK SPOT FOUND: ${rivalTileCatLabel}! · REBOUND STEAL OPEN!`
+        : `Square stays OPEN · $${reboundPotTotal.toLocaleString()} Live Rebound Pot ready to steal!`,
+      tone: foundWeak ? 'scout' : 'miss',
+      emotion: 'RATTLED',
+      onSkip,
+    });
+    this.syncTopBroadcastBug('RATTLED');
+
+    await sleepMs(this.rivalTurnSkipRequested || this.turboModeEnabled ? 40 : 260);
+    if (this.disposed || gen !== this.matchGenerationId) {
+      this.ui.hideRivalTurnChyron();
+      return;
+    }
+    this.rivalFastForwardHeld = false;
+    this.ui.hideRivalTurnChyron();
+
+    await this.maybeOfferPlayerReboundSteal(targetTile.index, rivalTileShownCash, gen);
+    if (this.disposed || gen !== this.matchGenerationId) return;
+    this.audio.notifyBoardTurnCompleted(this.turnNumber);
+  }
+
+  /**
+   * v13 Rival Rebound Shot Cascade: triggered immediately when YOU miss a board square!
+   * Rival fires at that exact square to claim it in Carnaby Cerise, scoop the Live Rebound Pot,
+   * and trigger their own 8-way Scrabble Chain + Double-Bridge bonuses!
+   */
+  private async executeRivalReboundShot(
+    tileIdx: number,
+    tilePotDropCash: number,
+    gen: number,
+  ): Promise<void> {
+    this.phase = 'RIVAL_TURN';
+    this.rivalTurnSkipRequested = this.turboModeEnabled;
+    const rivalId = this.activeBlueprint.rivalId;
+    const rivalProfile = CAST_PROFILES_V7[rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO;
+
+    if (this.rivalFrozenTurnsRemaining > 0) {
+      this.rivalFrozenTurnsRemaining -= 1;
+      this.ui.showLiveToast(
+        `FREEZE! ${rivalProfile.name.toUpperCase()} FROZEN — $${this.reboundPot.getPotCash().toLocaleString()} POT STAYS LIVE!`,
+        'emerald',
+        2800,
+      );
+      this.syncTopBroadcastBug('RATTLED');
+      await sleepMs(this.turboModeEnabled ? 80 : 480);
+      this.audio.notifyBoardTurnCompleted(this.turnNumber);
+      return;
+    }
+
+    const targetTile = this.board.getTile(tileIdx);
+    if (!targetTile || (targetTile.state !== 'OPEN' && targetTile.state !== 'BLITZ_SURVIVOR')) {
+      this.audio.notifyBoardTurnCompleted(this.turnNumber);
+      return;
+    }
+
+    const catLabel = getFriendlyCategoryLabelV7(targetTile.category);
+    const potBefore = this.reboundPot.getPotCash();
+    this.focusCameraOnTile(tileIdx, 0.04);
+
+    const playstyle: CpuPlaystyleIdV7 =
+      rivalProfile.playstyle ?? DEFAULT_RIVAL_PLAYSTYLE_V7[rivalId] ?? 'PROFESSOR';
+    const temperament: CpuTemperamentIdV7 =
+      rivalProfile.temperament ?? DEFAULT_RIVAL_TEMPERAMENT_V7[rivalId] ?? 'STEADY';
+    const isWeak = rivalProfile.weakCategories.includes(targetTile.category);
+    const isStrong = rivalProfile.strongCategories.includes(targetTile.category);
+    const seedBase = this.activeMatchSeedOffset;
+    const roll01 =
+      (((seedBase + this.turnNumber * 43 + tileIdx * 23 + 17) >>> 0) % 100) / 100;
+
+    const curSave = this.campaign.getState();
+    const rawRivalAcc = this.activeSweepsMatchContext
+      ? (SWEEPS_NIGHT_SPECS_V9[this.activeSweepsMatchContext.night - 1]?.rivalAccuracy ??
+          this.cpuHeelDirector.getEffectiveTurnBaseAccuracy(this.turnNumber))
+      : this.cpuHeelDirector.getEffectiveTurnBaseAccuracy(this.turnNumber);
+    const mercyPenalty =
+      !this.isDailyBroadcast && !this.isQuickPlay && this.activeAntiWallMercy?.active
+        ? this.activeAntiWallMercy.rivalAccuracyPenalty
+        : 0;
+    const calibratedBaseAcc = Math.max(0.28, rawRivalAcc - mercyPenalty);
+    const cpuOutcome = evaluateCpuTurnOutcomeV7({
+      baseAccuracy: calibratedBaseAcc,
+      difficultyMode: curSave.settings.difficultyMode ?? 'PRIMETIME_NORMAL',
+      playstyle,
+      temperament,
+      isWeakCategory: isWeak,
+      isStrongCategory: isStrong,
+      isBlindCategory: false,
+      tvTwist: targetTile.tvTwist,
+      turnNumber: this.turnNumber,
+      cpuStreak: this.cpuStreak,
+      cpuTiltTurnsRemaining: this.cpuTiltTurnsRemaining,
+      boothRattled: this.boothArrestsInMatch > 0 && rivalProfile.role === 'RIVAL_HEEL',
+      deterministicRoll01: roll01,
+    });
+    const rivalReboundHit = cpuOutcome.scored;
+
+    const onSkip = (): void => {
+      this.rivalTurnSkipRequested = true;
+      this.rivalFastForwardHeld = true;
+    };
+    this.ui.showRivalTurnChyron({
+      rivalId,
+      headline: `⚡ REBOUND SHOT! ${rivalProfile.name} GOES FOR ${catLabel} ($${potBefore.toLocaleString()} POT!)`,
+      subline: 'Hit claims your square in Carnaby Cerise + scoops the entire Live Rebound Pot!',
+      tone: 'claim',
+      emotion: 'POISED',
+      onSkip,
+    });
+
+    await this.board.animateRivalClaim(
+      tileIdx,
+      rivalReboundHit,
+      () => {
+        if (!this.disposed && gen === this.matchGenerationId) {
+          if (rivalReboundHit) {
+            this.audio.playRivalTileClaim();
+          } else {
+            this.audio.playAnswerReveal(false, false);
+            this.playBandReactionSafe('RIVAL_FUMBLE');
+          }
+        }
+      },
+      this.turboModeEnabled ? 0.28 : 0.96,
+    );
+    if (this.disposed || gen !== this.matchGenerationId) {
+      this.ui.hideRivalTurnChyron();
+      return;
+    }
+
+    const twists = this.getLiveTwistsEngine();
+    twists?.unlockTopologyAfterClaim(
+      tileIdx,
+      this.board.getTiles() as never,
+      rivalReboundHit,
+      false,
+    );
+    if (twists?.tickKeyholderProtectionAfterRivalTurn(this.board.getTiles() as never)) {
+      this.board.refreshAllTilePlaques();
+    }
+    this.syncBoardSpotlightBeams();
+    if (this.cpuTiltTurnsRemaining > 0) {
+      this.cpuTiltTurnsRemaining -= 1;
+    }
+
+    if (rivalReboundHit) {
+      this.cpuStreak += 1;
+      const scoopedPot = this.reboundPot.hasActivePot()
+        ? this.reboundPot.scoopPot('RIGHT', rivalProfile.name)
+        : 0;
+      const priorHotPot = Math.max(0, scoopedPot - tilePotDropCash);
+      const rivalChain = this.board.getScrabbleChainEval(tileIdx, 'RIVAL');
+      const multRes = this.cpuHeelDirector.applyArmedMultiplierToCpuClaim(tilePotDropCash);
+      const chainClaimCash =
+        Math.round((multRes.finalClaimCash * rivalChain.multiplier) / 25) * 25 +
+        rivalChain.totalChainFlatCash;
+      const totalRivalGain = chainClaimCash + priorHotPot;
+      this.rivalMatchScore += totalRivalGain;
+      this.audio.playSplitFlapTick();
+
+      if (rivalChain.clusterSize >= 2) {
+        this.board.pulseScrabbleChainCluster(rivalChain.clusterIndices, 'RIVAL', 2.2);
+      }
+      const pt = this.getTileScreenCoordinates(tileIdx);
+      this.vfx.spawnFloatingScorePop(
+        pt.xPx,
+        pt.yPx,
+        `+$${totalRivalGain.toLocaleString()}`,
+        rivalChain.clusterSize >= 2
+          ? `⚡ REBOUND + 🔗 ${rivalChain.clusterSize}-CHAIN (${rivalChain.multiplier}×)!`
+          : `🪙 REBOUND POT SCOOPED!`,
+        'GOLD',
+      );
       this.pipMonitor.showReaction({
         rivalId,
         castId: rivalId,
         displayName: rivalProfile.name,
-        emotion: 'RATTLED',
-        badgeLabel: `REBOUND POT $${reboundPotTotal.toLocaleString()}`,
-        quipText: `${rivalProfile.name} missed ${rivalTileCatLabel}—Rebound Pot is now $${reboundPotTotal.toLocaleString()}!`,
+        emotion: 'POISED',
+        badgeLabel:
+          rivalChain.clusterSize >= 2
+            ? `REBOUND ${rivalChain.clusterSize}-CHAIN!`
+            : `SCOOPED $${scoopedPot.toLocaleString()} POT!`,
+        quipText: `${rivalProfile.name} nailed the Rebound on ${catLabel} and swept +$${totalRivalGain.toLocaleString()}!`,
         accentHex: rivalProfile.accentHex,
         durationMs: 2200,
       });
       this.ui.showRivalTurnChyron({
         rivalId,
-        headline: `${rivalProfile.name} MISSED ${rivalTileCatLabel} · REBOUND POT $${reboundPotTotal.toLocaleString()}`,
-        subline: foundWeak
-          ? `💡 WEAK SPOT FOUND: ${rivalTileCatLabel}! (+0.5× SAVED TO NOTEBOOK)`
-          : `Square stays OPEN · +$${reboundAdded} added (Total Pot: $${reboundPotTotal.toLocaleString()})`,
-        tone: foundWeak ? 'scout' : 'miss',
+        headline: `⚡ ${rivalProfile.name} STOLE ${catLabel} (+$${totalRivalGain.toLocaleString()})`,
+        subline:
+          rivalChain.clusterSize >= 2
+            ? `🔗 RIVAL ${rivalChain.clusterSize}-CHAIN (${rivalChain.multiplier}×) + 🪙 $${scoopedPot.toLocaleString()} POT SCOOPED!`
+            : `Claimed in Carnaby Cerise + 🪙 $${scoopedPot.toLocaleString()} Rebound Pot scooped!`,
+        tone: 'claim',
+        emotion: 'POISED',
+        onSkip,
+      });
+      this.syncTopBroadcastBug('POISED');
+    } else {
+      this.cpuStreak = 0;
+      const potHot = this.reboundPot.getPotCash();
+      this.ui.showRivalTurnChyron({
+        rivalId,
+        headline: `${rivalProfile.name} MISSED THE REBOUND! · $${potHot.toLocaleString()} POT STAYS HOT!`,
+        subline: 'Square stays OPEN — next winner scoops the entire stacked Rebound Pot!',
+        tone: 'miss',
         emotion: 'RATTLED',
         onSkip,
       });
@@ -7608,11 +8155,310 @@ export class ShowtimeAppV7 {
     }
 
     if (!this.rivalTurnSkipRequested && !this.turboModeEnabled) {
-      await sleepMs(360);
+      await sleepMs(320);
     }
     this.rivalFastForwardHeld = false;
     this.ui.hideRivalTurnChyron();
     this.audio.notifyBoardTurnCompleted(this.turnNumber);
+  }
+
+  /**
+   * Offers the interactive `⚡ REBOUND STEAL!` console when the Rival misses on THEIR turn.
+   * Includes a clean auto-pass timer so automated E2E tests and casual players never stall.
+   */
+  private async maybeOfferPlayerReboundSteal(
+    tileIdx: number,
+    tileValueCash: number,
+    gen: number,
+  ): Promise<void> {
+    if (this.inQaQueryPreviewMode || this.activeCouchDirector) return;
+    const tile = this.board.getTile(tileIdx);
+    if (!tile || (tile.state !== 'OPEN' && tile.state !== 'BLITZ_SURVIVOR')) return;
+
+    const rivalProfile =
+      CAST_PROFILES_V7[this.activeBlueprint.rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO;
+    const stealChain = this.board.getScrabbleChainEval(tileIdx, 'PLAYER');
+    const potCash = this.reboundPot.getPotCash();
+    const chainHint =
+      stealChain.clusterSize >= 2
+        ? stealChain.isIslandMerge
+          ? `⚡ BRIDGE ${stealChain.clusterSize}\u2011CHAIN (${stealChain.multiplier}×)!`
+          : `🔗 ${stealChain.clusterSize}\u2011CHAIN (${stealChain.multiplier}×)!`
+        : undefined;
+
+    this.phase = 'REBOUND_STEAL_PROMPT';
+    const decision = await this.ui.showReboundStealPrompt({
+      rivalName: rivalProfile.name,
+      categoryLabel: getFriendlyCategoryLabelV7(tile.category),
+      tileValueCash,
+      reboundPotCash: potCash,
+      chainHint,
+      durationMs: this.turboModeEnabled ? 900 : 6000,
+      onTapSfx: () => this.audio.playUiTap(),
+    });
+    if (this.disposed || gen !== this.matchGenerationId) return;
+
+    if (decision === 'STEAL') {
+      await this.runPlayerReboundStealClue(tileIdx, tileValueCash, gen);
+    }
+  }
+
+  /** Runs the live 1-clue Rebound Steal showdown for a square the Rival just missed! */
+  private async runPlayerReboundStealClue(
+    tileIdx: number,
+    tileValueCash: number,
+    gen: number,
+  ): Promise<void> {
+    const tile = this.board.getTile(tileIdx);
+    if (!tile) return;
+
+    const save = this.campaign.getState();
+    const diffPlan = this.resolveTurnDifficultyPlan(tile, this.turnNumber);
+    const draw = this.corpus.drawClueForTurn({
+      category: tile.category,
+      minDifficulty: diffPlan.minDifficulty,
+      maxDifficulty: diffPlan.maxDifficulty,
+      preferredDifficulties: diffPlan.preferredDifficulties,
+      difficultyWeights: diffPlan.difficultyWeights,
+      preferredToyId: 'TOY_01_KNIFE_SWITCH',
+      forceClassicFourChoice: true,
+      excludeTwoPaddle: true,
+      ignoreSeenLedger: this.isDailyBroadcast,
+      vibePackId: this.isDailyBroadcast ? undefined : this.activeBoothConfig?.vibePackId,
+      vetoedCategories: this.isDailyBroadcast ? undefined : this.activeBoothConfig?.vetoedCategories,
+      matchRetryNonce: this.activeMatchRetryNonce,
+      recentEntities: this.isDailyBroadcast
+        ? this.seenEntitiesInMatch
+        : [...save.recentEntityKeys, ...this.seenEntitiesInMatch],
+    });
+
+    this.activeClue = draw.clue;
+    this.activeToyId = 'TOY_01_KNIFE_SWITCH';
+    this.activeTileIndex = tileIdx;
+    this.seenEntitiesInMatch.push(draw.clue.canonicalEntityKey);
+    this.phase = 'QUESTION_OPEN';
+    this.isAnswerLockingIn = false;
+    this.playedRevealOnPadThisTurn = false;
+
+    const stealChain = this.board.getScrabbleChainEval(tileIdx, 'PLAYER');
+    const oppChain = this.board.getScrabbleChainEval(tileIdx, 'RIVAL');
+    const potBefore = this.reboundPot.getPotCash();
+    const stakes = this.buildQuestionChainStakesV13({
+      selfChain: stealChain,
+      oppChain,
+      tileCash: tileValueCash,
+      livePotCash: potBefore,
+      isCouchMode: false,
+      isReboundSteal: true,
+    });
+
+    const configuredSec = resolveQuestionTimerSecondsV8(save.settings.questionTimerMode, {
+      isBlitzPhase: this.isBlitzPhase,
+    });
+    if (configuredSec === null && !this.inQaQueryPreviewMode) {
+      this.activeNoTimerInTurn = true;
+      this.remainingClueSec = Number.POSITIVE_INFINITY;
+    } else {
+      this.activeNoTimerInTurn = false;
+      this.remainingClueSec = Math.min(28, configuredSec ?? 24);
+    }
+    const displayClockSec = this.activeNoTimerInTurn ? 24 : this.remainingClueSec;
+    this.lastTickedWholeSec = 99;
+    this.clueOpenedAtMs = performance.now();
+
+    this.engine.setCardApertureOpen(true);
+    this.audio.setHighStakesClueActive(true);
+    this.audio.setClueSanctuaryActive(true);
+    this.disposeActiveContraption();
+    this.vfx.clearTransientPopups();
+
+    const preStealBoardMult = Math.max(0, tile.boardMultBonus || 0);
+    const effectiveStealMult = Number((stealChain.multiplier + preStealBoardMult).toFixed(2));
+
+    const toyMountEl = this.ui.openQuestionChassis({
+      clue: draw.clue,
+      baseChips: tileValueCash,
+      liveMultPreview: effectiveStealMult,
+      countdownSeconds: displayClockSec,
+      totalCountdownSeconds: displayClockSec,
+      noTimerMode: this.activeNoTimerInTurn,
+      isReboundSteal: true,
+      chainStakesStrip: stakes.strip,
+      chainStakesTone: stakes.tone,
+      toyId: 'TOY_01_KNIFE_SWITCH',
+      cardStyle: 'CLASSIC_CUE',
+    });
+
+    const stageSpec = STAGE_WORLD_SPECS_V7[this.activeBlueprint.stageId];
+    const resolution = await new Promise<ToyResolutionV7>((resolveClue) => {
+      this.activeFinalWagerResolveHandler = (res) => {
+        this.activeFinalWagerResolveHandler = null;
+        resolveClue(res);
+      };
+      this.activeContraption = mountTactileContraptionV7(
+        toyMountEl,
+        draw.clue,
+        'TOY_01_KNIFE_SWITCH',
+        {
+          pruneActive: false,
+          canaryTickIdx: null,
+          uvLoupeActive: false,
+          hasPatentCyanotypeTube: false,
+          equippedRelicIds: [],
+          dayJob: null,
+          cardStyle: 'CLASSIC_CUE',
+          isClutchMoment: true,
+          turboMode: this.turboModeEnabled,
+          reducedMotion: save.settings.reducedMotion,
+          highContrastBadges: save.settings.highContrastBadges,
+          brassAccentHex: stageSpec.trimAccentHex,
+          onTactileSfx: (ev: TactileSfxEventV7) => this.playContraptionSfx(ev),
+          onLockInStart: () => {
+            this.isAnswerLockingIn = true;
+            this.playAnswerLockInAudio(true);
+          },
+          onRevealFlash: (ok: boolean) => {
+            this.playedRevealOnPadThisTurn = true;
+            this.audio.playAnswerReveal(ok, false);
+          },
+        },
+        (res) => {
+          const handler = this.activeFinalWagerResolveHandler;
+          if (handler) handler(res);
+        },
+      );
+    });
+    if (this.disposed || gen !== this.matchGenerationId) return;
+
+    this.phase = 'POST_ANSWER_THEATER';
+    const liveToyMount = this.uiRoot.querySelector<HTMLElement>('#ws7-toy-mount');
+    const snapHtml = liveToyMount ? liveToyMount.innerHTML : '';
+    this.disposeActiveContraption();
+    if (snapHtml && liveToyMount) {
+      liveToyMount.innerHTML = snapHtml;
+      liveToyMount.classList.remove('ws7-hidden');
+    }
+    this.engine.setCardApertureOpen(false);
+    this.audio.setClueSanctuaryActive(false);
+    this.audio.setHighStakesClueActive(false);
+
+    const scored = resolution.isCorrect;
+    this.cluesAnsweredInMatch += 1;
+    let scoopedPot = 0;
+    let priorHotPot = 0;
+    let stealGain = 0;
+    const rivalProfile =
+      CAST_PROFILES_V7[this.activeBlueprint.rivalId] ?? CAST_PROFILES_V7.CARMEN_DELGADO;
+
+    if (scored) {
+      this.board.claimPlayerTile(tileIdx, true, 'PLAYER');
+      const stealModeBonus = this.board.evaluateBoardModePostClaim(tileIdx, true);
+      const stealR7Bonus = isR7BoardPlayModeV9(this.board.getActiveBoardModeV9())
+        ? this.board.resolvePostTurnBoardModeV9(tileIdx, 'PLAYER', true)
+        : null;
+      const twists = this.getLiveTwistsEngine();
+      twists?.unlockTopologyAfterClaim(tileIdx, this.board.getTiles() as never, true, true);
+      this.board.refreshAllTilePlaques();
+      this.syncBoardSpotlightBeams();
+
+      scoopedPot = this.reboundPot.hasActivePot() ? this.reboundPot.scoopPot('LEFT', 'YOU') : 0;
+      priorHotPot = Math.max(0, scoopedPot - tileValueCash);
+      const finalStealMult = Number(
+        (effectiveStealMult + Math.max(0, stealModeBonus.multAdd) + Math.max(0, stealR7Bonus?.multAdd ?? 0)).toFixed(2),
+      );
+      const baseChainCash =
+        Math.round((tileValueCash * finalStealMult) / 25) * 25 +
+        stealChain.totalChainFlatCash;
+      const stealModeCash =
+        Math.max(0, stealModeBonus.bonusCash) + Math.max(0, stealR7Bonus?.bonusCash ?? 0);
+      stealGain = baseChainCash + priorHotPot + stealModeCash;
+      this.playerMatchScore += stealGain;
+      this.correctCountInMatch += 1;
+      this.currentStreak += 1;
+      this.maxStreakInMatch = Math.max(this.maxStreakInMatch, this.currentStreak);
+
+      if (stealModeBonus.bannerHeadline) {
+        this.ui.showLiveToast(stealModeBonus.bannerHeadline, 'emerald', 2600);
+      } else if (stealR7Bonus?.bannerHeadline) {
+        this.ui.showLiveToast(stealR7Bonus.bannerHeadline, 'emerald', 2600);
+      }
+
+      if (stealChain.clusterSize >= 2) {
+        this.board.pulseScrabbleChainCluster(stealChain.clusterIndices, 'PLAYER', 2.2);
+      }
+      const pt = this.getTileScreenCoordinates(tileIdx);
+      this.vfx.spawnFloatingScorePop(
+        pt.xPx,
+        pt.yPx,
+        `+$${stealGain.toLocaleString()}`,
+        stealChain.clusterSize >= 2
+          ? `⚡ REBOUND STEAL + 🔗 ${stealChain.clusterSize}-CHAIN!`
+          : `⚡ REBOUND STEAL · 🪙 POT SCOOPED!`,
+        'JACKPOT',
+      );
+      this.vfx.burstLivingColorConfetti('JACKPOT', pt);
+      this.setStudioSignAndCrowd('APPLAUSE', 'OVATION', 2200);
+      this.triggerApplauseSign(2.4);
+      void this.audio.voices.playPoolVoice('POOL_REBOUND_SCOOP');
+    } else {
+      // Zero banked cash deducted; square stays OPEN & Rebound Pot stays live and hot!
+      this.setStudioSignAndCrowd('JACKPOT', 'SYMPATHY', 1600);
+    }
+
+    if (!this.playedRevealOnPadThisTurn) {
+      this.audio.playAnswerReveal(scored, false);
+    }
+    this.syncTopBroadcastBug(scored ? 'RATTLED' : 'POISED');
+
+    const badges = this.buildPostAnswerChainBadgesV13({
+      scored,
+      chainEval: stealChain,
+      reboundScoopedCash: scoopedPot,
+      priorHotPotCash: priorHotPot,
+      tilePotDropCash: 0,
+      potTotalNow: this.reboundPot.getPotCash(),
+      rivalFirstName: rivalProfile.name.split(' ')[0] ?? rivalProfile.name,
+      isCouchMode: false,
+      isReboundSteal: true,
+    });
+
+    await this.ui.playPostAnswerTheater({
+      resolution,
+      ahaFactoid: draw.clue.ahaFactoid,
+      economy: {
+        scored,
+        baseChips: scored ? tileValueCash : 0,
+        bonusChips: 0,
+        foilChips: 0,
+        totalChips: scored ? tileValueCash : 0,
+        baseMult: 1,
+        boardMult: scored ? Number((effectiveStealMult - 1).toFixed(2)) : 0,
+        waiverMult: 0,
+        relicMult: 0,
+        foilMult: 0,
+        totalMult: scored ? effectiveStealMult : 1,
+        actuaryMultiplier: 1,
+        rawTurnCash: stealGain,
+        turnCashCap: 9000,
+        wasCapped: false,
+        turnCash: stealGain,
+        penaltyCash: 0,
+        netCashDelta: stealGain,
+        cleanSideDividend: 0,
+        contrabandSideCut: 0,
+        nextStreak: this.currentStreak,
+        triggeredRelicIds: [],
+        summaryNotes: [],
+      },
+      totalTurnNetCash: stealGain,
+      dwellMs: this.turboModeEnabled ? 850 : 2100,
+      turboMode: this.turboModeEnabled,
+      chainBreakdownBadges: badges,
+      hostQuip: scored
+        ? `WHAT A STEAL! Claimed in Peacock Cyan + swept +$${stealGain.toLocaleString()}!`
+        : `No harm done — $0 lost and the $${this.reboundPot.getPotCash().toLocaleString()} Rebound Pot stays blazing hot!`,
+      hostMood: scored ? 'WINK' : 'GASP',
+    });
   }
 
   private async maybeOfferWinnersCircle(
@@ -7801,7 +8647,11 @@ export class ShowtimeAppV7 {
       if (didWin) {
         void this.audio.voices.playPoolVoice('POOL_DAILY_WIN');
       } else {
-        void this.audio.voices.playCue('VO_CEREMONY_CLOSE_LOSS');
+        void this.audio.voices.playCue(
+          this.activeDailyBlueprint.dailyNumber % 2 === 0
+            ? 'VO_W4_DAILY_CLOSE_1'
+            : 'VO_CEREMONY_CLOSE_LOSS',
+        );
       }
       this.ui.showTopBroadcastBug(false, false);
       const stageName = STAGE_WORLD_SPECS_V7[this.activeBlueprint.stageId].name;
@@ -8220,6 +9070,11 @@ export class ShowtimeAppV7 {
     this.playerMatchScore = evaluation.finalP1Cash;
     this.rivalMatchScore = evaluation.finalP2Cash;
     this.syncTopBroadcastBug();
+    void this.audio.voices.playCue(
+      evaluation.finalP1Cash >= evaluation.finalP2Cash
+        ? 'VO_W4_COUCH_WIN_1'
+        : 'VO_W4_COUCH_WIN_2',
+    );
 
     recordMatchCompletedStatV8({
       tsIso: new Date().toISOString(),
@@ -8782,6 +9637,9 @@ export class ShowtimeAppV7 {
           index: number;
           category: string;
           state: string;
+          tvTwist: string;
+          tvTwistV9: string;
+          baseChips: number;
           tierY: number;
           worldY: number;
           clientX: number;
@@ -8803,6 +9661,9 @@ export class ShowtimeAppV7 {
               (t.isLiveWireLocked || t.isTopologyLocked || t.isVaultLocked)
                 ? 'LOCKED'
                 : t.state,
+            tvTwist: t.tvTwist ?? 'NONE',
+            tvTwistV9: t.tvTwistV9 ?? 'NONE',
+            baseChips: t.baseChips,
             tierY: Number(t.tierY.toFixed(3)),
             worldY: Number(worldVec.y.toFixed(3)),
             clientX: Math.round(rect.left + (proj.x * 0.5 + 0.5) * rect.width),
@@ -8826,6 +9687,11 @@ export class ShowtimeAppV7 {
           turnNumber: this.turnNumber,
           playerMatchScore: this.playerMatchScore,
           rivalMatchScore: this.rivalMatchScore,
+          reboundPotCash: this.reboundPot.getPotCash(),
+          cluesAnsweredInMatch: this.cluesAnsweredInMatch,
+          correctCountInMatch: this.correctCountInMatch,
+          scrabbleChains: this.board.getScrabbleChainSummary(),
+          scrabbleCircuitMeshes: this.board.getVisibleScrabbleCircuitCount(),
           fiftyFiftyAvailable: this.fiftyFiftyAvailableInMatch,
           audiencePollAvailable: this.audiencePollAvailableInMatch,
           returningChampStreak: this.campaign.getState().returningChampStreak ?? 0,
@@ -8908,6 +9774,12 @@ export class ShowtimeAppV7 {
         this.syncTopBroadcastBug();
         this.ui.setTopScoresImmediate(this.playerMatchScore, this.rivalMatchScore);
         this.engine.renderFrameNow(1 / 60);
+      },
+      evalScrabbleChain: (tileIndex: number, owner: ChainOwnerV13 = 'PLAYER') =>
+        this.board.getScrabbleChainEval(tileIndex, owner),
+      peekRivalTargetIndex: () => this.board.previewRivalIntent(),
+      setMatchSeed: (seed: number) => {
+        this.activeMatchSeedOffset = (Math.floor(seed) >>> 0);
       },
       setSongChartVariant: (chartIdx?: number) => {
         this.audio.setSongChartVariant(chartIdx);

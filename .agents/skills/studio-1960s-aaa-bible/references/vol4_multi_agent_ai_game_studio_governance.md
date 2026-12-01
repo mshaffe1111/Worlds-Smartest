@@ -63,3 +63,30 @@ Before any milestone can graduate from `"In Progress"` to `"Ready for Player Rev
    - Record Title Fanfare, Board Showband Groove, *Think!* Question Bed, Correct Bell + Studio Applause, Wrong Buzzer, and Trilon Flip via `recordMasterAudioSamples()` and listen directly via `read_file` to verify rich, warm, real-instrument 1960s depth (zero 1980s synth timbre!).
 4. **Gate D — Fenced, Code-Blind Adversarial Player Critic (`A–F` Report Card):**
    - Launch a fresh-context critic agent **strictly forbidden from reading `src/`**, playing `http://127.0.0.1:8999/Worlds-Smartest/` (or inspecting live captures + `.wav` audio cold) and grading all 6 user report-card categories (`Start Screen`, `Graphics/Boards`, `Sound`, `Questions/Categories`, `Game Types/Daily`, `Gameplay/Story/Onboarding`). Anything below **`A- (90%)`** goes straight back for polish!
+
+---
+
+## 4. Runbook A: Quota-Smart Overnight `/goal /boost` Adversarial Polish Loop
+
+1. **Sequential Single-Worker Cadence (Protect Weekly Quota):**
+   - Rather than fanning out 8–10 parallel swarm workers (which multiplies token burn and causes CSS/TS merge conflicts), execute sequential rounds:
+     1. **`DeepCoder` Round 1:** Build the full feature/visual upgrade + compile `dist/` + pass `v9_static_gates.mjs --strict-v9` (`initialBoot < 4,000,000` bytes; never statically `import` lazy `.webp` plates!).
+     2. **`DeepInvestigator` Adversarial Audit:** Inspect `60+` hardware-WebGL2 screenshots across `360×640`, `390×660`, `390×844`, `844×390`, `768×1024`, and `1440×900` (`dpr: 2` on mobile)—**including dirty mid-campaign saves (`REGIME_B`, long 12-char custom names, `$125,000` cash, active `🔥` streaks)**—to catch leaked regimes, 16/24-bit mobile depth-buffer Z-fighting, inverted `2×2` sprite quadrants, and below-the-fold CTA cutoffs.
+     3. **`DeepCoder` Round 2 (Gold-Master Pass):** Resolve every P0/P1/P2 finding from the adversarial audit, re-verify `v9_static_gates.mjs --strict-v9`, `add_question_pack_v7.mjs --verify-all`, and `v10_e2e_requirement_suite.mjs --release=4 --strict --skip-build` (`100% PASS`).
+   - Cancel recurring status `schedule` timers whenever the user goes to sleep so 100% of turns go toward engineering & verification.
+   - When authoring large trivia packs, write clues in `<= 220`-clue `.tsv` chunks rather than giant single-turn JSON files to prevent upstream `HTTP 503` tool timeouts.
+
+---
+
+## 5. Runbook B: Lockstep PWA Cache-Busting & `gh-pages` Isolated Worktree Release
+
+**Only run after the user finishes local playtesting on `:8999` and explicitly orders `push`:**
+1. **Lockstep 3-File Service Worker Version Bump:**
+   - Update `SHELL_CACHE` & `DATA_CACHE` in `public/sw.js`, `OFFLINE_SHELL_CACHE` / `OFFLINE_DATA_CACHE` / `BROADCAST_BUILD_VERSION` in `src/pwa/OfflineServiceWorkerClient.ts`, and `SW_RELOAD_GUARD_KEY` in `src/main.ts` to the exact same version slug (e.g., `v12.0.0-living-color`), then run `npm.cmd run build` so `dist/sw.js` matches `public/sw.js`.
+2. **Dual-Branch Push (`origin/main` + `origin/gh-pages`):**
+   - Verify `git status --porcelain` contains zero `.agents/*_qa_*` temp folders, commit & `git push origin main`.
+   - Deploy `dist/*` + `.nojekyll` to `origin/gh-pages` (which serves `https://mshaffe1111.github.io/Worlds-Smartest/` directly without `.github/workflows`) via an isolated `$env:TEMP` worktree:
+     ```powershell
+     $wt = Join-Path $env:TEMP ("ws_ghpages_" + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()); git fetch origin gh-pages; git worktree add --detach $wt origin/gh-pages; Get-ChildItem -Path $wt -Force | Where-Object { $_.Name -ne '.git' } | Remove-Item -Recurse -Force; Copy-Item -Path "dist\*" -Destination $wt -Recurse -Force; New-Item -ItemType File -Path (Join-Path $wt ".nojekyll") -Force | Out-Null; Push-Location $wt; git add -A; git commit -m "deploy(gh-pages): <version>"; git push origin HEAD:gh-pages; Pop-Location; git worktree remove --force $wt
+     ```
+3. **Live CDN Verification:** Poll `https://mshaffe1111.github.io/Worlds-Smartest/?cb=<timestamp>` and assert the HTML serves the exact new `index-<hash>.js` bundle from `dist/index.html`.
