@@ -51,10 +51,10 @@ function ensureReactionPipSunlitStylesV8(): void {
     styleEl.id = REACTION_PIP_STYLE_ID_V8;
     document.head.appendChild(styleEl);
   }
-  if (styleEl.dataset.version === 'v9.1-sunlit-cam2-tvguide') {
+  if (styleEl.dataset.version === 'v14.0-sunlit-cam2-tvguide') {
     return;
   }
-  styleEl.dataset.version = 'v9.1-sunlit-cam2-tvguide';
+  styleEl.dataset.version = 'v14.0-sunlit-cam2-tvguide';
   styleEl.textContent = `
     .wsv8-pip-stage,
     .wsv8-pip-stage *,
@@ -233,6 +233,33 @@ function ensureReactionPipSunlitStylesV8(): void {
       background-size: 200% 200%, 100% 100%;
       background-position: 0% 0%, center;
       background-repeat: no-repeat, no-repeat;
+      transform-origin: center 68%;
+      animation: wsv14PipPortraitBreathe 3.1s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    .wsv8-pip-chassis[data-celebrating='true'] .wsv8-pip-crt-screen,
+    .wsv8-pip-chassis[data-emotion='POISED'][data-event-tone='clutch'] .wsv8-pip-crt-screen,
+    .wsv8-pip-chassis[data-emotion='POISED'][data-event-tone='busted'] .wsv8-pip-crt-screen {
+      animation:
+        wsv14PipCelebrateBounce 0.68s cubic-bezier(0.22, 1.25, 0.36, 1) 1,
+        wsv14PipPortraitBreathe 2.8s ease-in-out 0.68s infinite;
+    }
+
+    .wsv8-pip-chassis[data-emotion='TELL'] .wsv8-pip-crt-screen {
+      animation: wsv14PipTellTwitch 1.15s ease-in-out infinite;
+    }
+
+    .wsv8-pip-chassis[data-emotion='RATTLED'] .wsv8-pip-crt-screen {
+      animation:
+        wsv14PipNervousShake 0.44s cubic-bezier(0.36, 0.07, 0.19, 0.97) 1,
+        wsv14PipNervousIdle 1.6s ease-in-out 0.44s infinite;
+    }
+
+    .wsv8-pip-chassis[data-emotion='BREAKDOWN'] .wsv8-pip-crt-screen {
+      animation:
+        wsv14PipBreakdownShake 0.56s cubic-bezier(0.36, 0.07, 0.19, 0.97) 1,
+        wsv14PipNervousIdle 1.35s ease-in-out 0.56s infinite;
     }
 
     /* Exact 2x2 Hand-Painted Gouache Quadrant Crops */
@@ -1032,6 +1059,66 @@ function ensureReactionPipSunlitStylesV8(): void {
       100% { transform: translate3d(0, 0, 0) rotate(0deg); }
     }
 
+    @keyframes wsv14PipPortraitBreathe {
+      0%, 100% {
+        transform: translate3d(0, 0, 0) scale(1.018) rotate(0deg);
+      }
+      50% {
+        transform: translate3d(0.6px, -1.3px, 0) scale(1.038) rotate(0.45deg);
+      }
+    }
+
+    @keyframes wsv14PipCelebrateBounce {
+      0% {
+        transform: translate3d(0, 2px, 0) scale(0.99, 1.01);
+      }
+      35% {
+        transform: translate3d(0, -4.5px, 0) scale(1.05, 1.07) rotate(-1.1deg);
+      }
+      65% {
+        transform: translate3d(0, 1px, 0) scale(1.02, 0.99) rotate(0.9deg);
+      }
+      100% {
+        transform: translate3d(0, 0, 0) scale(1.018) rotate(0deg);
+      }
+    }
+
+    @keyframes wsv14PipTellTwitch {
+      0%, 100% {
+        transform: translate3d(0, 0, 0) scale(1.02) rotate(0deg);
+      }
+      32% {
+        transform: translate3d(-1.4px, -0.6px, 0) scale(1.032) rotate(-0.85deg);
+      }
+      66% {
+        transform: translate3d(1.4px, -0.4px, 0) scale(1.03) rotate(0.75deg);
+      }
+    }
+
+    @keyframes wsv14PipNervousShake {
+      0% { transform: translate3d(0, 0, 0) scale(1.025) rotate(0deg); }
+      20% { transform: translate3d(-3px, 1px, 0) scale(1.03) rotate(-1.5deg); }
+      45% { transform: translate3d(3px, -1px, 0) scale(1.035) rotate(1.4deg); }
+      72% { transform: translate3d(-2px, 0.5px, 0) scale(1.028) rotate(-0.9deg); }
+      100% { transform: translate3d(0, 0, 0) scale(1.025) rotate(0deg); }
+    }
+
+    @keyframes wsv14PipBreakdownShake {
+      0% { transform: translate3d(0, 0, 0) scale(1.03) rotate(0deg); }
+      18% { transform: translate3d(-4px, 1.5px, 0) scale(1.045) rotate(-2deg); }
+      38% { transform: translate3d(4px, -1.5px, 0) scale(1.05) rotate(1.9deg); }
+      58% { transform: translate3d(-3px, 1px, 0) scale(1.04) rotate(-1.4deg); }
+      78% { transform: translate3d(2.5px, -0.8px, 0) scale(1.035) rotate(1.1deg); }
+      100% { transform: translate3d(0, 0, 0) scale(1.03) rotate(0deg); }
+    }
+
+    @keyframes wsv14PipNervousIdle {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1.025) rotate(0deg); }
+      25% { transform: translate3d(-0.9px, 0.3px, 0) scale(1.028) rotate(-0.5deg); }
+      55% { transform: translate3d(0.9px, -0.4px, 0) scale(1.03) rotate(0.5deg); }
+      80% { transform: translate3d(-0.6px, 0.2px, 0) scale(1.026) rotate(-0.3deg); }
+    }
+
     .wsv8-pip-stage[data-reduced-motion='true'] *,
     .wsv8-pip-stage[data-reduced-motion='true'] *::before,
     .wsv8-pip-stage[data-reduced-motion='true'] *::after,
@@ -1574,15 +1661,29 @@ export class ReactionPipMonitorV8 {
       Boolean(this.stageEl.closest('[data-reduced-motion="true"]'));
     this.stageEl.dataset.reducedMotion = hostReduced ? 'true' : 'false';
 
-    // Cleanly re-trigger emotion entrance / cartoon jitter when back-to-back cues fire
+    const upperCelebrateSignal = `${badgeText} ${spec.quipText ?? ''}`.toUpperCase();
+    const isCelebrating =
+      (eventTone === 'clutch' ||
+        eventTone === 'busted' ||
+        /\b(WIN|VICTOR|STREAK|CORRECT|BOOM|JACKPOT|CLUTCH|HOT|CASHED)\b/.test(upperCelebrateSignal)) &&
+      emotion !== 'RATTLED' &&
+      emotion !== 'BREAKDOWN' &&
+      emotion !== 'TELL' &&
+      eventTone !== 'rattled' &&
+      eventTone !== 'zonk';
+
+    // Cleanly re-trigger emotion entrance / portrait bounce / jitter when back-to-back cues fire
     if (!hostReduced && this.stageEl.dataset.open === 'true') {
       this.chassisEl.style.animation = 'none';
+      this.crtScreenEl.style.animation = 'none';
       void this.chassisEl.offsetWidth;
       this.chassisEl.style.animation = '';
+      this.crtScreenEl.style.animation = '';
     }
 
     this.chassisEl.dataset.emotion = emotion;
     this.chassisEl.dataset.eventTone = eventTone;
+    this.chassisEl.dataset.celebrating = isCelebrating ? 'true' : 'false';
 
     this.stageEl.classList.remove('wsv8-pip-hidden');
     this.stageEl.dataset.open = 'true';

@@ -1,0 +1,365 @@
+.ws14-curtain-theater,
+.ws14-curtain-theater * {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ws14-curtain-theater {
+  --ws14-drape-hi: #ea3e54;
+  --ws14-drape-mid: #b81d2c;
+  --ws14-drape-lo: #680b18;
+  --ws14-gold-hi: #fff3b5;
+  --ws14-gold-mid: #f2a922;
+  --ws14-gold-lo: #9c620a;
+  --ws14-tassel-deg: 0deg;
+  --ws14-iris-progress: 0.14;
+
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  border-radius: inherit;
+  background: transparent;
+  font-family: 'Jost', 'Plus Jakarta Sans', sans-serif;
+}
+
+.ws14-curtain-theater[data-tone='cerise'] {
+  --ws14-drape-hi: #f65392;
+  --ws14-drape-mid: #d6286c;
+  --ws14-drape-lo: #7a0e39;
+}
+
+.ws14-curtain-theater[data-tone='teal'] {
+  --ws14-drape-hi: #1ec6d8;
+  --ws14-drape-mid: #008b94;
+  --ws14-drape-lo: #004c57;
+}
+
+.ws14-curtain-theater[data-tone='cobalt'] {
+  --ws14-drape-hi: #4b82ea;
+  --ws14-drape-mid: #1746a2;
+  --ws14-drape-lo: #112e6b;
+}
+
+.ws14-curtain-theater[data-tone='gold'] {
+  --ws14-drape-hi: #ffd86e;
+  --ws14-drape-mid: #d98f16;
+  --ws14-drape-lo: #6e3b23;
+}
+
+.ws14-curtain-theater[data-curtain-phase='revealed'] {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+}
+
+/* Rising Warm Brass Spotlight Iris Backdrop Behind Parting Seam */
+.ws14-spotlight-iris {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse calc(28% + var(--ws14-iris-progress, 0.14) * 68%)
+        calc(36% + var(--ws14-iris-progress, 0.14) * 76%)
+        at 50% calc(96% - var(--ws14-iris-progress, 0.14) * 44%),
+      rgba(255, 245, 194, 0.62) 0%,
+      rgba(255, 209, 102, 0.34) 42%,
+      rgba(74, 36, 18, 0.14) 76%,
+      rgba(36, 16, 7, 0.0) 100%
+    );
+  transition: opacity 0.28s ease;
+}
+
+/* Teasing Peek Silhouette / Glint Badge Inside the Seam */
+.ws14-peek-glint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.88);
+  z-index: 2;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 40%, #fffdf5 0%, #ffe082 58%, #d99216 100%);
+  border: 2px solid #5c301b;
+  color: #141b29;
+  font-family: 'Jost', 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow:
+    0 0 22px rgba(255, 222, 128, 0.92),
+    0 4px 10px rgba(42, 18, 8, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.ws14-curtain-theater[data-curtain-phase='peek'] .ws14-peek-glint {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.ws14-curtain-theater[data-curtain-phase='open'] .ws14-peek-glint,
+.ws14-curtain-theater[data-curtain-phase='revealed'] .ws14-peek-glint {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(1.16);
+}
+
+/* Sculpted Velvet Pleat Halves That Physically Bunch & Gather Outward */
+.ws14-velvet-stage {
+  position: absolute;
+  inset: 14px 0 0 0;
+  z-index: 3;
+  display: flex;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ws14-velvet-half {
+  position: relative;
+  flex: 0 0 51.5%;
+  width: 51.5%;
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+  overflow: visible;
+  will-change: transform;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1.06, 0.36, 1),
+    filter 0.24s ease;
+}
+
+.ws14-velvet-half.is-left {
+  transform-origin: left center;
+  box-shadow: 6px 0 18px rgba(32, 12, 6, 0.56);
+}
+
+.ws14-velvet-half.is-right {
+  margin-left: -3%;
+  transform-origin: right center;
+  box-shadow: -6px 0 18px rgba(32, 12, 6, 0.56);
+}
+
+.ws14-pleat-fold {
+  flex: 1 1 0;
+  height: 100%;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(32, 12, 6, 0.42) 0%,
+      rgba(255, 240, 200, 0.14) 16%,
+      transparent 44%,
+      rgba(255, 214, 118, 0.14) 84%,
+      var(--ws14-gold-mid) 93%,
+      var(--ws14-gold-hi) 97%,
+      var(--ws14-gold-lo) 100%
+    ),
+    linear-gradient(
+      90deg,
+      var(--ws14-drape-lo) 0%,
+      var(--ws14-drape-mid) 28%,
+      var(--ws14-drape-hi) 52%,
+      rgba(255, 244, 214, 0.24) 60%,
+      var(--ws14-drape-mid) 82%,
+      var(--ws14-drape-lo) 100%
+    );
+  box-shadow:
+    inset 0 -8px 14px rgba(36, 14, 6, 0.46),
+    inset 2px 0 5px rgba(255, 232, 178, 0.12);
+}
+
+.ws14-velvet-half.is-left .ws14-pleat-fold:last-child {
+  border-right: 2.5px solid rgba(255, 224, 130, 0.92);
+}
+
+.ws14-velvet-half.is-right .ws14-pleat-fold:first-child {
+  border-left: 2.5px solid rgba(255, 224, 130, 0.92);
+}
+
+/* Phase 1: Crisp 0.35s Peek Suspense Beat (~22% part, pinned inside [0, 100%]) */
+.ws14-curtain-theater[data-curtain-phase='peek'] .ws14-velvet-half.is-left {
+  transform: scaleX(0.76) skewY(-1.6deg);
+}
+
+.ws14-curtain-theater[data-curtain-phase='peek'] .ws14-velvet-half.is-right {
+  transform: scaleX(0.76) skewY(1.6deg);
+}
+
+/* Phase 2: Full Gather — Sculpted Pleats Bunch Outward Strictly Within Proscenium */
+.ws14-curtain-theater[data-curtain-phase='open'] .ws14-velvet-half.is-left,
+.ws14-curtain-theater[data-curtain-phase='revealed'] .ws14-velvet-half.is-left {
+  transition-duration: 0.96s;
+  transition-timing-function: cubic-bezier(0.24, 1.04, 0.34, 1);
+  transform: scaleX(0.14) skewY(-5.5deg);
+  filter: contrast(1.08);
+}
+
+.ws14-curtain-theater[data-curtain-phase='open'] .ws14-velvet-half.is-right,
+.ws14-curtain-theater[data-curtain-phase='revealed'] .ws14-velvet-half.is-right {
+  transition-duration: 0.96s;
+  transition-timing-function: cubic-bezier(0.24, 1.04, 0.34, 1);
+  transform: scaleX(0.14) skewY(5.5deg);
+  filter: contrast(1.08);
+}
+
+/* Swaying Gold Rope Tassels & Tie-Back Cords */
+.ws14-tassel-cord {
+  position: absolute;
+  top: 52%;
+  z-index: 5;
+  width: 22px;
+  height: 38px;
+  transform-origin: 50% 0%;
+  transform: rotate(var(--ws14-tassel-deg, 0deg));
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ws14-tassel-cord.is-left {
+  right: 10px;
+}
+
+.ws14-tassel-cord.is-right {
+  left: 10px;
+}
+
+.ws14-tassel-loop {
+  position: absolute;
+  top: -12px;
+  width: 34px;
+  height: 16px;
+  border-bottom: 3.5px solid #ffd86e;
+  border-radius: 0 0 18px 18px;
+  filter: drop-shadow(0 2px 3px rgba(42, 18, 8, 0.55));
+}
+
+.ws14-tassel-cord.is-left .ws14-tassel-loop {
+  right: -6px;
+}
+
+.ws14-tassel-cord.is-right .ws14-tassel-loop {
+  left: -6px;
+}
+
+.ws14-tassel-knot {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #fffdf5 0%, #ffd86e 50%, #a86a0b 100%);
+  border: 1.5px solid #4a2412;
+  box-shadow: 0 2px 4px rgba(32, 12, 6, 0.52);
+}
+
+.ws14-tassel-skirt {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 15px;
+  height: 26px;
+  border-radius: 5px 5px 10px 10px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #b5740d 0px,
+      #ffe594 2.5px,
+      #e6a324 5px
+    );
+  border: 1.5px solid #4a2412;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.65),
+    0 3px 6px rgba(32, 12, 6, 0.55);
+}
+
+/* Scalloped Gold Bullion Top Valance */
+.ws14-curtain-valance {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 22px;
+  z-index: 7;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 11px 22px, transparent 8px, #f2a922 8.5px, #8f5608 11px, transparent 11.5px) repeat-x,
+    linear-gradient(180deg, #ffe799 0%, #f2a922 68%, #9c620a 100%);
+  background-size: 22px 22px, 100% 15px;
+  background-repeat: repeat-x, no-repeat;
+  filter: drop-shadow(0 3px 6px rgba(32, 12, 6, 0.55));
+}
+
+/* Canvas2D Rising Brass Spotlight Dust Motes Layer */
+.ws14-curtain-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 8;
+  pointer-events: none;
+  display: block;
+}
+
+/* Tap-to-Skip Pill (>= 13px Legibility, Zero Ellipsis) */
+.ws14-curtain-skip-pill {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 9;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(250, 242, 223, 0.94);
+  border: 2px solid #d99216;
+  color: #141b29;
+  font-family: 'Jost', 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 10px rgba(32, 12, 6, 0.42);
+  pointer-events: none;
+}
+
+@media (max-width:520px){.ws14-curtain-skip-pill{right:8px;bottom:8px;padding:4px 10px}}
+
+.ws14-curtain-title-pill {
+  position: absolute;
+  left: 50%;
+  top: 28px;
+  transform: translateX(-50%);
+  z-index: 9;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(74, 36, 18, 0.88);
+  border: 1.5px solid #ffd166;
+  color: #fff8e7;
+  font-family: 'Jost', 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+
+.ws14-curtain-theater[data-curtain-phase='open'] .ws14-curtain-title-pill,
+.ws14-curtain-theater[data-curtain-phase='revealed'] .ws14-curtain-title-pill {
+  opacity: 0;
+}
+
+.ws14-curtain-theater[data-reduced-motion='true'],
+.ws14-curtain-theater[data-reduced-motion='true'] * {
+  animation-duration: 0.001s !important;
+  transition-duration: 0.001s !important;
+}

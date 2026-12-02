@@ -3890,20 +3890,43 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
   top: 14px;
   bottom: 10px;
   width: 52%;
-  z-index: 1;
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  overflow: visible;
   border-bottom: 4px solid #ffd166;
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.34s cubic-bezier(0.22, 1.06, 0.36, 1), filter 0.22s ease;
   box-shadow: inset 0 -8px 14px rgba(18, 6, 3, 0.45);
 }
 
 .ws12-drape-panel.is-left {
   left: 0;
-  border-right: 2px solid rgba(255, 217, 102, 0.75);
+  transform-origin: left top;
+  border-right: 2px solid rgba(255, 217, 102, 0.84);
 }
 
 .ws12-drape-panel.is-right {
   right: 0;
-  border-left: 2px solid rgba(255, 217, 102, 0.75);
+  transform-origin: right top;
+  border-left: 2px solid rgba(255, 217, 102, 0.84);
+}
+
+.ws12-velvet-curtain-btn[data-drape='teal'] {
+  --ws14-drape-hi: #1ec6d8;
+  --ws14-drape-mid: #008b94;
+  --ws14-drape-lo: #004c57;
+}
+
+.ws12-velvet-curtain-btn[data-drape='crimson'] {
+  --ws14-drape-hi: #ea3e54;
+  --ws14-drape-mid: #b81d2c;
+  --ws14-drape-lo: #680b18;
+}
+
+.ws12-velvet-curtain-btn[data-drape='cerise'] {
+  --ws14-drape-hi: #f65392;
+  --ws14-drape-mid: #d6286c;
+  --ws14-drape-lo: #7a0e39;
 }
 
 .ws12-velvet-curtain-btn[data-drape='teal'] .ws12-drape-panel {
@@ -3936,12 +3959,86 @@ body:has(.ws9-modal-backdrop) .ws7-rival-chyron {
   );
 }
 
-.ws12-velvet-curtain-btn[data-revealing='true'] .ws12-drape-panel.is-left {
-  transform: translateX(-82%) skewX(-6deg);
+.ws12-velvet-curtain-btn[data-revealing='true'] {
+  transform: scale(1.02) !important;
+  opacity: 1 !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 252, 224, 0.85),
+    0 0 28px rgba(255, 209, 102, 0.65),
+    0 12px 24px rgba(18, 7, 3, 0.68) !important;
 }
 
-.ws12-velvet-curtain-btn[data-revealing='true'] .ws12-drape-panel.is-right {
-  transform: translateX(82%) skewX(6deg);
+.ws12-curtain-spotlight-iris {
+  position: absolute;
+  inset: 12px 0 0 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse calc(34% + var(--ws12-iris-prog, 0.25) * 58%)
+      calc(42% + var(--ws12-iris-prog, 0.25) * 62%)
+      at 50% calc(94% - var(--ws12-iris-prog, 0.25) * 42%),
+    rgba(255, 248, 206, 0.88) 0%,
+    rgba(255, 209, 102, 0.44) 48%,
+    rgba(58, 25, 12, 0.92) 96%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.ws12-velvet-curtain-btn[data-curtain-phase='peek'] .ws12-curtain-spotlight-iris,
+.ws12-velvet-curtain-btn[data-curtain-phase='open'] .ws12-curtain-spotlight-iris {
+  opacity: 1;
+}
+
+.ws12-curtain-peek-alcove {
+  position: absolute;
+  inset: 22px 10px 14px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.84);
+  transition: opacity 0.28s ease, transform 0.36s cubic-bezier(0.22, 1.24, 0.36, 1);
+}
+
+.ws12-velvet-curtain-btn[data-curtain-phase='peek'] .ws12-curtain-peek-alcove {
+  opacity: 0.72;
+  transform: scale(0.92);
+}
+
+.ws12-velvet-curtain-btn[data-curtain-phase='open'] .ws12-curtain-peek-alcove {
+  opacity: 1;
+  transform: scale(1.02);
+}
+
+/* Phase 1: Crisp 0.35s Peek Suspense Beat (~22% part) */
+.ws12-velvet-curtain-btn[data-curtain-phase='peek'] .ws12-drape-panel.is-left {
+  transform: translateX(-20%) scaleX(0.82) skewY(-2deg);
+}
+
+.ws12-velvet-curtain-btn[data-curtain-phase='peek'] .ws12-drape-panel.is-right {
+  transform: translateX(20%) scaleX(0.82) skewY(2deg);
+}
+
+/* Phase 2: Full Gather — Sculpted Pleats Physically Bunch Outward */
+.ws12-velvet-curtain-btn[data-curtain-phase='open'] .ws12-drape-panel.is-left,
+.ws12-velvet-curtain-btn[data-revealing='true']:not([data-curtain-phase='peek']) .ws12-drape-panel.is-left {
+  transition-duration: 0.88s;
+  transform: translateX(-84%) scaleX(0.19) skewY(-5.5deg);
+}
+
+.ws12-velvet-curtain-btn[data-curtain-phase='open'] .ws12-drape-panel.is-right,
+.ws12-velvet-curtain-btn[data-revealing='true']:not([data-curtain-phase='peek']) .ws12-drape-panel.is-right {
+  transition-duration: 0.88s;
+  transform: translateX(84%) scaleX(0.19) skewY(5.5deg);
+}
+
+.ws12-velvet-curtain-btn[data-curtain-phase='open'] .ws12-curtain-badge-stack {
+  opacity: 0.12;
+  transform: translateY(-6px) scale(0.84);
+  transition: opacity 0.24s ease, transform 0.24s ease;
 }
 
 .ws12-curtain-badge-stack {

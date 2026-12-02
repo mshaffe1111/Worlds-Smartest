@@ -49,6 +49,13 @@ import {
   buyOrEquipCosmeticV9,
   togglePinnedDenItemV9,
 } from './ShowroomAndCatalogsV9';
+import {
+  buildSculptedPleatsHtmlV14,
+  buildVelvetTasselHtmlV14,
+  ensureVelvetCurtainTheaterStylesV14,
+  mountCurtainSpotlightCanvasV14,
+  type CurtainSpotlightOverlayHandleV14,
+} from '../v7/ui/VelvetCurtainTheaterV14';
 import { openStarburstPlinkoModalV9 } from './StarburstPlinkoUI';
 
 export type ShowroomTabIdV9 = 'PRIZES' | 'DEN' | 'STYLE';
@@ -280,11 +287,13 @@ export async function openShowroomModalV9(
   await loadAtlasManifestV9();
 
   const host = opts.root ?? document.body;
+  ensureVelvetCurtainTheaterStylesV14(host.ownerDocument ?? document);
   let activeTab: ShowroomTabIdV9 =
     opts.initialTab === 'DEN' || opts.initialTab === 'STYLE' ? opts.initialTab : 'PRIZES';
   let denFilterSlot: 'ALL' | DenRoomSlotV9 = 'ALL';
   let curtainRevealState: CurtainGambleResultV9 | null = null;
   let curtainRevealing = false;
+  let activeCurtainTheaterCleanup: (() => void) | null = null;
   let toastMessage = '';
   let toastTone: 'INFO' | 'GOOD' | 'WARN' = 'INFO';
   let featuredShelfCache: PrizeItemV9[] | null = null;
@@ -373,6 +382,10 @@ export async function openShowroomModalV9(
       btn.style.cssText = 'min-height:44px;padding:5px 6px;font-size:13px;line-height:1.12;';
       btn.addEventListener('click', () => {
         opts.onPlayTapSfx?.();
+        if (curtainRevealing) {
+          activeCurtainTheaterCleanup?.();
+          curtainRevealing = false;
+        }
         activeTab = def.id;
         renderAll();
       });
@@ -578,6 +591,7 @@ export async function openShowroomModalV9(
         resetRow.appendChild(againBtn);
         curtainInner.appendChild(resetRow);
       } else {
+        const bayButtons: HTMLButtonElement[] = [];
         for (let idx = 0; idx < 3; idx++) {
           const bayNum = (idx + 1) as 1 | 2 | 3;
           const styleSpec = bayStyles[idx];
@@ -590,10 +604,19 @@ export async function openShowroomModalV9(
           btn.dataset.bay = String(bayNum);
           btn.dataset.drape = styleSpec.tone;
           btn.dataset.revealing = isChosenOpening ? 'true' : 'false';
+          btn.dataset.curtainPhase = isChosenOpening ? 'open' : 'closed';
           btn.innerHTML = `
+            <span class="ws12-curtain-spotlight-iris" aria-hidden="true"></span>
+            <span class="ws12-curtain-peek-alcove" aria-hidden="true"></span>
             <span class="ws12-drape-valance" aria-hidden="true"></span>
-            <span class="ws12-drape-panel is-left" aria-hidden="true"></span>
-            <span class="ws12-drape-panel is-right" aria-hidden="true"></span>
+            <span class="ws12-drape-panel is-left" aria-hidden="true">
+              ${buildSculptedPleatsHtmlV14(4)}
+              ${buildVelvetTasselHtmlV14('left')}
+            </span>
+            <span class="ws12-drape-panel is-right" aria-hidden="true">
+              ${buildSculptedPleatsHtmlV14(4)}
+              ${buildVelvetTasselHtmlV14('right')}
+            </span>
             <span class="ws12-curtain-badge-stack">
               <span class="ws9-curtain-num ws12-curtain-medallion">${bayNum}</span>
               <span class="ws9-curtain-bay-lbl ws12-curtain-bay-lbl">${isChosenOpening ? 'OPENING...' : styleSpec.label}</span>
@@ -616,9 +639,84 @@ export async function openShowroomModalV9(
             curtainRevealing = true;
             curtainRevealState = res;
             featuredShelfCache = null;
-            renderAll();
+            updateHeaderAndTabs(loadShowroomLedgerV9());
 
-            window.setTimeout(() => {
+            const reduced =
+              typeof window !== 'undefined' &&
+              Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+            const peekMs = reduced ? 40 : 350;
+            const totalMs = reduced ? 90 : 1380;
+
+            let stageSettled = false;
+            let rafId: number | null = null;
+            const stageTimers: number[] = [];
+            let spotlightFx: CurtainSpotlightOverlayHandleV14 | null = null;
+            let skipPill: HTMLDivElement | null = null;
+
+            const chosenDoor =
+              res.allBays.find((d) => d.bayNumber === bayNum) ?? res.allBays[bayNum - 1];
+
+            bayButtons.forEach((b, bIdx) => {
+              const bNum = (bIdx + 1) as 1 | 2 | 3;
+              b.disabled = true;
+              const lbl = b.querySelector<HTMLElement>('.ws12-curtain-bay-lbl');
+              const peekAlcove = b.querySelector<HTMLElement>('.ws12-curtain-peek-alcove');
+              if (bNum === bayNum) {
+                b.dataset.revealing = 'true';
+                b.dataset.curtainPhase = reduced ? 'open' : 'peek';
+                if (lbl) lbl.textContent = 'PEEKING...';
+                if (peekAlcove && chosenDoor) {
+                  peekAlcove.innerHTML = '';
+                  peekAlcove.appendChild(
+                    createAtlasSpriteTileEl(chosenDoor.targetId, chosenDoor.title, 68, false),
+                  );
+                }
+              } else {
+                b.dataset.revealing = 'false';
+                b.dataset.curtainPhase = 'closed';
+              }
+            });
+
+            if (!reduced) {
+              curtainSection.dataset.theaterActive = 'true';
+              spotlightFx = mountCurtainSpotlightCanvasV14(curtainSection, {
+                reducedMotion: false,
+                maxParticles: 24,
+              });
+              spotlightFx.setIntensity(0.38);
+              spotlightFx.pulseBurst(bayNum === 1 ? 0.22 : bayNum === 2 ? 0.5 : 0.78, 0.56);
+
+              skipPill = document.createElement('div');
+              skipPill.className = 'ws14-curtain-skip-pill';
+              skipPill.textContent = 'TAP TO REVEAL ▸';
+              curtainSection.appendChild(skipPill);
+            }
+
+            const cleanupTheater = (): void => {
+              if (rafId !== null && typeof window !== 'undefined') {
+                window.cancelAnimationFrame(rafId);
+                rafId = null;
+              }
+              for (const t of stageTimers) {
+                window.clearTimeout(t);
+              }
+              stageTimers.length = 0;
+              curtainSection.removeEventListener('pointerdown', onTapSkip);
+              window.removeEventListener('keydown', onTheaterKey, true);
+              spotlightFx?.dispose();
+              spotlightFx = null;
+              skipPill?.remove();
+              skipPill = null;
+              delete curtainSection.dataset.theaterActive;
+              if (activeCurtainTheaterCleanup === cleanupTheater) {
+                activeCurtainTheaterCleanup = null;
+              }
+            };
+
+            const finishCurtainReveal = (): void => {
+              if (stageSettled) return;
+              stageSettled = true;
+              cleanupTheater();
               curtainRevealing = false;
               const chosen = res.chosenOutcome!;
               if (chosen.kind === 'ZONK') {
@@ -638,9 +736,77 @@ export async function openShowroomModalV9(
                 opts.onTriggerSignAndCrowd?.('APPLAUSE', 'APPLAUSE');
               }
               renderAll();
-            }, 450);
+            };
+
+            const onTapSkip = (ev: Event): void => {
+              ev.stopPropagation();
+              finishCurtainReveal();
+            };
+
+            const onTheaterKey = (ev: KeyboardEvent): void => {
+              if (ev.key === ' ' || ev.key === 'Enter') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                finishCurtainReveal();
+              }
+            };
+
+            activeCurtainTheaterCleanup = cleanupTheater;
+            curtainSection.addEventListener('pointerdown', onTapSkip);
+            window.addEventListener('keydown', onTheaterKey, true);
+
+            const chosenBtn = bayButtons[bayNum - 1];
+            const leftTassel = chosenBtn?.querySelector<HTMLElement>('.ws14-tassel-cord.is-left');
+            const rightTassel = chosenBtn?.querySelector<HTMLElement>('.ws14-tassel-cord.is-right');
+
+            if (!reduced && typeof window !== 'undefined') {
+              const startTs = performance.now();
+              const tick = (now: number): void => {
+                if (stageSettled) return;
+                const elapsed = Math.max(0, now - startTs);
+                const tSec = elapsed / 1000;
+                const peekOsc = Math.exp(-3.2 * tSec) * Math.sin(tSec * 14) * 10;
+                const openOsc =
+                  elapsed >= peekMs
+                    ? Math.exp(-2.6 * ((elapsed - peekMs) / 1000)) *
+                      Math.sin(((elapsed - peekMs) / 1000) * 11.5) *
+                      19
+                    : 0;
+                const swing = peekOsc + openOsc;
+                if (leftTassel) leftTassel.style.transform = `rotate(${(-swing).toFixed(2)}deg)`;
+                if (rightTassel) rightTassel.style.transform = `rotate(${swing.toFixed(2)}deg)`;
+                const irisProg =
+                  elapsed < peekMs
+                    ? 0.22 + (elapsed / peekMs) * 0.24
+                    : 0.46 + Math.min(1, (elapsed - peekMs) / Math.max(1, totalMs - peekMs)) * 0.54;
+                curtainSection.style.setProperty('--ws12-iris-prog', irisProg.toFixed(3));
+                spotlightFx?.setIntensity(irisProg);
+                rafId = window.requestAnimationFrame(tick);
+              };
+              rafId = window.requestAnimationFrame(tick);
+            }
+
+            stageTimers.push(
+              window.setTimeout(() => {
+                if (stageSettled) return;
+                bayButtons.forEach((b, bIdx) => {
+                  const bNum = (bIdx + 1) as 1 | 2 | 3;
+                  const lbl = b.querySelector<HTMLElement>('.ws12-curtain-bay-lbl');
+                  if (bNum === bayNum) {
+                    b.dataset.curtainPhase = 'open';
+                    if (lbl) lbl.textContent = 'REVEALING!';
+                  } else {
+                    b.dataset.curtainPhase = 'peek';
+                  }
+                });
+                spotlightFx?.pulseBurst(bayNum === 1 ? 0.22 : bayNum === 2 ? 0.5 : 0.78, 0.48);
+              }, peekMs),
+            );
+
+            stageTimers.push(window.setTimeout(finishCurtainReveal, totalMs));
           });
 
+          bayButtons.push(btn);
           baysGrid.appendChild(btn);
         }
         curtainInner.appendChild(baysGrid);
@@ -1458,6 +1624,8 @@ export async function openShowroomModalV9(
     };
 
     const closeModal = (): void => {
+      activeCurtainTheaterCleanup?.();
+      curtainRevealing = false;
       window.removeEventListener('keydown', onKeyDown);
       const finalLedger = loadShowroomLedgerV9();
       backdrop.remove();

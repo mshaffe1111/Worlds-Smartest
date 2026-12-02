@@ -26,6 +26,10 @@ import {
   loadAtlasManifestV9,
   pickInstantBargainPrizeV9,
 } from '../../v9/ShowroomAndCatalogsV9';
+import {
+  runVelvetCurtainRevealV14,
+  type VelvetCurtainTheaterHandleV14,
+} from './VelvetCurtainTheaterV14';
 
 export interface InstantBargainLuxuryPrizeOptV10 {
   id: string;
@@ -263,6 +267,9 @@ html body .ws12-ccb-sale-price-tag {
   text-transform: uppercase;
   transform: rotate(-1.5deg);
 }
+
+html body .wsv8-ccb-stage-viewport:has(.ws14-curtain-theater) .ws12-ccb-sale-price-tag{top:24px;z-index:8}
+html body .wsv8-ccb-stage-viewport .ws14-curtain-skip-pill{bottom:52px;right:8px;padding:4px 10px;z-index:9}
 
 html body .ws12-ccb-turntable-rim {
   position: absolute;
@@ -621,6 +628,8 @@ html body .wsv8-ccb-claim-btn:disabled {
   html body .wsv8-ccb-stage-viewport {
     max-height: 184px;
   }
+
+  html body .ws12-ccb-sale-price-tag{left:8px;padding:3px 8px}
 
   html body .wsv8-ccb-prize-sprite {
     width: 80px;
@@ -1329,9 +1338,12 @@ export async function runCurtainCallBargainShowpieceV8(
     `;
 
     const prosceniumEl = overlay.querySelector<HTMLElement>('.wsv8-ccb-proscenium');
+    const stageViewportEl = overlay.querySelector<HTMLElement>('.wsv8-ccb-stage-viewport');
     const spriteEl = overlay.querySelector<HTMLElement>('[data-role="prize-sprite"]');
     const passBtn = overlay.querySelector<HTMLButtonElement>('.wsv8-ccb-nosale-btn');
     const claimBtn = overlay.querySelector<HTMLButtonElement>('.wsv8-ccb-claim-btn');
+    let curtainTheater: VelvetCurtainTheaterHandleV14 | null = null;
+    let curtainRevealed = reduced;
 
     const hydratePrizeSprite = (): void => {
       if (!spriteEl || settled) return;
@@ -1380,6 +1392,8 @@ export async function runCurtainCallBargainShowpieceV8(
     };
 
     const cleanup = (): void => {
+      curtainTheater?.dispose();
+      curtainTheater = null;
       for (const timerId of timers) {
         if (typeof window !== 'undefined') {
           window.clearTimeout(timerId);
@@ -1404,6 +1418,10 @@ export async function runCurtainCallBargainShowpieceV8(
 
     const claimBargain = (): void => {
       if (settled || !canAfford) return;
+      if (!curtainRevealed) {
+        curtainRevealed = true;
+        curtainTheater?.skip();
+      }
       overlay.querySelectorAll<HTMLButtonElement>('button').forEach((btn) => {
         btn.disabled = true;
       });
@@ -1429,6 +1447,10 @@ export async function runCurtainCallBargainShowpieceV8(
 
     const chooseNoSale = (): void => {
       if (settled) return;
+      if (!curtainRevealed) {
+        curtainRevealed = true;
+        curtainTheater?.skip();
+      }
       overlay.querySelectorAll<HTMLButtonElement>('button').forEach((btn) => {
         btn.disabled = true;
       });
@@ -1473,6 +1495,14 @@ export async function runCurtainCallBargainShowpieceV8(
         }
         return;
       }
+      if (!curtainRevealed && (ev.key === ' ' || ev.key === 'Enter')) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+        curtainRevealed = true;
+        curtainTheater?.skip();
+        return;
+      }
       if (
         ev.key === 'Escape' ||
         ev.key.toLowerCase() === 'n' ||
@@ -1496,6 +1526,20 @@ export async function runCurtainCallBargainShowpieceV8(
 
     if (container && typeof container.appendChild === 'function') {
       container.appendChild(overlay);
+    }
+    if (stageViewportEl && typeof window !== 'undefined') {
+      curtainTheater = runVelvetCurtainRevealV14(stageViewportEl, {
+        tone: 'crimson',
+        peekTeaseText: '★ SPOTLIGHTING PRIZE ★',
+        skipHintText: 'TAP TO REVEAL ▸',
+        peekMs: 350,
+        totalMs: 1380,
+        reducedMotion: reduced,
+        listenGlobalKeys: false,
+        onReveal: () => {
+          curtainRevealed = true;
+        },
+      });
     }
     hydratePrizeSprite();
     void loadAtlasManifestV9().then((manifest) => {

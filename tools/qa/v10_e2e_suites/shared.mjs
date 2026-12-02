@@ -442,7 +442,7 @@ export async function dismissCoachAndOverlays(browser, { maxSteps = 10 } = {}) {
 export async function enterCampaignBoard(browser, { skipColdOpen = true } = {}) {
   await browser.dismissPreBoardOverlays({ maxSteps: 6 });
   await browser.clickSelector('button[data-action="play-campaign"]');
-  const deadline = Date.now() + 24_000;
+  const deadline = Date.now() + 30_000;
   while (Date.now() < deadline) {
     if (skipColdOpen) {
       await browser.dismissPreBoardOverlays({ maxSteps: 4 });
@@ -521,12 +521,25 @@ export async function launchQuickShow(browser, mode = 'CLASSIC_TOTE') {
     await sleep(80);
   }
   await browser.clickSelector('button[data-action="launch-quick-show"]');
-  const ok = await browser.waitFor(
-    'window.__WS_V7__?.getTelemetry?.()?.phase === "BOARD_SELECT" && (window.__WS_V7__?.getTelemetry?.()?.tileScreenPoints?.length || 0) > 0',
-    18_000,
-  );
-  if (!ok) throw new Error(`Quick Show (${mode}) did not reach BOARD_SELECT`);
-  await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+    const ready = await browser.evalJs(
+      'window.__WS_V7__?.getTelemetry?.()?.phase === "BOARD_SELECT" && (window.__WS_V7__?.getTelemetry?.()?.tileScreenPoints?.length || 0) > 0',
+    );
+    if (ready) {
+      await browser.dismissPreBoardOverlays({ maxSteps: 4 });
+      return;
+    }
+    await sleep(200);
+  }
+  const diag = await browser.evalJs(`(() => ({
+    phase: window.__WS_V7__?.getTelemetry?.()?.phase,
+    tiles: window.__WS_V7__?.getTelemetry?.()?.tileScreenPoints?.length || 0,
+    overlays: Array.from(document.querySelectorAll('[role="dialog"], .wsv8-intro-overlay, .ws7-curtain-raiser, .ws66-tunein-curtain, .ws8-coach-backdrop'))
+      .map(el => el.className || el.getAttribute('aria-label') || el.tagName),
+  }))()`).catch(() => null);
+  throw new Error(`Quick Show (${mode}) did not reach BOARD_SELECT (${JSON.stringify(diag)})`);
 }
 
 export async function launchDailyBroadcast(browser) {

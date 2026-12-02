@@ -5663,6 +5663,8 @@ export interface LitTrophyVaultRendererConfigV7 {
   sharedEnvMap?: THREE.Texture | null;
   initialTrophyId?: string;
   unlocked?: boolean;
+  reducedMotion?: boolean;
+  finaleShowcase?: boolean;
 }
 
 interface BuiltShowcaseStudioBackdrop {
@@ -5939,10 +5941,13 @@ export class LitTrophyVaultRendererV7 {
   private readonly ownedEnvRT: THREE.WebGLRenderTarget;
   private readonly studioBackdrop: BuiltShowcaseStudioBackdrop;
   private readonly marqueeFrontGlow: THREE.PointLight;
+  private readonly jewelersSweepLight: THREE.DirectionalLight;
   private readonly resizeObserver: ResizeObserver | null = null;
   private activeBuilt: BuiltTrophySculptureV7 | null = null;
   private activeEnvelope: SweptRadialSlice[] = [];
   private activeUnlocked = true;
+  private finaleShowcaseBoost = false;
+  private reducedMotion = false;
   private rafId: number | null = null;
   private lastNowMs = 0;
   private studioElapsedSec = 0;
@@ -6014,6 +6019,17 @@ export class LitTrophyVaultRendererV7 {
     this.marqueeFrontGlow = new THREE.PointLight(0xffcf6e, 0.56, 3.2, 1.6);
     this.marqueeFrontGlow.position.set(0, 0.36, 0.86);
 
+    // Sweeping 24K Jewelers' Specular Glint Light across trophy facets
+    this.jewelersSweepLight = new THREE.DirectionalLight(0xfff6d2, 0.95);
+    this.jewelersSweepLight.position.set(1.85, 2.75, 2.65);
+
+    this.reducedMotion =
+      Boolean(config.reducedMotion) ||
+      (typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    this.finaleShowcaseBoost = Boolean(config.finaleShowcase);
+
     this.scene.add(
       warmKeyLight,
       cyanFillLight,
@@ -6021,6 +6037,7 @@ export class LitTrophyVaultRendererV7 {
       crownSpecLight,
       studioHemi,
       this.marqueeFrontGlow,
+      this.jewelersSweepLight,
     );
 
     this.studioBackdrop = buildLivingColorShowcaseBackdrop(this.envMap);
@@ -6189,6 +6206,15 @@ export class LitTrophyVaultRendererV7 {
     this.frameCameraToActiveEnvelope();
   }
 
+  public setReducedMotion(reduced: boolean): void {
+    this.reducedMotion = Boolean(reduced);
+  }
+
+  public setFinaleShowcaseBoost(active: boolean): void {
+    this.finaleShowcaseBoost = Boolean(active);
+    this.scene.environmentIntensity = this.finaleShowcaseBoost ? 1.56 : 1.32;
+  }
+
   public renderFrameNow(dtSec = 1 / 60): void {
     if (this.isDisposed || !this.renderer.domElement.isConnected) return;
     const glCtx = this.renderer.getContext();
@@ -6200,10 +6226,10 @@ export class LitTrophyVaultRendererV7 {
     this.studioElapsedSec += clampedDt;
 
     if (this.activeBuilt) {
-      if (this.isDragging) {
-        // Keep kinetic subparts & bulbs alive while user drags, without fighting drag yaw
+      if (this.isDragging || this.reducedMotion) {
+        // Keep kinetic subparts & bulbs alive while user drags or in reduced-motion mode, without spinning
         const savedYaw = this.activeBuilt.turntableGroup.rotation.y;
-        this.activeBuilt.update(clampedDt);
+        this.activeBuilt.update(this.reducedMotion ? 0 : clampedDt);
         this.activeBuilt.turntableGroup.rotation.y = savedYaw;
       } else {
         this.activeBuilt.update(clampedDt);
@@ -6216,18 +6242,31 @@ export class LitTrophyVaultRendererV7 {
       }
     }
 
+    const boostMult = this.finaleShowcaseBoost ? 1.38 : 1.0;
+    const sweepPhase = this.reducedMotion ? 0.55 : Math.sin(this.studioElapsedSec * (this.finaleShowcaseBoost ? 1.65 : 1.05));
+    this.jewelersSweepLight.position.set(sweepPhase * 2.65, 2.75 + Math.abs(sweepPhase) * 0.45, 2.65);
+    this.jewelersSweepLight.intensity = (this.activeUnlocked ? 1.05 : 0.42) * boostMult;
+
+    const spotPulse = this.reducedMotion
+      ? 0
+      : Math.sin(this.studioElapsedSec * (this.finaleShowcaseBoost ? 3.2 : 1.85)) * 0.045;
+    this.studioBackdrop.spotlightConeMat.opacity =
+      (this.activeUnlocked ? 0.27 : 0.18) * (this.finaleShowcaseBoost ? 1.28 : 1.0) + spotPulse;
+
     const archBulbs = this.studioBackdrop.archBulbMats;
     for (let i = 0; i < archBulbs.length; i++) {
       archBulbs[i].emissiveIntensity = sampleChasingMarqueeBulbIntensity(
         i,
         archBulbs.length,
-        this.studioElapsedSec,
-        this.activeUnlocked ? 1.85 : 1.05,
+        this.reducedMotion ? 0 : this.studioElapsedSec,
+        (this.activeUnlocked ? 1.85 : 1.05) * boostMult,
         !this.activeUnlocked,
       );
       archBulbs[i].emissive.setHex(this.activeUnlocked ? 0xffcb5c : 0x3b8ec4);
     }
-    this.studioBackdrop.starburstRosette.rotation.z = -this.studioElapsedSec * 0.085;
+    if (!this.reducedMotion) {
+      this.studioBackdrop.starburstRosette.rotation.z = -this.studioElapsedSec * 0.085;
+    }
 
     try {
       this.renderer.render(this.scene, this.camera);

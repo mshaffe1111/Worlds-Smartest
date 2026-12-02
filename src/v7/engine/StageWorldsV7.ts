@@ -750,6 +750,15 @@ export interface BuiltStageWorldV7 {
     fovDeg: number,
     aspect: number,
   ): void;
+  triggerRightCurtainReveal(opts?: {
+    chosenBay?: number;
+    peekMs?: number;
+    durationMs?: number;
+    skip?: boolean;
+  }): void;
+  skipRightCurtainReveal(): void;
+  resetRightCurtain(): void;
+  triggerFinaleSpotlightSweep(active: boolean): void;
   update(dtSec: number, elapsedSec: number): void;
   dispose(): void;
 }
@@ -5776,13 +5785,25 @@ export function buildStageWorldV7(
   wheelPegInst.instanceMatrix.needsUpdate = true;
   leftWingWheelRotor.add(wheelPegInst);
 
+  let wheelDiscTex: THREE.CanvasTexture | null = null;
   if (typeof document !== 'undefined') {
     const wc = document.createElement('canvas');
-    wc.width = 512;
-    wc.height = 512;
+    wc.width = 1024;
+    wc.height = 1024;
     const wctx = wc.getContext('2d');
     if (wctx) {
-      const cols = ['#0096A6', '#F4A91F', '#E63B7A', '#FF6738', '#1E56C5', '#16A34A', '#5C301B'];
+      const cx = 512;
+      const cy = 512;
+      const outerR = 496;
+      const cols = [
+        ['#00A9BA', '#007B88'],
+        ['#F7B733', '#D48208'],
+        ['#EC4483', '#B01E56'],
+        ['#FF7747', '#C94114'],
+        ['#2664DA', '#143D94'],
+        ['#1DB954', '#0E7D36'],
+        ['#7A4426', '#4A2512'],
+      ] as const;
       const labels = [
         '$1,000', '$350', '2×', '$500', 'SPIN',
         '$750', 'STEAL', '$350', 'ZONK', '$500',
@@ -5793,49 +5814,141 @@ export function buildStageWorldV7(
         const a0 = (w / 20) * Math.PI * 2;
         const a1 = ((w + 1) / 20) * Math.PI * 2;
         const aMid = (a0 + a1) * 0.5;
+        const isGrand = labels[w] === '$1,000';
+        const pair = isGrand ? (['#FFE27A', '#C88408'] as const) : cols[w % cols.length];
+        const segGrad = wctx.createRadialGradient(cx, cy, 110, cx, cy, outerR);
+        segGrad.addColorStop(0, pair[0]);
+        segGrad.addColorStop(0.68, pair[0]);
+        segGrad.addColorStop(1, pair[1]);
+
         wctx.beginPath();
-        wctx.moveTo(256, 256);
-        wctx.arc(256, 256, 248, a0, a1);
+        wctx.moveTo(cx, cy);
+        wctx.arc(cx, cy, outerR, a0, a1);
         wctx.closePath();
-        wctx.fillStyle = labels[w] === '$1,000' ? '#F6C445' : cols[w % cols.length];
+        wctx.fillStyle = segGrad;
         wctx.fill();
-        wctx.strokeStyle = '#FFF7E6';
+
+        // Gilded double spoke borders
+        wctx.strokeStyle = '#6A3D06';
+        wctx.lineWidth = 8;
+        wctx.stroke();
+        wctx.strokeStyle = '#FFD875';
         wctx.lineWidth = 3.5;
         wctx.stroke();
 
+        // Painted brass peg drop shadow on outer spoke joint
+        const pegX = cx + Math.cos(a0) * 484;
+        const pegY = cy + Math.sin(a0) * 484;
+        wctx.fillStyle = 'rgba(20, 10, 4, 0.45)';
+        wctx.beginPath();
+        wctx.arc(pegX + 4, pegY + 5, 13, 0, Math.PI * 2);
+        wctx.fill();
+
+        // Crisp 1966 geometric wedge typography
         wctx.save();
-        wctx.translate(256, 256);
+        wctx.translate(cx, cy);
         const normAngle = ((aMid % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
         const isLeftHalf = normAngle > Math.PI * 0.5 && normAngle < Math.PI * 1.5;
         wctx.rotate(isLeftHalf ? aMid + Math.PI : aMid);
-        wctx.fillStyle = labels[w] === '$1,000' ? '#241205' : '#FFFDF7';
-        wctx.font = '900 20px "Jost", Arial, sans-serif';
+        wctx.font = '900 40px "Jost", Arial, sans-serif';
         wctx.textAlign = isLeftHalf ? 'left' : 'right';
         wctx.textBaseline = 'middle';
-        wctx.fillText(labels[w], isLeftHalf ? -228 : 228, 0);
+        const labelX = isLeftHalf ? -448 : 448;
+        wctx.lineWidth = 5;
+        wctx.strokeStyle = isGrand ? 'rgba(255, 250, 230, 0.55)' : 'rgba(20, 12, 8, 0.65)';
+        wctx.strokeText(labels[w], labelX, 0);
+        wctx.fillStyle = isGrand ? '#241205' : '#FFFDF7';
+        wctx.fillText(labels[w], labelX, 0);
         wctx.restore();
       }
+
+      // Outer gilded rim ring + subtle radial metallic clearcoat sheen
       wctx.beginPath();
-      wctx.arc(256, 256, 58, 0, Math.PI * 2);
-      wctx.fillStyle = '#4A2512';
-      wctx.fill();
-      wctx.strokeStyle = '#FFD166';
-      wctx.lineWidth = 8;
+      wctx.arc(cx, cy, outerR - 6, 0, Math.PI * 2);
+      wctx.strokeStyle = '#FFE48F';
+      wctx.lineWidth = 6;
       wctx.stroke();
-      wctx.fillStyle = '#FFD166';
-      wctx.font = '900 28px "Jost", Arial, sans-serif';
-      wctx.textAlign = 'center';
-      wctx.textBaseline = 'middle';
-      wctx.fillText('★', 256, 258);
+
+      const sheenGrad = wctx.createRadialGradient(cx - 110, cy - 120, 30, cx, cy, outerR);
+      sheenGrad.addColorStop(0, 'rgba(255, 252, 240, 0.24)');
+      sheenGrad.addColorStop(0.45, 'rgba(255, 252, 240, 0.05)');
+      sheenGrad.addColorStop(1, 'rgba(20, 10, 4, 0.14)');
+      wctx.fillStyle = sheenGrad;
+      wctx.beginPath();
+      wctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+      wctx.fill();
     }
     const wTex = new THREE.CanvasTexture(wc);
     wTex.colorSpace = THREE.SRGBColorSpace;
-    const wDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(0.92, 48),
-      new THREE.MeshBasicMaterial({ map: wTex, side: THREE.DoubleSide, toneMapped: false }),
-    );
+    wTex.anisotropy = 8;
+    wheelDiscTex = wTex;
+    const wDiscMat = new THREE.MeshPhysicalMaterial({
+      map: wTex,
+      emissive: 0xffffff,
+      emissiveMap: wTex,
+      emissiveIntensity: 0.44,
+      clearcoat: 0.92,
+      clearcoatRoughness: 0.14,
+      roughness: 0.24,
+      metalness: 0.18,
+      envMap,
+      envMapIntensity: 1.18,
+      side: THREE.DoubleSide,
+    });
+    const wDisc = new THREE.Mesh(new THREE.CircleGeometry(0.92, 64), wDiscMat);
     wDisc.position.z = 0.02;
     leftWingWheelRotor.add(wDisc);
+
+    // Sculpted 3D Brass Starburst Center Hub (layered medallion + starburst rays + center cap nut)
+    const wheelHubGroup = new THREE.Group();
+    wheelHubGroup.name = 'BigWheel3DBrassStarburstHub';
+    wheelHubGroup.position.set(0, 0, 0.032);
+    const hubBacking = createFilletedShaft({
+      radius: 0.22,
+      topRadius: 0.2,
+      height: 0.044,
+      anglageBevel: 0.012,
+      radialSegments: 32,
+      centered: true,
+      material: goldMat,
+      castShadow: false,
+    });
+    hubBacking.rotation.x = Math.PI * 0.5;
+    const hubCollar = new THREE.Mesh(
+      new THREE.TorusGeometry(0.185, 0.016, 12, 32),
+      walnutMat,
+    );
+    hubCollar.position.z = 0.018;
+    const hubStarburst = createMidCenturyStarburst({
+      radius: 0.21,
+      rays: 10,
+      depth: 0.042,
+      primaryMat: goldMat,
+      accentMat: aluminumMat,
+      bulbMat: goldVelvetMat,
+      name: 'BigWheelCenterStarburst',
+    });
+    hubStarburst.position.z = 0.026;
+    const hubCapNut = createFilletedShaft({
+      radius: 0.048,
+      topRadius: 0.036,
+      height: 0.044,
+      radialSegments: 6,
+      centered: true,
+      material: goldMat,
+      castShadow: false,
+    });
+    hubCapNut.rotation.x = Math.PI * 0.5;
+    hubCapNut.position.z = 0.056;
+    const hubJewelStud = createTurnedOrb({
+      radius: 0.026,
+      radialSegments: 16,
+      material: goldVelvetMat,
+      castShadow: false,
+    });
+    hubJewelStud.position.z = 0.078;
+    wheelHubGroup.add(hubBacking, hubCollar, hubStarburst, hubCapNut, hubJewelStud);
+    leftWingWheelRotor.add(wheelHubGroup);
   }
   // Top crimson leather pointer clapper above the 3D wheel
   const clapperHousing = createChamferedBox({
@@ -6147,25 +6260,110 @@ export function buildStageWorldV7(
   stageRightWing.add(rightArchChrome, rightArchHeader);
   addChasingBulbsAlongHeader(stageRightWing, 4.14, 3.12, 0.48, -0.35);
 
-  // Three Physical 3D Pleated Velvet Mystery Curtains (#1 Cerise, #2 Harvest Gold, #3 Peacock Teal) + Gold Bullion Valances & Number Medallions!
+  // Three Physical 3D Pleated Velvet Mystery Curtains (#1 Cerise, #2 Harvest Gold, #3 Peacock Teal)
+  // w/ Bunching Pleats, Swaying Gold Rope Tassels, Rising Brass Spotlight Iris & Floating Dust Motes!
   const rightCurtainsGroup = new THREE.Group();
   rightCurtainsGroup.name = 'RightWing3DCurtainsGroup';
   const curtainSpecs = [
-    { x: -1.38, mat: ceriseVelvetMat, num: '1', badgeHex: '#B81F48' },
-    { x: 0, mat: goldVelvetMat, num: '2', badgeHex: '#B8740A' },
-    { x: 1.38, mat: tealVelvetMat, num: '3', badgeHex: '#0F6C76' },
+    { x: -1.38, mat: ceriseVelvetMat, num: '1', badgeHex: '#B81F48', irisHex: 0xffd578 },
+    { x: 0, mat: goldVelvetMat, num: '2', badgeHex: '#B8740A', irisHex: 0xffe694 },
+    { x: 1.38, mat: tealVelvetMat, num: '3', badgeHex: '#0F6C76', irisHex: 0x7ef2ff },
   ] as const;
-  const foldGeom = new THREE.CylinderGeometry(0.074, 0.088, 2.68, 14);
+
+  interface CurtainFoldTrackV14 {
+    readonly mesh: THREE.Mesh;
+    readonly side: -1 | 1;
+    readonly baseX: number;
+    readonly baseZ: number;
+    readonly normFromSeam: number;
+  }
+  interface CurtainBayRigV14 {
+    readonly bayIdx: number;
+    readonly folds: CurtainFoldTrackV14[];
+    readonly leftTasselPivot: THREE.Group;
+    readonly rightTasselPivot: THREE.Group;
+    readonly medallionGroup: THREE.Group | null;
+    readonly irisMat: THREE.MeshBasicMaterial;
+    readonly irisMesh: THREE.Mesh;
+    readonly floorIrisMat: THREE.MeshBasicMaterial;
+    readonly floorIrisMesh: THREE.Mesh;
+  }
+  const rightCurtainBays: CurtainBayRigV14[] = [];
+  const curtainIrisTex = createFloorLightPoolTexture(
+    'rgba(255, 240, 188, 0.92)',
+    'rgba(255, 206, 102, 0.28)',
+  );
+
+  const foldGeom = new THREE.CylinderGeometry(0.068, 0.082, 2.68, 14);
   const scallopGeom = new THREE.SphereGeometry(0.062, 10, 8);
-  for (const cs of curtainSpecs) {
+  const tasselCordGeom = new THREE.TorusGeometry(0.11, 0.012, 8, 18, Math.PI * 0.85);
+  const tasselBellGeom = new THREE.CylinderGeometry(0.014, 0.044, 0.19, 10);
+
+  for (let bayIdx = 0; bayIdx < curtainSpecs.length; bayIdx++) {
+    const cs = curtainSpecs[bayIdx];
     const cBay = new THREE.Group();
     cBay.position.set(cs.x, 0.16, -0.55);
-    for (let fold = -4; fold <= 4; fold++) {
-      const fMesh = new THREE.Mesh(foldGeom, cs.mat);
-      fMesh.position.set(fold * 0.125, 1.34, (Math.abs(fold) % 2) * 0.042);
-      fMesh.scale.set(1.0, 1.0, 0.84);
-      cBay.add(fMesh);
+
+    const irisMat = new THREE.MeshBasicMaterial({
+      color: cs.irisHex,
+      map: curtainIrisTex,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const irisMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 2.42), irisMat);
+    irisMesh.position.set(0, 1.24, -0.14);
+    irisMesh.renderOrder = 4;
+    cBay.add(irisMesh);
+
+    const floorIrisMat = new THREE.MeshBasicMaterial({
+      color: 0xffd56b,
+      map: curtainIrisTex,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const floorIrisMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 1.18), floorIrisMat);
+    floorIrisMesh.rotation.x = -Math.PI * 0.5;
+    floorIrisMesh.position.set(0, 0.03, 0.24);
+    floorIrisMesh.renderOrder = 4;
+    cBay.add(floorIrisMesh);
+
+    const folds: CurtainFoldTrackV14[] = [];
+    for (const side of [-1, 1] as const) {
+      for (let k = 0; k < 5; k++) {
+        const normFromSeam = k / 4;
+        const baseX = side * (0.056 + k * 0.114);
+        const baseZ = (k % 2) * 0.038;
+        const fMesh = new THREE.Mesh(foldGeom, cs.mat);
+        fMesh.position.set(baseX, 1.34, baseZ);
+        fMesh.scale.set(1.0, 1.0, 0.84);
+        cBay.add(fMesh);
+        folds.push({ mesh: fMesh, side, baseX, baseZ, normFromSeam });
+      }
     }
+
+    const buildTasselSide = (side: -1 | 1): THREE.Group => {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * 0.48, 1.54, 0.13);
+      const cord = new THREE.Mesh(tasselCordGeom, goldMat);
+      cord.rotation.z = side < 0 ? 0.55 : -0.55;
+      cord.position.set(-side * 0.06, 0.04, 0);
+      const collar = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), goldMat);
+      collar.position.set(0, -0.02, 0.02);
+      const bell = new THREE.Mesh(tasselBellGeom, goldMat);
+      bell.position.set(0, -0.12, 0.02);
+      pivot.add(cord, collar, bell);
+      cBay.add(pivot);
+      return pivot;
+    };
+    const leftTasselPivot = buildTasselSide(-1);
+    const rightTasselPivot = buildTasselSide(1);
+
     const valance = createChamferedBox({
       width: 1.24,
       height: 0.22,
@@ -6189,6 +6387,8 @@ export function buildStageWorldV7(
       cBay.add(tassel);
     }
     cBay.add(valance, valanceTrim);
+
+    let medallionGroup: THREE.Group | null = null;
     if (typeof document !== 'undefined') {
       const nc = document.createElement('canvas');
       nc.width = 128;
@@ -6210,17 +6410,115 @@ export function buildStageWorldV7(
       }
       const nTex = new THREE.CanvasTexture(nc);
       nTex.colorSpace = THREE.SRGBColorSpace;
+      medallionGroup = new THREE.Group();
+      medallionGroup.position.set(0, 1.56, 0.16);
       const bezelRing = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.022, 10, 28), goldMat);
-      bezelRing.position.set(0, 1.56, 0.155);
       const nDisc = new THREE.Mesh(
         new THREE.CircleGeometry(0.21, 28),
         new THREE.MeshBasicMaterial({ map: nTex, toneMapped: false }),
       );
-      nDisc.position.set(0, 1.56, 0.165);
-      cBay.add(bezelRing, nDisc);
+      nDisc.position.z = 0.012;
+      medallionGroup.add(bezelRing, nDisc);
+      cBay.add(medallionGroup);
     }
+
     rightCurtainsGroup.add(cBay);
+    rightCurtainBays.push({
+      bayIdx,
+      folds,
+      leftTasselPivot,
+      rightTasselPivot,
+      medallionGroup,
+      irisMat,
+      irisMesh,
+      floorIrisMat,
+      floorIrisMesh,
+    });
   }
+
+  // Floating 3D Dust Motes inside Stage-Right Curtain Showcase Bays
+  const curtainMoteCount = 42;
+  const curtainMotePositions = new Float32Array(curtainMoteCount * 3);
+  const curtainMoteSeeds = new Float32Array(curtainMoteCount * 3);
+  for (let m = 0; m < curtainMoteCount; m++) {
+    const bayX = curtainSpecs[m % 3].x;
+    const rx = ((Math.sin(m * 12.9898) * 43758.5453) % 1 + 1) % 1;
+    const ry = ((Math.sin(m * 78.233) * 43758.5453) % 1 + 1) % 1;
+    const rz = ((Math.sin(m * 39.425) * 43758.5453) % 1 + 1) % 1;
+    curtainMoteSeeds[m * 3 + 0] = bayX + (rx - 0.5) * 0.95;
+    curtainMoteSeeds[m * 3 + 1] = 0.35 + ry * 2.1;
+    curtainMoteSeeds[m * 3 + 2] = -0.52 + (rz - 0.5) * 0.36;
+    curtainMotePositions[m * 3 + 0] = curtainMoteSeeds[m * 3 + 0];
+    curtainMotePositions[m * 3 + 1] = curtainMoteSeeds[m * 3 + 1];
+    curtainMotePositions[m * 3 + 2] = curtainMoteSeeds[m * 3 + 2];
+  }
+  const curtainMoteGeom = new THREE.BufferGeometry();
+  curtainMoteGeom.setAttribute('position', new THREE.BufferAttribute(curtainMotePositions, 3));
+  const curtainMoteMat = new THREE.PointsMaterial({
+    color: 0xffe49c,
+    map: wingBulbHaloTex ?? curtainIrisTex,
+    size: 0.085,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const curtainDustPoints = new THREE.Points(curtainMoteGeom, curtainMoteMat);
+  curtainDustPoints.renderOrder = 5;
+  curtainDustPoints.visible = false;
+  rightCurtainsGroup.add(curtainDustPoints);
+
+  const rightCurtainAnimState = {
+    active: false,
+    elapsedMs: 0,
+    peekMs: 350,
+    durationMs: 1400,
+    targetBays: new Set<number>(),
+    bayOpenAmt: [0, 0, 0] as [number, number, number],
+  };
+
+  const applyRightCurtainBayPose = (bayIdx: number, openAmt: number, elapsedSec: number): void => {
+    const bay = rightCurtainBays[bayIdx];
+    if (!bay) return;
+    const clamped = THREE.MathUtils.clamp(openAmt, 0, 1);
+    for (let i = 0; i < bay.folds.length; i++) {
+      const f = bay.folds[i];
+      const localProgress = THREE.MathUtils.clamp((clamped - f.normFromSeam * 0.1) / 0.9, 0, 1);
+      const gatherX = f.side * (0.37 + f.normFromSeam * 0.18);
+      f.mesh.position.x = THREE.MathUtils.lerp(f.baseX, gatherX, localProgress);
+      f.mesh.position.z = f.baseZ + localProgress * 0.03 * (1 - f.normFromSeam);
+      f.mesh.scale.x = 1.0 - localProgress * 0.36;
+      f.mesh.scale.z = 0.84 + localProgress * 0.42;
+      const sway = reducedMotionMode
+        ? 0
+        : f.side * localProgress * (1 - localProgress) * 0.095;
+      f.mesh.rotation.z = sway;
+    }
+
+    const tasselSwing = reducedMotionMode
+      ? 0
+      : Math.sin(elapsedSec * 5.2 + bayIdx * 1.3) * 0.06 * clamped +
+        clamped * (1 - clamped) * 0.36;
+    bay.leftTasselPivot.position.x = THREE.MathUtils.lerp(-0.48, -0.56, clamped);
+    bay.rightTasselPivot.position.x = THREE.MathUtils.lerp(0.48, 0.56, clamped);
+    bay.leftTasselPivot.rotation.z = -tasselSwing - clamped * 0.12;
+    bay.rightTasselPivot.rotation.z = tasselSwing + clamped * 0.12;
+
+    if (bay.medallionGroup) {
+      bay.medallionGroup.position.y = THREE.MathUtils.lerp(1.56, 2.38, clamped);
+      const ms = THREE.MathUtils.lerp(1.0, 0.68, clamped);
+      bay.medallionGroup.scale.setScalar(ms);
+    }
+
+    const irisGlow = clamped > 0.02 ? Math.pow(clamped, 0.72) : 0;
+    bay.irisMat.opacity = irisGlow * 0.58 * apertureDimFactor;
+    const irisScale = 0.48 + irisGlow * 0.68;
+    bay.irisMesh.scale.set(irisScale, 0.62 + irisGlow * 0.44, 1);
+    bay.floorIrisMat.opacity = irisGlow * 0.44 * apertureDimFactor;
+    bay.floorIrisMesh.scale.set(irisScale, irisScale, 1);
+  };
+
   stageRightWing.add(rightCurtainsGroup);
 
   // Motorized Walnut & Brushed-Brass Revolving Prize Turntable (`rightWingTurntable`)
@@ -6304,7 +6602,7 @@ export function buildStageWorldV7(
     new THREE.TorusGeometry(1.62, 0.055, 14, 48, Math.PI),
     goldMat,
   );
-  sunburstCrownRim.position.set(0, 0.42, -0.15);
+  sunburstCrownRim.position.set(0, 0.42, -0.17);
   hero3DMarqueeGroup.add(sunburstCrownRim);
 
   const fanCrestColors = [0x00a5b5, 0xf4a91f, 0xff6738, 0xe63b7a, 0x1e56c5];
@@ -6326,7 +6624,7 @@ export function buildStageWorldV7(
       metalness: 0.35,
     });
     const ray = new THREE.Mesh(rayBladeGeom.geometry, rMat);
-    ray.position.set(Math.sin(ang) * 1.48, Math.cos(ang) * 0.68 + 0.2, -0.18);
+    ray.position.set(Math.sin(ang) * 1.48, Math.cos(ang) * 0.68 + 0.2, -0.22);
     ray.rotation.z = -ang;
     hero3DMarqueeGroup.add(ray);
   }
@@ -6345,7 +6643,7 @@ export function buildStageWorldV7(
       accentMat: aluminumMat,
       bulbMat: goldVelvetMat,
     });
-    star.position.set(sx, sy, -0.09);
+    star.position.set(sx, sy, -0.11);
     hero3DMarqueeGroup.add(star);
   }
 
@@ -6471,10 +6769,54 @@ export function buildStageWorldV7(
 
     const hmFace = new THREE.Mesh(
       new THREE.PlaneGeometry(4.54, 1.48),
-      new THREE.MeshBasicMaterial({ map: heroMarqueeTex, toneMapped: false }),
+      new THREE.MeshBasicMaterial({
+        map: heroMarqueeTex,
+        toneMapped: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      }),
     );
-    hmFace.position.set(0, 0, 0.16);
+    // Clean >= 0.05m Z clearance forward of heroMarqueeEnamel (+0.145) for 0% mobile 16-bit Z-fighting!
+    hmFace.position.set(0, 0, 0.195);
+    hmFace.renderOrder = 2;
     hero3DMarqueeGroup.add(hmFace);
+  }
+
+  // Optical Gold Glint Sweep Plane gliding smoothly across the 1966 Hero Marquee Crest
+  let heroMarqueeGlintTex: THREE.CanvasTexture | null = null;
+  let heroMarqueeGlintMat: THREE.MeshBasicMaterial | null = null;
+  let heroMarqueeGlintMesh: THREE.Mesh | null = null;
+  if (typeof document !== 'undefined') {
+    const gc = document.createElement('canvas');
+    gc.width = 256;
+    gc.height = 256;
+    const gctx = gc.getContext('2d');
+    if (gctx) {
+      const grad = gctx.createLinearGradient(0, 0, 256, 128);
+      grad.addColorStop(0.0, 'rgba(255, 240, 180, 0.0)');
+      grad.addColorStop(0.38, 'rgba(255, 232, 148, 0.08)');
+      grad.addColorStop(0.5, 'rgba(255, 252, 224, 0.62)');
+      grad.addColorStop(0.62, 'rgba(255, 214, 102, 0.12)');
+      grad.addColorStop(1.0, 'rgba(255, 214, 102, 0.0)');
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, 256, 256);
+    }
+    heroMarqueeGlintTex = new THREE.CanvasTexture(gc);
+    heroMarqueeGlintTex.colorSpace = THREE.SRGBColorSpace;
+    heroMarqueeGlintMat = new THREE.MeshBasicMaterial({
+      map: heroMarqueeGlintTex,
+      color: 0xffe48c,
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    heroMarqueeGlintMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.42), heroMarqueeGlintMat);
+    heroMarqueeGlintMesh.position.set(-1.6, 0, 0.215);
+    heroMarqueeGlintMesh.renderOrder = 5;
+    hero3DMarqueeGroup.add(heroMarqueeGlintMesh);
   }
 
   // 36 Chasing #11 Tungsten Bulbs + Additive Bloom Halos around the 3D Hero Marquee perimeter
@@ -6517,11 +6859,11 @@ export function buildStageWorldV7(
     const hInst = hm ? new THREE.InstancedMesh(heroBulbHaloG, hm, cPts.length) : null;
     if (hInst) hInst.renderOrder = 4;
     for (let k = 0; k < cPts.length; k++) {
-      hbDummy.position.set(cPts[k][0], cPts[k][1], 0.165);
+      hbDummy.position.set(cPts[k][0], cPts[k][1], 0.205);
       hbDummy.updateMatrix();
       cInst.setMatrixAt(k, hbDummy.matrix);
       if (hInst) {
-        hbDummy.position.set(cPts[k][0], cPts[k][1], 0.19);
+        hbDummy.position.set(cPts[k][0], cPts[k][1], 0.235);
         hbDummy.updateMatrix();
         hInst.setMatrixAt(k, hbDummy.matrix);
       }
@@ -6534,6 +6876,106 @@ export function buildStageWorldV7(
     }
   }
   unifiedStudioGroup.add(hero3DMarqueeGroup);
+
+  // --------------------------------------------------------------------------
+  // 2H) Sweeping Twin 3D Volumetric Studio 6A Searchlights + Warm Drifting Dust Motes
+  //     Visible on `HUB_WIDE` Start Screen & during Finale Ceremony Spotlight Sweeps!
+  // --------------------------------------------------------------------------
+  const hubSearchlightGroup = new THREE.Group();
+  hubSearchlightGroup.name = 'Studio6ASweepingSearchlightsGroup';
+  const hubSearchlightPivots: Array<{
+    pivot: THREE.Group;
+    mat: THREE.MeshBasicMaterial;
+    baseZRot: number;
+    baseOpacity: number;
+    phase: number;
+    speed: number;
+    amp: number;
+  }> = [];
+
+  for (const [idx, sx, hex, baseZRot, phase, speed] of [
+    [0, -4.35, 0xffe08c, -0.34, 0.0, 0.44],
+    [1, 4.35, 0x8ef3ff, 0.34, Math.PI * 0.72, 0.51],
+  ] as const) {
+    const projectorBase = new THREE.Group();
+    projectorBase.position.set(sx, 0.08, -3.75);
+    const housing = createFilletedShaft({
+      radius: 0.16,
+      topRadius: 0.19,
+      height: 0.36,
+      radialSegments: 18,
+      centered: true,
+      material: trussMat,
+      castShadow: false,
+    });
+    const lensGlow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.15, 18),
+      new THREE.MeshBasicMaterial({ color: hex, toneMapped: false }),
+    );
+    lensGlow.rotation.x = -Math.PI * 0.5;
+    lensGlow.position.y = 0.19;
+    projectorBase.add(housing, lensGlow);
+
+    const beamPivot = new THREE.Group();
+    beamPivot.position.set(0, 0.18, 0);
+    beamPivot.rotation.set(0.14, 0, baseZRot);
+
+    const beam = createVolumetricLightCone({
+      topRadius: 1.55,
+      bottomRadius: 0.16,
+      height: 8.8,
+      colorHex: hex,
+      opacity: 0.13,
+      name: `HubSweepingSearchlightBeam_${idx}`,
+    });
+    beam.mesh.position.set(0, 4.4, 0);
+    beam.mesh.renderOrder = 3;
+    beamPivot.add(beam.mesh);
+    projectorBase.add(beamPivot);
+    hubSearchlightGroup.add(projectorBase);
+
+    hubSearchlightPivots.push({
+      pivot: beamPivot,
+      mat: beam.material,
+      baseZRot,
+      baseOpacity: 0.13,
+      phase,
+      speed,
+      amp: 0.24,
+    });
+  }
+  unifiedStudioGroup.add(hubSearchlightGroup);
+
+  const hubMoteCount = 96;
+  const hubMotePositions = new Float32Array(hubMoteCount * 3);
+  const hubMoteSeeds = new Float32Array(hubMoteCount * 3);
+  for (let i = 0; i < hubMoteCount; i++) {
+    const rx = ((Math.sin(i * 17.31 + 1.1) * 43758.5453) % 1 + 1) % 1;
+    const ry = ((Math.sin(i * 61.73 + 2.7) * 43758.5453) % 1 + 1) % 1;
+    const rz = ((Math.sin(i * 91.19 + 4.3) * 43758.5453) % 1 + 1) % 1;
+    hubMoteSeeds[i * 3 + 0] = (rx - 0.5) * 9.2;
+    hubMoteSeeds[i * 3 + 1] = 0.55 + ry * 4.85;
+    hubMoteSeeds[i * 3 + 2] = -3.4 + rz * 4.6;
+    hubMotePositions[i * 3 + 0] = hubMoteSeeds[i * 3 + 0];
+    hubMotePositions[i * 3 + 1] = hubMoteSeeds[i * 3 + 1];
+    hubMotePositions[i * 3 + 2] = hubMoteSeeds[i * 3 + 2];
+  }
+  const hubMoteGeom = new THREE.BufferGeometry();
+  hubMoteGeom.setAttribute('position', new THREE.BufferAttribute(hubMotePositions, 3));
+  const hubMoteMat = new THREE.PointsMaterial({
+    color: 0xffe4a0,
+    map: wingBulbHaloTex ?? curtainIrisTex,
+    size: 0.095,
+    transparent: true,
+    opacity: 0.48,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const hubDustMotes = new THREE.Points(hubMoteGeom, hubMoteMat);
+  hubDustMotes.name = 'HubAndFinaleWarmDustMotes';
+  hubDustMotes.renderOrder = 5;
+  unifiedStudioGroup.add(hubDustMotes);
 
   root.add(unifiedStudioGroup);
 
@@ -6574,24 +7016,30 @@ export function buildStageWorldV7(
     emissive: isStage1Painted ? 0x00d4eb : palette.ringGlowHex,
     emissiveIntensity: isStage1Painted ? 1.65 : 1.05,
     roughness: 0.12,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   });
   const floorAmberNeonMat = new THREE.MeshStandardMaterial({
     color: 0xffd166,
     emissive: 0xffb830,
     emissiveIntensity: 1.48,
     roughness: 0.12,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   });
 
   const neonRingA = new THREE.Mesh(new THREE.RingGeometry(2.58, 2.67, 72), floorRingGlowMat);
   neonRingA.rotation.x = -Math.PI * 0.5;
-  neonRingA.position.set(0, 0.013, ringCenterZ);
+  neonRingA.position.set(0, 0.022, ringCenterZ);
 
   const neonRingB = new THREE.Mesh(
     new THREE.RingGeometry(3.52, 3.61, 72),
     isStage1Painted ? floorAmberNeonMat : floorRingGlowMat,
   );
   neonRingB.rotation.x = -Math.PI * 0.5;
-  neonRingB.position.set(0, 0.012, ringCenterZ);
+  neonRingB.position.set(0, 0.021, ringCenterZ);
 
   const brassRingFar = createSmoothBeveledRing({
     innerRadius: 3.66,
@@ -6606,12 +7054,12 @@ export function buildStageWorldV7(
     // Innermost showcase ring visible curving across center floor in HUB + hugging dais perimeter
     const innerShowcaseNeon = new THREE.Mesh(new THREE.RingGeometry(1.66, 1.73, 64), floorAmberNeonMat);
     innerShowcaseNeon.rotation.x = -Math.PI * 0.5;
-    innerShowcaseNeon.position.set(0, 0.013, -1.65);
+    innerShowcaseNeon.position.set(0, 0.024, -1.65);
 
     // Outer Peacock Turquoise neon + brass rim sweeping between podiums and proscenium arches
     const neonRingC = new THREE.Mesh(new THREE.RingGeometry(4.44, 4.52, 80), floorRingGlowMat);
     neonRingC.rotation.x = -Math.PI * 0.5;
-    neonRingC.position.set(0, 0.011, ringCenterZ);
+    neonRingC.position.set(0, 0.020, ringCenterZ);
 
     const brassRingRim = createSmoothBeveledRing({
       innerRadius: 4.55,
@@ -6653,6 +7101,7 @@ export function buildStageWorldV7(
   }
 
   // Rich dual Warm (3200K key) + Cool (stage Living Color rim) floor specular light pools
+  // Separated >= 0.025m vertically above floor strips (`y = 0.006..0.024`) for 0% mobile Z-fighting!
   const poolTexSoft = createFloorLightPoolTexture(
     'rgba(255, 255, 255, 0.28)',
     'rgba(255, 255, 255, 0.08)',
@@ -6674,7 +7123,8 @@ export function buildStageWorldV7(
     poolMatWarm,
   );
   centerPool.rotation.x = -Math.PI * 0.5;
-  centerPool.position.set(0, 0.014, isStage1Painted ? -2.4 : -0.35);
+  centerPool.position.set(0, 0.042, isStage1Painted ? -2.4 : -0.35);
+  centerPool.renderOrder = 3;
 
   const poolMatCoolL = new THREE.MeshBasicMaterial({
     color: palette.coolPoolHex,
@@ -6689,7 +7139,8 @@ export function buildStageWorldV7(
     poolMatCoolL,
   );
   leftPool.rotation.x = -Math.PI * 0.5;
-  leftPool.position.set(-3.2, 0.013, isStage1Painted ? -3.4 : -3.5);
+  leftPool.position.set(-3.2, 0.039, isStage1Painted ? -3.4 : -3.5);
+  leftPool.renderOrder = 3;
 
   const poolMatWarmR = new THREE.MeshBasicMaterial({
     color: palette.warmPoolHex,
@@ -6704,14 +7155,16 @@ export function buildStageWorldV7(
     poolMatWarmR,
   );
   rightPool.rotation.x = -Math.PI * 0.5;
-  rightPool.position.set(3.2, 0.013, isStage1Painted ? -3.4 : -3.5);
+  rightPool.position.set(3.2, 0.039, isStage1Painted ? -3.4 : -3.5);
+  rightPool.renderOrder = 3;
 
   if (isStage1Painted) {
     // Twin warm amber stage-floor spotlight reflections matching stage01_studio6a_scenic.webp
     for (const sx of [-2.15, 2.15] as const) {
       const spotPool = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.4), poolMatWarmR);
       spotPool.rotation.x = -Math.PI * 0.5;
-      spotPool.position.set(sx, 0.014, -5.6);
+      spotPool.position.set(sx, 0.042, -5.6);
+      spotPool.renderOrder = 3;
       floorAccentGroup.add(spotPool);
     }
   }
@@ -7819,6 +8272,8 @@ export function buildStageWorldV7(
     | 'SHOWROOM' = 'NONE';
   let lastFramingState = { isPortrait: false, aspect: 1.6, viewportHeight: 900 };
   let rowCGlintActive = false;
+  let finaleSpotlightSweepActive = false;
+  let lastElapsedSec = 0;
 
   const syncUnifiedStudioVisibility = (): void => {
     bespokeSet.group.visible = !isStage1Painted && !isStudioHubMode;
@@ -7835,18 +8290,23 @@ export function buildStageWorldV7(
       activeWingOverlayMode === 'BIG_WHEEL' ||
       activeWingOverlayMode === 'GREMLIN' ||
       activeWingOverlayMode === 'PLINKO';
-    const hideRightShowcaseStandins =
+    const keepRightShowcaseVisible =
+      activeCameraZone === 'RIGHT_SHOWCASE' ||
+      activeWingOverlayMode === 'NONE' ||
       activeWingOverlayMode === 'CURTAINS' ||
       activeWingOverlayMode === 'SHOWROOM' ||
       activeWingOverlayMode === 'BARGAIN';
     leftWheelStand.visible = !hideLeftApparatusStandins;
     leftGremlinRig.visible = !hideLeftApparatusStandins;
     leftPlinkoRig.visible = !hideLeftApparatusStandins;
-    rightCurtainsGroup.visible = !hideRightShowcaseStandins;
-    rightWingTurntable.visible = !hideRightShowcaseStandins;
+    rightCurtainsGroup.visible = keepRightShowcaseVisible;
+    rightWingTurntable.visible = keepRightShowcaseVisible;
     const hideWingsOnPortraitHub = isStudioHubMode && lastFramingState.isPortrait;
     stageLeftWing.visible = !hideWingsOnPortraitHub;
     stageRightWing.visible = !hideWingsOnPortraitHub;
+    const showHubOrFinaleAtmosphere = isStudioHubMode || finaleSpotlightSweepActive;
+    hubSearchlightGroup.visible = showHubOrFinaleAtmosphere;
+    hubDustMotes.visible = showHubOrFinaleAtmosphere;
     leftWingTruss.visible = activeCameraZone !== 'LEFT_APPARATUS';
     rightWingTruss.visible = activeCameraZone !== 'RIGHT_SHOWCASE';
     rowC.group.visible =
@@ -8106,6 +8566,15 @@ export function buildStageWorldV7(
     poolMatWarmR.opacity = baseWarmRPoolOpacity * apertureDimFactor;
     for (let i = 0; i < volCones.length; i++) {
       volCones[i].mat.opacity = volCones[i].baseOpacity * apertureDimFactor;
+    }
+    for (let i = 0; i < hubSearchlightPivots.length; i++) {
+      hubSearchlightPivots[i].mat.opacity =
+        hubSearchlightPivots[i].baseOpacity *
+        (finaleSpotlightSweepActive ? 1.45 : 1.0) *
+        apertureDimFactor;
+    }
+    for (let b = 0; b < 3; b++) {
+      applyRightCurtainBayPose(b, rightCurtainAnimState.bayOpenAmt[b], lastElapsedSec);
     }
   };
 
@@ -8560,7 +9029,80 @@ export function buildStageWorldV7(
       floorVignetteMesh.scale.set(vigW, vigH, 1);
     },
 
+    triggerRightCurtainReveal(opts?: {
+      chosenBay?: number;
+      peekMs?: number;
+      durationMs?: number;
+      skip?: boolean;
+    }): void {
+      rightCurtainAnimState.targetBays.clear();
+      if (typeof opts?.chosenBay === 'number' && Number.isFinite(opts.chosenBay)) {
+        const clampedBay = Math.max(0, Math.min(2, Math.round(opts.chosenBay)));
+        rightCurtainAnimState.targetBays.add(clampedBay);
+      } else {
+        rightCurtainAnimState.targetBays.add(0);
+        rightCurtainAnimState.targetBays.add(1);
+        rightCurtainAnimState.targetBays.add(2);
+      }
+      rightCurtainAnimState.peekMs = Math.max(80, opts?.peekMs ?? 350);
+      rightCurtainAnimState.durationMs = Math.max(
+        rightCurtainAnimState.peekMs + 150,
+        opts?.durationMs ?? 1400,
+      );
+      rightCurtainAnimState.elapsedMs = 0;
+
+      if (opts?.skip || reducedMotionMode) {
+        rightCurtainAnimState.active = false;
+        for (const b of rightCurtainAnimState.targetBays) {
+          rightCurtainAnimState.bayOpenAmt[b] = 1;
+          applyRightCurtainBayPose(b, 1, lastElapsedSec);
+        }
+        curtainDustPoints.visible = true;
+        curtainMoteMat.opacity = 0.28 * apertureDimFactor;
+      } else {
+        rightCurtainAnimState.active = true;
+        curtainDustPoints.visible = true;
+      }
+    },
+
+    skipRightCurtainReveal(): void {
+      const bays =
+        rightCurtainAnimState.targetBays.size > 0
+          ? Array.from(rightCurtainAnimState.targetBays)
+          : [0, 1, 2];
+      rightCurtainAnimState.active = false;
+      for (const b of bays) {
+        rightCurtainAnimState.bayOpenAmt[b] = 1;
+        applyRightCurtainBayPose(b, 1, lastElapsedSec);
+      }
+      curtainDustPoints.visible = true;
+      curtainMoteMat.opacity = 0.28 * apertureDimFactor;
+    },
+
+    resetRightCurtain(): void {
+      rightCurtainAnimState.active = false;
+      rightCurtainAnimState.elapsedMs = 0;
+      rightCurtainAnimState.targetBays.clear();
+      for (let b = 0; b < 3; b++) {
+        rightCurtainAnimState.bayOpenAmt[b] = 0;
+        applyRightCurtainBayPose(b, 0, lastElapsedSec);
+      }
+      curtainMoteMat.opacity = 0;
+      curtainDustPoints.visible = false;
+    },
+
+    triggerFinaleSpotlightSweep(active: boolean): void {
+      finaleSpotlightSweepActive = Boolean(active);
+      if (active) {
+        celebrationBoostSec = Math.max(celebrationBoostSec, 4.0);
+        this.setReactiveSignState('JACKPOT', true, 4000);
+      }
+      syncUnifiedStudioVisibility();
+      applyDimmingToBackdrop();
+    },
+
     update(dtSec: number, elapsedSec: number): void {
+      lastElapsedSec = elapsedSec;
       if (!reducedMotionMode) {
         if (leftWheelBoostVel > 0.01) {
           leftWingWheelRotor.rotation.z -= leftWheelBoostVel * dtSec;
@@ -8593,24 +9135,87 @@ export function buildStageWorldV7(
       }
       const celebBoost01 = celebrationBoostSec > 0 ? Math.min(1, celebrationBoostSec / 0.6) : 0;
 
-      // 60fps Waist-Pivoted Standee Breathing, Empathetic Lean & Celebration Hop
+      // R2 Physical 3D Stage-Right Curtain Opening & Dust Motes
+      if (rightCurtainAnimState.active) {
+        rightCurtainAnimState.elapsedMs += dtSec * 1000;
+        const { elapsedMs, peekMs, durationMs } = rightCurtainAnimState;
+        let openAmt = 0;
+        if (elapsedMs < peekMs) {
+          const uPeek = THREE.MathUtils.clamp(elapsedMs / peekMs, 0, 1);
+          const easePeek = 1 - Math.pow(1 - uPeek, 2);
+          openAmt = easePeek * 0.24;
+        } else {
+          const uOpen = THREE.MathUtils.clamp((elapsedMs - peekMs) / (durationMs - peekMs), 0, 1);
+          const easeOpen = 1 - Math.pow(1 - uOpen, 3);
+          const settle = Math.sin(uOpen * Math.PI * 2.2) * Math.exp(-uOpen * 3.4) * 0.04;
+          openAmt = THREE.MathUtils.clamp(0.24 + easeOpen * 0.76 + settle, 0, 1);
+        }
+        for (const b of rightCurtainAnimState.targetBays) {
+          rightCurtainAnimState.bayOpenAmt[b] = openAmt;
+          applyRightCurtainBayPose(b, openAmt, elapsedSec);
+        }
+        if (elapsedMs >= durationMs) {
+          rightCurtainAnimState.active = false;
+          for (const b of rightCurtainAnimState.targetBays) {
+            rightCurtainAnimState.bayOpenAmt[b] = 1;
+            applyRightCurtainBayPose(b, 1, elapsedSec);
+          }
+        }
+      }
+      const maxBayOpen = Math.max(
+        rightCurtainAnimState.bayOpenAmt[0],
+        rightCurtainAnimState.bayOpenAmt[1],
+        rightCurtainAnimState.bayOpenAmt[2],
+      );
+      if (maxBayOpen > 0.02 && rightCurtainsGroup.visible) {
+        curtainDustPoints.visible = true;
+        curtainMoteMat.opacity = Math.min(0.45, maxBayOpen * 0.36) * apertureDimFactor;
+        if (!reducedMotionMode) {
+          const posAttr = curtainMoteGeom.getAttribute('position') as THREE.BufferAttribute;
+          for (let m = 0; m < curtainMoteCount; m++) {
+            const bx = curtainMoteSeeds[m * 3 + 0];
+            const by = curtainMoteSeeds[m * 3 + 1];
+            const bz = curtainMoteSeeds[m * 3 + 2];
+            const driftY = ((by + elapsedSec * 0.16 + m * 0.07) % 2.1) + 0.35;
+            posAttr.setXYZ(
+              m,
+              bx + Math.sin(elapsedSec * 1.1 + m) * 0.06,
+              driftY,
+              bz + Math.cos(elapsedSec * 0.9 + m * 0.5) * 0.04,
+            );
+          }
+          posAttr.needsUpdate = true;
+        }
+      } else if (!rightCurtainAnimState.active) {
+        curtainDustPoints.visible = false;
+      }
+
+      // 60fps Waist-Pivoted Standee Breathing, Empathetic Lean, Celebration Hop & Rattled Shake
       if (!reducedMotionMode) {
+        const crowdCheering =
+          activeCrowdMood === 'APPLAUSE' ||
+          activeCrowdMood === 'OVATION' ||
+          activeCrowdMood === 'LAUGH';
+        const crowdRattled =
+          activeCrowdMood === 'GASP' || activeCrowdMood === 'SYMPATHY' || fresnelTimerSec >= 0;
         if (challengerStandeeRig) {
-          const isCeleb = activeChallengerPose === 'CELEBRATING' || celebBoost01 > 0.1;
+          const isCeleb = activeChallengerPose === 'CELEBRATING' || celebBoost01 > 0.1 || crowdCheering;
+          const isSweating = activeChallengerPose === 'SWEATING';
           const breathe = Math.sin(elapsedSec * 2.2) * 0.014;
           const hop = isCeleb ? Math.abs(Math.sin(elapsedSec * 8.4)) * 0.045 : 0;
+          const rattle = isSweating ? Math.sin(elapsedSec * 26.0) * 0.024 : 0;
           const lean =
             activeChallengerPose === 'LOCKING'
               ? -0.025
-              : activeChallengerPose === 'SWEATING'
-                ? Math.sin(elapsedSec * 9.5) * 0.018
+              : isSweating
+                ? Math.sin(elapsedSec * 9.5) * 0.018 + rattle
                 : Math.sin(elapsedSec * 1.1) * 0.008;
           challengerStandeeRig.planeMesh.scale.set(1.0 - breathe * 0.35, 1.0 + breathe, 1.0);
           challengerStandeeRig.planeMesh.position.y = hop;
           challengerStandeeRig.planeMesh.rotation.z = lean;
         }
         if (grantStandeeRig) {
-          const isApplaud = activeGrantPose === 'APPLAUDING' || celebBoost01 > 0.1;
+          const isApplaud = activeGrantPose === 'APPLAUDING' || celebBoost01 > 0.1 || crowdCheering;
           const breathe = Math.sin(elapsedSec * 2.0 + 1.1) * 0.013;
           const hop = isApplaud ? Math.abs(Math.sin(elapsedSec * 7.6)) * 0.032 : 0;
           const lean =
@@ -8622,10 +9227,72 @@ export function buildStageWorldV7(
           grantStandeeRig.planeMesh.rotation.z = lean;
         }
         if (championStandeeRig) {
+          const isRivalCeleb = celebBoost01 > 0.1 || crowdCheering;
+          const isRivalRattled = crowdRattled || activeChallengerPose === 'CELEBRATING';
           const breathe = Math.sin(elapsedSec * 1.9 + 2.3) * 0.013;
-          const lean = Math.sin(elapsedSec * 0.95 + 1.8) * 0.009;
+          const hop = isRivalCeleb ? Math.abs(Math.sin(elapsedSec * 8.0 + 0.7)) * 0.042 : 0;
+          const rattle = isRivalRattled ? Math.sin(elapsedSec * 27.5 + 0.8) * 0.018 : 0;
+          const lean = Math.sin(elapsedSec * 0.95 + 1.8) * 0.009 + rattle;
           championStandeeRig.planeMesh.scale.set(1.0 - breathe * 0.35, 1.0 + breathe, 1.0);
+          championStandeeRig.planeMesh.position.y = hop;
           championStandeeRig.planeMesh.rotation.z = lean;
+        }
+      } else {
+        for (const rig of [challengerStandeeRig, grantStandeeRig, championStandeeRig]) {
+          if (rig) {
+            rig.planeMesh.scale.set(1, 1, 1);
+            rig.planeMesh.position.y = 0;
+            rig.planeMesh.rotation.z = 0;
+          }
+        }
+      }
+
+      // R4 HUB_WIDE & Finale Twin Searchlights + Optical Gold Crest Glint + Warm 3D Dust Motes
+      if (hubSearchlightGroup.visible) {
+        const finaleMult = finaleSpotlightSweepActive ? 1.55 : 1.0;
+        for (let i = 0; i < hubSearchlightPivots.length; i++) {
+          const sp = hubSearchlightPivots[i];
+          const sweep = reducedMotionMode
+            ? 0
+            : Math.sin(elapsedSec * sp.speed * finaleMult + sp.phase) * sp.amp * finaleMult;
+          sp.pivot.rotation.z = sp.baseZRot + sweep;
+          sp.mat.opacity =
+            sp.baseOpacity * (finaleSpotlightSweepActive ? 1.45 : 1.0) * apertureDimFactor;
+        }
+      }
+      if (hubDustMotes.visible) {
+        hubMoteMat.opacity =
+          (reducedMotionMode ? 0.22 : finaleSpotlightSweepActive ? 0.62 : 0.46) * apertureDimFactor;
+        if (!reducedMotionMode) {
+          const mAttr = hubMoteGeom.getAttribute('position') as THREE.BufferAttribute;
+          for (let i = 0; i < hubMoteCount; i++) {
+            const sx = hubMoteSeeds[i * 3 + 0];
+            const sy = hubMoteSeeds[i * 3 + 1];
+            const sz = hubMoteSeeds[i * 3 + 2];
+            const yDrift = 0.55 + ((sy - 0.55 + elapsedSec * 0.14 + i * 0.05) % 4.85);
+            mAttr.setXYZ(
+              i,
+              sx + Math.sin(elapsedSec * 0.55 + i * 0.7) * 0.18,
+              yDrift,
+              sz + Math.cos(elapsedSec * 0.48 + i * 0.9) * 0.14,
+            );
+          }
+          mAttr.needsUpdate = true;
+        }
+      }
+      if (heroMarqueeGlintMesh && heroMarqueeGlintMat) {
+        if (!isStudioHubMode || reducedMotionMode) {
+          heroMarqueeGlintMat.opacity = 0;
+        } else {
+          const cycle = (elapsedSec * 0.24) % 1.0; // ~4.16s per glint sweep
+          if (cycle < 0.52) {
+            const u = cycle / 0.52;
+            const env = Math.sin(u * Math.PI);
+            heroMarqueeGlintMesh.position.x = THREE.MathUtils.lerp(-1.68, 1.68, u);
+            heroMarqueeGlintMat.opacity = env * 0.65 * apertureDimFactor;
+          } else {
+            heroMarqueeGlintMat.opacity = 0;
+          }
         }
       }
 
@@ -8723,13 +9390,18 @@ export function buildStageWorldV7(
         }
       }
 
-      const spotAmpScale = reducedMotionMode ? 0.15 : 1.0 + celebBoost01 * 2.1;
-      const spotSpeed = 0.42 + celebBoost01 * 2.2;
+      const spotAmpScale = reducedMotionMode
+        ? 0.15
+        : (1.0 + celebBoost01 * 2.1) * (finaleSpotlightSweepActive ? 1.75 : 1.0);
+      const spotSpeed = (0.42 + celebBoost01 * 2.2) * (finaleSpotlightSweepActive ? 1.45 : 1.0);
       for (let i = 0; i < volCones.length; i++) {
         const vc = volCones[i];
         vc.mesh.rotation.z =
           vc.baseRotZ + Math.sin(elapsedSec * spotSpeed + vc.phase) * vc.sweepAmp * spotAmpScale;
-        vc.mat.opacity = vc.baseOpacity * (1.0 + celebBoost01 * 0.42) * apertureDimFactor;
+        vc.mat.opacity =
+          vc.baseOpacity *
+          (1.0 + celebBoost01 * 0.42 + (finaleSpotlightSweepActive ? 0.35 : 0)) *
+          apertureDimFactor;
       }
 
       if (fresnelTimerSec >= 0) {
@@ -8782,6 +9454,11 @@ export function buildStageWorldV7(
       signLaughTex.dispose();
       signJackpotTex.dispose();
       floorVignetteTex.dispose();
+      wheelDiscTex?.dispose();
+      wheelDiscTex = null;
+      curtainIrisTex.dispose();
+      heroMarqueeGlintTex?.dispose();
+      heroMarqueeGlintTex = null;
       heroMarqueeTex?.dispose();
       heroMarqueeTex = null;
       challengerPortraitTex?.dispose();

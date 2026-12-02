@@ -5221,6 +5221,10 @@ export class BroadcastChromeUIV7 {
         const rivalName = CAST_PROFILES_V7[blueprint.rivalId].name;
         const panel = document.createElement('div');
         panel.className = 'ws7-mahogany-panel ws7-ceremony-panel';
+        const spotlightSweep = document.createElement('div');
+        spotlightSweep.className = 'ws14-ceremony-spotlight-sweep';
+        spotlightSweep.setAttribute('aria-hidden', 'true');
+        panel.appendChild(spotlightSweep);
 
         const header = document.createElement('div');
         header.className = summary.wonMatch
@@ -5358,6 +5362,7 @@ export class BroadcastChromeUIV7 {
             <span style="font-family:var(--ws7-font-broadcast);font-size:14px;font-weight:900;color:#0f3a4d;letter-spacing:0.06em;">${summary.wonMatch ? 'CERTIFIED PURSE' : 'VOUCHER CREDIT'}</span>
             <span class="ws7-check-amount-pill">$${checkAmount.toLocaleString()}</span>
           </div>
+          <div class="ws14-check-goldfoil-sweep" aria-hidden="true"></div>
         `;
 
         const grid = document.createElement('div');

@@ -24,9 +24,17 @@ import {
   type GremlinSkitPlayInputV8,
   type StudioVoiceCueIdV8,
 } from '../contracts_v7';
+import GREMLIN_THEATER_CSS_V8 from '../../styles/gremlin_theater_v8.css?inline';
 
 export const GREMLIN_PODIUM_BADGE_ASSET_V8 =
   './assets/v7/gremlins/gremlin_podium_badge.jpg' as const;
+
+export const GREMLIN_CEL_SHEET_PATHS_V14 = {
+  REEL_MOWER: './assets/v14/gremlin_cel_reel_mower.webp',
+  TNT_PLUNGER: './assets/v14/gremlin_cel_tnt_plunger.webp',
+  TIN_UFO: './assets/v14/gremlin_cel_tin_ufo.webp',
+  CANISTER_VAC: './assets/v14/gremlin_cel_canister_vac.webp',
+} as const satisfies Partial<Record<GremlinSkitIdV8, string>>;
 
 export const GREMLIN_SKIT_ARTWORK_PATHS_V8 = {
   REEL_MOWER: './assets/v7/gremlins/skit_reel_mower.jpg',
@@ -48,9 +56,12 @@ export interface GremlinSkitSpecV8 {
   readonly captionBeat1: string;
   readonly captionBeat2: string;
   readonly captionBeat3: string;
+  readonly captionBeat4: string;
+  readonly comicBurstLabel: string;
   readonly voiceCueId: StudioVoiceCueIdV8;
   readonly stageAccentHex: string;
   readonly artworkSrc: string;
+  readonly celSheetSrc?: string;
 }
 
 export const GREMLIN_SKIT_SPECS_V8: Readonly<Record<GremlinSkitIdV8, GremlinSkitSpecV8>> = {
@@ -60,12 +71,15 @@ export const GREMLIN_SKIT_SPECS_V8: Readonly<Record<GremlinSkitIdV8, GremlinSkit
     kicker: 'STAGE 6A GROUNDSKEEPING GAG',
     headline: 'LAWN CARE AT EIGHT SHARP!',
     gagSummary: 'Green-visor Gremlin mulches your live bankroll with a chattering 1966 reel mower!',
-    captionBeat1: 'Green eyeshade on—the Studio Gremlin revs a chattering 1966 reel mower across Stage 6A!',
-    captionBeat2: 'WHIRRR-CHOP! Spinning steel blades mulch your live cash into flying greenback confetti!',
-    captionBeat3: 'Freshly trimmed winnings! Never leave loose dollars on the soundstage floor!',
+    captionBeat1: 'Green eyeshade on—the Studio Gremlin sizes up your Stage 6A cash pile!',
+    captionBeat2: 'CHUG-CHUG-CHUG! He charges forward shoving the spinning 1966 reel mower!',
+    captionBeat3: 'SHRED-O-RAMA! Steel blades mulch your live bills into flying greenback confetti!',
+    captionBeat4: 'Freshly trimmed winnings! Never leave loose dollars on the soundstage floor!',
+    comicBurstLabel: 'SHRED-O-RAMA!',
     voiceCueId: 'VO_GREMLIN_REEL_MOWER',
     stageAccentHex: '#1F9D55',
     artworkSrc: GREMLIN_SKIT_ARTWORK_PATHS_V8.REEL_MOWER,
+    celSheetSrc: GREMLIN_CEL_SHEET_PATHS_V14.REEL_MOWER,
   },
   CANISTER_VAC: {
     id: 'CANISTER_VAC',
@@ -73,12 +87,15 @@ export const GREMLIN_SKIT_SPECS_V8: Readonly<Record<GremlinSkitIdV8, GremlinSkit
     kicker: 'JANITORIAL SUCTION HAZARD',
     headline: 'TURBO CANISTER CLEAN-SWEEP!',
     gagSummary: 'A turbo-charged 1966 turquoise canister vac whirls your cash into a suction tornado!',
-    captionBeat1: 'Between Cameras 1 & 2, the Gremlin cranks a turquoise 1966 canister vac to MAX!',
-    captionBeat2: 'SHHHWOOOP! A cyclone suction vortex slurps bills and gold coins down the hose!',
-    captionBeat3: 'POOF! The overstuffed chrome canister pops its seam in a cloud of studio dust!',
+    captionBeat1: 'Between Cameras 1 & 2, the Gremlin lines up a turquoise 1966 canister vac!',
+    captionBeat2: 'VOOM-SUCK! He cranks the dial to MAX—unleashing a roaring cash cyclone!',
+    captionBeat3: 'SHHHWOOOP! Bills and gold coins spiral straight down the whistling chrome hose!',
+    captionBeat4: 'POOF! The overstuffed canister pops its lid in a puff of studio dust!',
+    comicBurstLabel: 'VOOM-SUCK!',
     voiceCueId: 'VO_GREMLIN_CANISTER_VAC',
     stageAccentHex: '#008B94',
     artworkSrc: GREMLIN_SKIT_ARTWORK_PATHS_V8.CANISTER_VAC,
+    celSheetSrc: GREMLIN_CEL_SHEET_PATHS_V14.CANISTER_VAC,
   },
   JACKHAMMER_SANDBAG: {
     id: 'JACKHAMMER_SANDBAG',
@@ -87,8 +104,10 @@ export const GREMLIN_SKIT_SPECS_V8: Readonly<Record<GremlinSkitIdV8, GremlinSkit
     headline: 'JACKHAMMER & STAGE 6A SANDBAG!',
     gagSummary: 'Hardhat Gremlin jackhammers your golden plinth—right under a falling stage sandbag!',
     captionBeat1: 'Yellow hardhat crooked, the Gremlin plants a pneumatic jackhammer on your prize plinth!',
-    captionBeat2: 'RAT-A-TAT-TAT! Studio floorboards rattle as he pounds crisp broadcast dollars to rubble!',
-    captionBeat3: 'INSTANT KARMA! A knotted Stage 6A counterweight sandbag plummets from the grid!',
+    captionBeat2: 'RAT-A-TAT-TAT! Studio floorboards rattle as he pounds broadcast dollars to rubble!',
+    captionBeat3: 'THWOMP! A knotted Stage 6A counterweight sandbag plummets straight from the grid!',
+    captionBeat4: 'Dust clouds and spinning stars—Stage 6A Maintenance sends its regards!',
+    comicBurstLabel: 'THWOMP!',
     voiceCueId: 'VO_GREMLIN_JACKHAMMER',
     stageAccentHex: '#D9880F',
     artworkSrc: GREMLIN_SKIT_ARTWORK_PATHS_V8.JACKHAMMER_SANDBAG,
@@ -99,12 +118,15 @@ export const GREMLIN_SKIT_SPECS_V8: Readonly<Record<GremlinSkitIdV8, GremlinSkit
     kicker: 'SPECIAL EFFECTS PYROTECHNICS',
     headline: 'PROP DEPT. PLUNGER KABOOM!',
     gagSummary: 'A wooden FX plunger box blasts coins sky-high and leaves two bent smoking antennas!',
-    captionBeat1: 'Trailing blasting cord across the deck, the Gremlin grins over a wooden FX plunger box!',
-    captionBeat2: 'KA-BLAM! The brass T-handle slams down—blasting coins and greenbacks sky-high!',
-    captionBeat3: 'Soot-smudged grin and bent smoking antennas—courtesy of Special Effects 6A!',
+    captionBeat1: 'Trailing blasting cord across the deck, the Gremlin eyes a wooden FX plunger box!',
+    captionBeat2: 'LEAP & SLAM! Both paws come down hard on the brass T-handle plunger!',
+    captionBeat3: 'KA-BLAM! Smoke rings billow while greenbacks and coins blast sky-high!',
+    captionBeat4: 'Soot-smudged grin and bent smoking antennas—courtesy of Special Effects 6A!',
+    comicBurstLabel: 'KA-BLAM!',
     voiceCueId: 'VO_GREMLIN_TNT_PLUNGER',
     stageAccentHex: '#FF6B35',
     artworkSrc: GREMLIN_SKIT_ARTWORK_PATHS_V8.TNT_PLUNGER,
+    celSheetSrc: GREMLIN_CEL_SHEET_PATHS_V14.TNT_PLUNGER,
   },
   CABLE_SHEARS: {
     id: 'CABLE_SHEARS',
@@ -113,8 +135,10 @@ export const GREMLIN_SKIT_SPECS_V8: Readonly<Record<GremlinSkitIdV8, GremlinSkit
     headline: 'CAM\u00A01 CABLE SHEARS SHORT-OUT!',
     gagSummary: 'Peeking from crimson velvet drapes, insulated shears snip the live studio camera trunk!',
     captionBeat1: 'Peeking through the crimson velvet drape with giant red-handled studio cable shears!',
-    captionBeat2: 'SNIP-BZZZT! Cutting the live camera trunk unleashes a shower of electric sparks!',
-    captionBeat3: 'Twin rabbit-ear antennas arcing wildly while your live bankroll shorts out!',
+    captionBeat2: 'CHOMP! Brass blades bite clean through the high-voltage Camera 1 trunk line!',
+    captionBeat3: 'SNIP-BZZZT! Copper sparks and cyan lightning arcs erupt across the studio floor!',
+    captionBeat4: 'Twin rabbit-ear antennas smoking wildly while your live bankroll shorts out!',
+    comicBurstLabel: 'SNIP-BZZZT!',
     voiceCueId: 'VO_GREMLIN_CABLE_SHEARS',
     stageAccentHex: '#1746A2',
     artworkSrc: GREMLIN_SKIT_ARTWORK_PATHS_V8.CABLE_SHEARS,
@@ -126,8 +150,10 @@ export const GREMLIN_SKIT_SPECS_V8: Readonly<Record<GremlinSkitIdV8, GremlinSkit
     headline: 'MOD SHADES WATUSI SWEEP!',
     gagSummary: 'Carnaby sunglasses on, the Gremlin dances the Watusi while sweeping cash into his pan!',
     captionBeat1: 'White-rimmed mod shades on—the Gremlin hits the Watusi under the go-go lights!',
-    captionBeat2: 'SWISH-GROOVE! Sweeping crisp greenbacks and gold coins straight into his brass dustpan!',
-    captionBeat3: 'One smooth prime-time shuffle and your cash dances right out the stage door!',
+    captionBeat2: 'SWEEP! Fast broomstrokes launch dust clouds and sweeping arcs of greenbacks!',
+    captionBeat3: 'SWISH-GROOVE! Crisp dollars and gold coins whirl straight into his brass dustpan!',
+    captionBeat4: 'One smooth prime-time shuffle and your cash dances right out the stage door!',
+    comicBurstLabel: 'SWEEP!',
     voiceCueId: 'VO_GREMLIN_WATUSI_BROOM',
     stageAccentHex: '#E6397A',
     artworkSrc: GREMLIN_SKIT_ARTWORK_PATHS_V8.WATUSI_BROOM,
@@ -139,8 +165,10 @@ export const GREMLIN_SKIT_SPECS_V8: Readonly<Record<GremlinSkitIdV8, GremlinSkit
     headline: 'STICKY FINGERS FROM GRID B!',
     gagSummary: 'Dangling upside-down from the spotlight truss with a giant red horseshoe magnet!',
     captionBeat1: 'Dangling upside-down by his ankles from the spotlight grid with a giant U-magnet!',
-    captionBeat2: 'THRRUM-CLANK! Turquoise magnetic arcs yank coins and gold plaques off the podium!',
-    captionBeat3: 'Hoisting back into the studio rafters with your winnings stuck fast to the poles!',
+    captionBeat2: 'THRRUM! Turquoise magnetic field arcs lock onto your podium hardware!',
+    captionBeat3: 'YOINK! Brass coins, bolts, and gold plaques snap skyward to the poles!',
+    captionBeat4: 'Hoisting back into the studio rafters with your winnings stuck fast!',
+    comicBurstLabel: 'YOINK!',
     voiceCueId: 'VO_GREMLIN_CATWALK_MAGNET',
     stageAccentHex: '#D93829',
     artworkSrc: GREMLIN_SKIT_ARTWORK_PATHS_V8.CATWALK_MAGNET,
@@ -152,11 +180,14 @@ export const GREMLIN_SKIT_SPECS_V8: Readonly<Record<GremlinSkitIdV8, GremlinSkit
     headline: 'TIN SAUCER TRACTOR-BEAM HEIST!',
     gagSummary: 'A 1966 tin flying saucer on a visible prop wire beams your bankroll into orbit!',
     captionBeat1: 'Wobbling in on a visible studio wire inside a riveted 1966 tin-toy flying saucer!',
-    captionBeat2: 'WOO-OOO-WOO! A glowing turquoise tractor beam levitates bills and coins off the deck!',
-    captionBeat3: 'Paws up under the bubble dome—your bankroll just entered soundstage orbit!',
+    captionBeat2: 'ZAP-BEAM! He flips the chrome toggle—activating a shimmering turquoise tractor cone!',
+    captionBeat3: 'WOO-OOO-WOO! Levitating dollars and coins spiral upward through glowing rings!',
+    captionBeat4: 'Zooming stage-right in a trail of stardust—your bankroll just entered orbit!',
+    comicBurstLabel: 'ZAP-BEAM!',
     voiceCueId: 'VO_GREMLIN_TIN_UFO',
     stageAccentHex: '#008B94',
     artworkSrc: GREMLIN_SKIT_ARTWORK_PATHS_V8.TIN_UFO,
+    celSheetSrc: GREMLIN_CEL_SHEET_PATHS_V14.TIN_UFO,
   },
 };
 
@@ -186,27 +217,36 @@ export interface PodiumGremlinStandeeHandleV8 {
 
 const STYLE_ELEMENT_ID_V8 = 'ws8-sleek-gremlin-theater-css';
 const preloadedUrls = new Set<string>();
+const loadedImageCacheV14 = new Map<string, HTMLImageElement>();
 const activeContainerCleanups = new WeakMap<HTMLElement, () => void>();
 let rollingUnseededSkitBag: GremlinSkitIdV8[] = [];
 
 export function resolveGremlinSkitArtworkV8(skitId: GremlinSkitIdV8): string {
-  return GREMLIN_SKIT_ARTWORK_PATHS_V8[skitId] ?? GREMLIN_SKIT_ARTWORK_PATHS_V8.REEL_MOWER;
+  const spec = GREMLIN_SKIT_SPECS_V8[skitId];
+  return (
+    spec?.celSheetSrc ??
+    GREMLIN_SKIT_ARTWORK_PATHS_V8[skitId] ??
+    GREMLIN_SKIT_ARTWORK_PATHS_V8.REEL_MOWER
+  );
 }
 
 export function preloadGremlinTheaterArtV8(
   skitIds: readonly GremlinSkitIdV8[] = ALL_GREMLIN_SKIT_IDS_V8,
 ): void {
   if (typeof Image === 'undefined') return;
-  const targets = [
-    GREMLIN_PODIUM_BADGE_ASSET_V8,
-    ...skitIds.map((id) => resolveGremlinSkitArtworkV8(id)),
-  ];
+  const targets: string[] = [GREMLIN_PODIUM_BADGE_ASSET_V8];
+  for (const id of skitIds) {
+    const spec = GREMLIN_SKIT_SPECS_V8[id];
+    if (spec?.celSheetSrc) targets.push(spec.celSheetSrc);
+    targets.push(GREMLIN_SKIT_ARTWORK_PATHS_V8[id] ?? GREMLIN_SKIT_ARTWORK_PATHS_V8.REEL_MOWER);
+  }
   for (const src of targets) {
     if (preloadedUrls.has(src)) continue;
     preloadedUrls.add(src);
     const img = new Image();
     img.decoding = 'async';
     img.src = src;
+    loadedImageCacheV14.set(src, img);
   }
 }
 
@@ -266,1013 +306,7 @@ export function ensureGremlinTheaterStylesV8(doc?: Document): void {
 
   const styleEl = targetDoc.createElement('style');
   styleEl.id = STYLE_ELEMENT_ID_V8;
-  styleEl.textContent = `
-    .ws8gt-overlay,
-    .ws8gt-overlay *,
-    .ws8gt-standee-rack,
-    .ws8gt-standee-rack * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    /* Warm Sunlit 1966 Studio Spotlight Backdrop (Zero Dark-Blue Boxes!) */
-    .ws8gt-overlay {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100dvh;
-      max-width: 100vw;
-      max-height: 100dvh;
-      z-index: 9660;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding:
-        max(8px, calc(env(safe-area-inset-top, 0px) + 6px))
-        max(10px, calc(env(safe-area-inset-right, 0px) + 8px))
-        max(8px, calc(env(safe-area-inset-bottom, 0px) + 6px))
-        max(10px, calc(env(safe-area-inset-left, 0px) + 8px));
-      background:
-        radial-gradient(
-          ellipse 84% 72% at 50% 44%,
-          rgba(28, 16, 10, 0.18) 0%,
-          rgba(28, 16, 10, 0.44) 66%,
-          rgba(20, 11, 7, 0.62) 100%
-        );
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      overflow: hidden;
-      user-select: none;
-      pointer-events: auto;
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      color: #141B29;
-      --ws8gt-cam-x: 0px;
-      --ws8gt-cam-y: 0px;
-      --ws8gt-cam-scale: 1.03;
-      --ws8gt-cam-rot: 0deg;
-      --ws8gt-knob-deg: -24deg;
-      animation: ws8gt-fade-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    .ws8gt-overlay[data-exiting='true'] {
-      animation: ws8gt-fade-out 0.13s ease-in forwards;
-    }
-
-    /* Sculpted Sunlit American Walnut (#6E3B23 -> #4A2513) & Spun-Brass Console */
-    .ws8gt-cabinet {
-      position: relative;
-      width: min(760px, 100%);
-      max-height: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: clamp(6px, 1.1dvh, 10px);
-      padding: clamp(8px, 1.4vw, 14px);
-      border-radius: 24px;
-      background:
-        repeating-linear-gradient(
-          94deg,
-          rgba(255, 226, 182, 0.035) 0px,
-          rgba(255, 226, 182, 0.035) 3px,
-          rgba(42, 18, 8, 0.05) 3px,
-          rgba(42, 18, 8, 0.05) 9px
-        ),
-        linear-gradient(168deg, #7B4429 0%, #6E3B23 46%, #4A2513 100%);
-      border: 3px solid #F2A922;
-      box-shadow:
-        inset 0 2px 0 rgba(255, 244, 218, 0.56),
-        inset 0 -3px 0 rgba(36, 16, 7, 0.72),
-        0 0 0 1.5px #3B1C0D,
-        0 20px 48px rgba(24, 11, 5, 0.72);
-      overflow: hidden;
-      animation: ws8gt-cabinet-pop 0.26s cubic-bezier(0.2, 1.16, 0.34, 1) both;
-    }
-
-    /* Top Marquee Crown with Chasing #11 2700K Tungsten Bulbs */
-    .ws8gt-crown {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      padding: 6px 12px 7px;
-      border-radius: 15px;
-      background:
-        linear-gradient(180deg, #FFF8E6 0%, #F5E6C4 58%, #E8D2A0 100%);
-      border: 2px solid #D99216;
-      box-shadow:
-        inset 0 1.5px 0 #FFFFFF,
-        0 3px 0 #3E1E0F;
-    }
-
-    .ws8gt-bulb-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 5px;
-      padding: 0 2px;
-      pointer-events: none;
-    }
-
-    .ws8gt-bulb {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 38% 35%, #FFFDF5 0%, #FFD166 55%, #F2A922 100%);
-      border: 1px solid #8A520B;
-      box-shadow:
-        0 0 6px rgba(255, 209, 102, 0.95),
-        0 0 12px rgba(242, 169, 34, 0.7);
-      animation: ws8gt-bulb-chase 0.75s steps(3, end) infinite;
-    }
-
-    .ws8gt-bulb:nth-child(3n + 2) { animation-delay: 0.25s; }
-    .ws8gt-bulb:nth-child(3n) { animation-delay: 0.5s; }
-
-    .ws8gt-crown-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px 10px;
-    }
-
-    .ws8gt-crown-left {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      min-width: 0;
-      flex-wrap: wrap;
-    }
-
-    .ws8gt-strike-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #D93829 0%, #FF6B35 100%);
-      color: #FFFDF7;
-      font-family: 'Jost', 'Plus Jakarta Sans', sans-serif;
-      font-weight: 900;
-      font-size: 13px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      line-height: 1.15;
-      box-shadow: 0 2px 0 #5C2210;
-    }
-
-    .ws8gt-bolt-svg {
-      width: 13px;
-      height: 13px;
-      flex: 0 0 auto;
-      display: block;
-    }
-
-    .ws8gt-crown-reel {
-      font-family: 'Jost', 'Plus Jakarta Sans', sans-serif;
-      font-weight: 800;
-      font-size: 13px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: #5C301B;
-    }
-
-    .ws8gt-victim-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: #FAF2DF;
-      border: 1.5px solid #C98512;
-      color: #141B29;
-      font-family: 'Jost', 'Plus Jakarta Sans', sans-serif;
-      font-weight: 800;
-      font-size: 13px;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      line-height: 1.15;
-    }
-
-    .ws8gt-victim-pill[data-victim-kind='rival'] {
-      background: #E5F5F6;
-      border-color: #008B94;
-      color: #0B4F55;
-    }
-
-    .ws8gt-tally-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #D93829;
-      box-shadow: 0 0 6px rgba(217, 56, 41, 0.8);
-      flex: 0 0 auto;
-    }
-
-    .ws8gt-victim-pill[data-victim-kind='rival'] .ws8gt-tally-dot {
-      background: #008B94;
-      box-shadow: 0 0 6px rgba(0, 139, 148, 0.7);
-    }
-
-    /* Brushed Champagne-Aluminum (#E6DEC8) Inner Bezel + Side VHF Control Strip */
-    .ws8gt-bezel-deck {
-      position: relative;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 74px;
-      gap: 8px;
-      padding: 8px;
-      border-radius: 18px;
-      background:
-        repeating-linear-gradient(
-          0deg,
-          rgba(255, 255, 255, 0.22) 0px,
-          rgba(255, 255, 255, 0.22) 1px,
-          rgba(186, 173, 144, 0.14) 1px,
-          rgba(186, 173, 144, 0.14) 3px
-        ),
-        linear-gradient(180deg, #F2ECDC 0%, #E6DEC8 52%, #D4C8AC 100%);
-      border: 2px solid #C89B3C;
-      box-shadow:
-        inset 0 2px 0 #FFFDF8,
-        inset 0 -2px 0 rgba(92, 48, 27, 0.28),
-        0 5px 14px rgba(38, 18, 8, 0.38);
-      align-items: stretch;
-    }
-
-    /* 16:9 Curved CRT Picture Tube Holding Real Hand-Painted Hanna-Barbera Art */
-    .ws8gt-crt-mask {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      max-height: min(370px, calc(100dvh - 248px));
-      margin: 0 auto;
-      border-radius: 14px;
-      overflow: hidden;
-      background: #4A2513;
-      border: 3px solid #6E3B23;
-      box-shadow:
-        0 0 0 1.5px #F2A922,
-        inset 0 0 24px rgba(34, 16, 7, 0.52);
-    }
-
-    .ws8gt-overlay[data-beat='2'][data-reduced-motion='false'] .ws8gt-crt-mask {
-      animation: ws8gt-slapstick-jolt 0.34s cubic-bezier(0.22, 0.88, 0.34, 1) 2;
-    }
-
-    .ws8gt-stage-wrap {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #5C301B;
-    }
-
-    .ws8gt-cel-art {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center center;
-      display: block;
-      transform-origin: 50% 50%;
-      transform:
-        translate3d(var(--ws8gt-cam-x, 0px), var(--ws8gt-cam-y, 0px), 0)
-        scale(var(--ws8gt-cam-scale, 1.03))
-        rotate(var(--ws8gt-cam-rot, 0deg));
-      transition: transform 0.14s ease-out, filter 0.18s ease;
-      will-change: transform;
-    }
-
-    .ws8gt-overlay[data-beat='2'] .ws8gt-cel-art {
-      filter: saturate(1.08) contrast(1.04);
-    }
-
-    /* Warm CRT Curved Glass Sheen & Subtle Phosphor Aperture Grille */
-    .ws8gt-crt-sheen {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background:
-        linear-gradient(
-          126deg,
-          rgba(255, 252, 242, 0.25) 0%,
-          rgba(255, 250, 236, 0.07) 24%,
-          rgba(255, 250, 236, 0) 45%
-        ),
-        repeating-linear-gradient(
-          180deg,
-          rgba(255, 248, 231, 0.03) 0px,
-          rgba(255, 248, 231, 0.03) 2px,
-          rgba(42, 20, 9, 0.045) 2px,
-          rgba(42, 20, 9, 0.045) 4px
-        ),
-        radial-gradient(
-          ellipse 95% 92% at 50% 50%,
-          rgba(255, 248, 231, 0) 64%,
-          rgba(58, 28, 14, 0.34) 100%
-        );
-    }
-
-    /* Golden Vector Coin & Festive Confetti Burst Overlay Around Bezel */
-    .ws8gt-coin-burst-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      opacity: 0;
-      transform: scale(0.92);
-      transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.2, 1.28, 0.36, 1);
-    }
-
-    .ws8gt-overlay[data-beat='2'] .ws8gt-coin-burst-svg,
-    .ws8gt-overlay[data-beat='3'] .ws8gt-coin-burst-svg {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    /* Corner Channel 6A Live Glass Bug */
-    .ws8gt-crt-corner-tag {
-      position: absolute;
-      top: 8px;
-      left: 10px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: rgba(250, 242, 223, 0.92);
-      border: 1.5px solid #D99216;
-      color: #4A2513;
-      font-family: 'Jost', 'Plus Jakarta Sans', sans-serif;
-      font-weight: 900;
-      font-size: 12px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      box-shadow: 0 2px 6px rgba(36, 16, 7, 0.28);
-      pointer-events: none;
-    }
-
-    /* Side Strip: Rotary Brass VHF / UHF Turret Knobs + Walnut Speaker Louvers */
-    .ws8gt-vhf-strip {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 8px 6px;
-      border-radius: 12px;
-      background: linear-gradient(180deg, #FAF2DF 0%, #DFD4BA 100%);
-      border: 1.5px solid #BBA882;
-      box-shadow: inset 0 1px 0 #FFFFFF;
-    }
-
-    .ws8gt-knob-unit {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-    }
-
-    .ws8gt-knob-lbl {
-      font-family: 'Jost', sans-serif;
-      font-weight: 900;
-      font-size: 11px;
-      letter-spacing: 0.07em;
-      color: #4A2513;
-      text-transform: uppercase;
-    }
-
-    .ws8gt-rotary-knob {
-      position: relative;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background:
-        conic-gradient(
-          from 20deg,
-          #FFE599 0deg,
-          #D99216 70deg,
-          #FFF3CC 145deg,
-          #B8730B 225deg,
-          #FFE599 310deg,
-          #D99216 360deg
-        );
-      border: 2px solid #5C301B;
-      box-shadow:
-        inset 0 1.5px 2px rgba(255, 255, 255, 0.8),
-        0 3px 5px rgba(42, 20, 9, 0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .ws8gt-rotary-knob--uhf {
-      width: 38px;
-      height: 38px;
-    }
-
-    .ws8gt-knob-bar {
-      width: 7px;
-      height: 28px;
-      border-radius: 4px;
-      background: linear-gradient(180deg, #FFFDF7 0%, #FAF2DF 100%);
-      border: 1.5px solid #4A2513;
-      box-shadow: 0 1px 2px rgba(20, 10, 4, 0.4);
-      transform: rotate(var(--ws8gt-knob-deg, -24deg));
-      transition: transform 0.22s cubic-bezier(0.22, 1.3, 0.36, 1);
-    }
-
-    .ws8gt-rotary-knob--uhf .ws8gt-knob-bar {
-      height: 22px;
-      transform: rotate(calc(var(--ws8gt-knob-deg, -24deg) * -0.8));
-    }
-
-    .ws8gt-speaker-grille {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      padding: 4px 5px;
-    }
-
-    .ws8gt-louver {
-      height: 3px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #6E3B23 0%, #4A2513 50%, #6E3B23 100%);
-      box-shadow: 0 1px 0 rgba(255, 252, 240, 0.75);
-    }
-
-    .ws8gt-color-jewel {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-family: 'Jost', sans-serif;
-      font-weight: 900;
-      font-size: 10.5px;
-      letter-spacing: 0.05em;
-      color: #006E75;
-      text-transform: uppercase;
-    }
-
-    .ws8gt-color-jewel-lamp {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #00A8B5;
-      box-shadow: 0 0 6px rgba(0, 168, 181, 0.85);
-    }
-
-    /* Warm Broadcast Cream (#FAF2DF) Lower Scoreboard Apron */
-    .ws8gt-apron {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas:
-        'copy bank'
-        'foot foot';
-      align-items: center;
-      gap: 8px 12px;
-      padding: 10px 14px;
-      border-radius: 16px;
-      background: linear-gradient(180deg, #FFFDF6 0%, #FAF2DF 62%, #EFE1C0 100%);
-      color: #141B29;
-      border: 2px solid #D99216;
-      box-shadow:
-        inset 0 2px 0 #FFFFFF,
-        0 4px 0 #3E1E0F;
-    }
-
-    .ws8gt-copy-block {
-      grid-area: copy;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .ws8gt-headline {
-      margin: 0;
-      font-family: 'Caprasimo', 'Fraunces', Georgia, serif;
-      font-weight: 400;
-      font-size: clamp(17px, 2.7vw, 23px);
-      line-height: 1.08;
-      letter-spacing: 0.01em;
-      color: #141B29;
-    }
-
-    .ws8gt-caption-line {
-      margin: 0;
-      font-family: 'Plus Jakarta Sans', 'Jost', sans-serif;
-      font-weight: 700;
-      font-size: clamp(13.5px, 1.9vw, 15px);
-      line-height: 1.28;
-      color: #141B29;
-    }
-
-    /* Crisp Mechanical Split-Flap Bankroll Drop ($1,650 -> -$660 (-40%) -> $990) */
-    .ws8gt-flap-strip {
-      grid-area: bank;
-      display: inline-flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
-      padding: 5px 8px;
-      border-radius: 12px;
-      background: #F3E5C3;
-      border: 1.5px solid #C89228;
-      box-shadow: inset 0 1px 2px rgba(74, 37, 19, 0.16);
-    }
-
-    .ws8gt-flap-card {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 4px 9px;
-      border-radius: 8px;
-      background: linear-gradient(180deg, #FFFDF9 0%, #FFF7E4 49%, #F4E6C6 51%, #FAF0D7 100%);
-      border: 1.5px solid #6E3B23;
-      color: #141B29;
-      font-family: 'Michroma', 'Chakra Petch', 'Jost', sans-serif;
-      font-weight: 700;
-      font-size: clamp(13px, 2vw, 15px);
-      line-height: 1.2;
-      font-variant-numeric: tabular-nums;
-      box-shadow: 0 2px 0 rgba(74, 37, 19, 0.25);
-    }
-
-    .ws8gt-flap-card--before {
-      color: #5C301B;
-      text-decoration: line-through;
-      text-decoration-color: rgba(217, 56, 41, 0.75);
-      text-decoration-thickness: 2px;
-    }
-
-    .ws8gt-flap-card--after {
-      background: linear-gradient(180deg, #FFF3C4 0%, #FDE28A 49%, #F6CB52 51%, #FFE79E 100%);
-      border-color: #8A520B;
-      color: #141B29;
-    }
-
-    .ws8gt-overlay[data-beat='2'][data-reduced-motion='false'] .ws8gt-flap-card--after {
-      animation: ws8gt-flap-clack 0.18s steps(2, end) infinite;
-    }
-
-    .ws8gt-flap-delta {
-      display: inline-flex;
-      align-items: center;
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, #E64233 0%, #C6281C 100%);
-      border: 1.5px solid #7A160E;
-      color: #FFFDF7;
-      font-family: 'Jost', 'Plus Jakarta Sans', sans-serif;
-      font-weight: 900;
-      font-size: 13px;
-      letter-spacing: 0.03em;
-      line-height: 1.15;
-      font-variant-numeric: tabular-nums;
-      box-shadow: 0 2px 0 rgba(92, 20, 12, 0.35);
-    }
-
-    .ws8gt-flap-arrow {
-      font-family: 'Jost', sans-serif;
-      font-weight: 900;
-      font-size: 14px;
-      color: #6E3B23;
-    }
-
-    .ws8gt-apron-foot {
-      grid-area: foot;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-top: 4px;
-      border-top: 1px solid rgba(184, 134, 45, 0.35);
-    }
-
-    .ws8gt-podium-slot {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      opacity: 0.52;
-      transform: translateY(2px);
-      transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.22, 1.35, 0.36, 1);
-    }
-
-    .ws8gt-podium-slot[data-stamped='true'] {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* Tactile 1966 Spun-Brass & Tangerine SKIP ▶ Pill (>=48x48px Touch Target) */
-    .ws8gt-skip-btn {
-      appearance: none;
-      flex: 0 0 auto;
-      min-width: 112px;
-      min-height: 48px;
-      padding: 0 18px;
-      border-radius: 999px;
-      border: 2px solid #5C301B;
-      background: linear-gradient(180deg, #FFE17D 0%, #F2A922 58%, #D9880F 100%);
-      color: #141B29;
-      font-family: 'Jost', 'Plus Jakarta Sans', sans-serif;
-      font-weight: 900;
-      font-size: 15px;
-      letter-spacing: 0.07em;
-      text-transform: uppercase;
-      cursor: pointer;
-      touch-action: manipulation;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      box-shadow:
-        inset 0 2px 0 #FFFDF5,
-        0 4px 0 #5C301B,
-        0 6px 14px rgba(58, 28, 12, 0.28);
-      transition: transform 0.1s ease, filter 0.12s ease;
-    }
-
-    .ws8gt-skip-btn:hover {
-      filter: brightness(1.05);
-      transform: translateY(-1px);
-    }
-
-    .ws8gt-skip-btn:active {
-      transform: translateY(2px);
-      box-shadow:
-        inset 0 1px 0 #FFFDF5,
-        0 2px 0 #5C301B;
-    }
-
-    .ws8gt-skip-btn:focus-visible {
-      outline: 3px solid #008B94;
-      outline-offset: 2px;
-    }
-
-    .ws8gt-skip-tri {
-      width: 11px;
-      height: 12px;
-      display: block;
-      flex: 0 0 auto;
-    }
-
-    /* ========================================================================
-       Spring-Loaded Podium Gremlin Standee (gremlin_podium_badge.jpg)
-       Die-Cut Gold-and-Cream Medallion + Coiled Spring + Brass Ribbon!
-       ======================================================================== */
-
-    .ws8gt-standee-rack {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 3px 9px 3px 6px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, #FFFDF7 0%, #FAF2DF 100%);
-      border: 1.5px solid #D99216;
-      box-shadow:
-        inset 0 1px 0 #FFFFFF,
-        0 2px 6px rgba(74, 37, 19, 0.22);
-      vertical-align: middle;
-    }
-
-    .ws8gt-standee-rack--compact {
-      gap: 5px;
-      padding: 2px 8px 2px 4px;
-    }
-
-    .ws8gt-standee-rack--lockout {
-      background: linear-gradient(180deg, #FFF5EE 0%, #FDE2D4 100%);
-      border-color: #D93829;
-      box-shadow:
-        0 0 0 1.5px rgba(242, 169, 34, 0.72),
-        0 3px 12px rgba(217, 56, 41, 0.35);
-    }
-
-    .ws8gt-standee-pins {
-      display: inline-flex;
-      align-items: flex-end;
-      gap: 4px;
-    }
-
-    .ws8gt-standee-unit {
-      position: relative;
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      transform-origin: bottom center;
-      flex: 0 0 auto;
-    }
-
-    .ws8gt-standee-unit--boing {
-      animation: ws8gt-standee-boing 0.72s cubic-bezier(0.22, 1.48, 0.36, 1) both;
-    }
-
-    .ws8gt-standee-medallion {
-      position: relative;
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      overflow: hidden;
-      background: #FAF2DF;
-      border: 2.5px solid #D99216;
-      box-shadow:
-        inset 0 0 0 1.5px #FFFDF7,
-        0 3px 6px rgba(74, 37, 19, 0.32);
-      display: block;
-    }
-
-    .ws8gt-standee-rack--compact .ws8gt-standee-medallion {
-      width: 30px;
-      height: 30px;
-      border-width: 2px;
-    }
-
-    .ws8gt-standee-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center 48%;
-      transform: scale(1.12);
-      display: block;
-    }
-
-    /* Metallic Helical Spring Coil + Brass Podium Clamp Base */
-    .ws8gt-standee-spring {
-      width: 12px;
-      height: 8px;
-      background:
-        repeating-linear-gradient(
-          -18deg,
-          #5C301B 0px,
-          #E6DEC8 1.5px,
-          #FFFDF7 2.5px,
-          #8A520B 4px
-        );
-      border-left: 1px solid #5C301B;
-      border-right: 1px solid #5C301B;
-    }
-
-    .ws8gt-standee-rack--compact .ws8gt-standee-spring {
-      width: 9px;
-      height: 5px;
-    }
-
-    .ws8gt-standee-foot {
-      width: 18px;
-      height: 3.5px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #C88212 0%, #FFE082 50%, #C88212 100%);
-      border: 1px solid #5C301B;
-    }
-
-    .ws8gt-standee-rack--compact .ws8gt-standee-foot {
-      width: 14px;
-      height: 3px;
-    }
-
-    /* Crisp Spun-Brass "GREMLIN HIT #1" Ribbon */
-    .ws8gt-brass-ribbon {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, #FFE89C 0%, #F2A922 56%, #CE840E 100%);
-      border: 1.5px solid #5C301B;
-      color: #141B29;
-      font-family: 'Jost', 'Plus Jakarta Sans', sans-serif;
-      font-weight: 900;
-      font-size: 12.5px;
-      line-height: 1.15;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      white-space: nowrap;
-      box-shadow:
-        inset 0 1px 0 #FFFDF5,
-        0 2px 0 rgba(74, 37, 19, 0.3);
-    }
-
-    .ws8gt-standee-rack--compact .ws8gt-brass-ribbon {
-      padding: 2px 7px;
-      font-size: 11.5px;
-    }
-
-    .ws8gt-standee-rack--lockout .ws8gt-brass-ribbon {
-      background: linear-gradient(180deg, #FF7A45 0%, #D93829 100%);
-      border-color: #5C160E;
-      color: #FFFDF7;
-      box-shadow: 0 2px 0 rgba(92, 22, 14, 0.4);
-    }
-
-    /* ========================================================================
-       Mobile Portrait (390x844 & 390x660) — Zero Overflow, Big 16:9 Art
-       ======================================================================== */
-
-    @media (max-width: 600px) {
-      .ws8gt-cabinet {
-        padding: 8px 9px 10px;
-        gap: 6px;
-        border-radius: 18px;
-      }
-
-      .ws8gt-crown {
-        padding: 5px 9px 6px;
-        gap: 4px;
-      }
-
-      .ws8gt-crown-reel {
-        display: none;
-      }
-
-      .ws8gt-bezel-deck {
-        grid-template-columns: minmax(0, 1fr) 48px;
-        gap: 6px;
-        padding: 6px;
-        border-radius: 14px;
-      }
-
-      .ws8gt-vhf-strip {
-        padding: 5px 3px;
-        gap: 4px;
-      }
-
-      .ws8gt-rotary-knob {
-        width: 32px;
-        height: 32px;
-      }
-
-      .ws8gt-rotary-knob--uhf {
-        width: 28px;
-        height: 28px;
-      }
-
-      .ws8gt-knob-bar {
-        width: 5px;
-        height: 20px;
-      }
-
-      .ws8gt-rotary-knob--uhf .ws8gt-knob-bar {
-        height: 16px;
-      }
-
-      .ws8gt-color-jewel span {
-        display: none;
-      }
-
-      .ws8gt-apron {
-        grid-template-columns: 1fr;
-        grid-template-areas:
-          'copy'
-          'bank'
-          'foot';
-        gap: 6px;
-        padding: 8px 10px;
-      }
-
-      .ws8gt-flap-strip {
-        justify-content: flex-start;
-      }
-
-      .ws8gt-skip-btn {
-        min-width: 102px;
-        padding: 0 14px;
-        font-size: 14px;
-      }
-    }
-
-    /* Ultra-Compact Mobile Landscape (844x390) — 2-Column Console, 0px Overflow */
-    @media (max-height: 500px) and (orientation: landscape) {
-      .ws8gt-overlay {
-        padding:
-          max(5px, env(safe-area-inset-top, 0px))
-          max(8px, env(safe-area-inset-right, 0px))
-          max(5px, env(safe-area-inset-bottom, 0px))
-          max(8px, env(safe-area-inset-left, 0px));
-      }
-
-      .ws8gt-cabinet {
-        width: min(820px, 100%);
-        padding: 7px 10px;
-        display: grid;
-        grid-template-columns: minmax(0, 1.25fr) minmax(248px, 0.95fr);
-        grid-template-areas:
-          'crown crown'
-          'bezel apron';
-        gap: 6px 10px;
-        align-items: stretch;
-      }
-
-      .ws8gt-crown {
-        grid-area: crown;
-        padding: 4px 10px;
-        gap: 3px;
-      }
-
-      .ws8gt-bulb-strip {
-        display: none;
-      }
-
-      .ws8gt-bezel-deck {
-        grid-area: bezel;
-        grid-template-columns: minmax(0, 1fr) 52px;
-        padding: 6px;
-      }
-
-      .ws8gt-crt-mask {
-        max-height: calc(100dvh - 88px);
-      }
-
-      .ws8gt-apron {
-        grid-area: apron;
-        grid-template-columns: 1fr;
-        grid-template-areas:
-          'copy'
-          'bank'
-          'foot';
-        align-content: space-between;
-        padding: 8px 10px;
-        gap: 6px;
-      }
-
-      .ws8gt-headline {
-        font-size: 17px;
-      }
-
-      .ws8gt-caption-line {
-        font-size: 13px;
-        line-height: 1.22;
-      }
-
-      .ws8gt-flap-strip {
-        justify-content: flex-start;
-      }
-    }
-
-    /* Reduced Motion Accessibility */
-    .ws8gt-overlay[data-reduced-motion='true'],
-    .ws8gt-overlay[data-reduced-motion='true'] *,
-    .ws8gt-standee-rack[data-reduced-motion='true'] * {
-      animation-duration: 0.001s !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.001s !important;
-    }
-
-    @keyframes ws8gt-fade-in {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    @keyframes ws8gt-fade-out {
-      from { opacity: 1; }
-      to { opacity: 0; }
-    }
-
-    @keyframes ws8gt-cabinet-pop {
-      from {
-        opacity: 0;
-        transform: scale(0.94) translateY(8px);
-      }
-      to {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-      }
-    }
-
-    @keyframes ws8gt-bulb-chase {
-      0%, 34% {
-        opacity: 1;
-        transform: scale(1.06);
-      }
-      35%, 100% {
-        opacity: 0.34;
-        transform: scale(0.88);
-      }
-    }
-
-    @keyframes ws8gt-slapstick-jolt {
-      0% { transform: translate(0, 0) rotate(0deg); }
-      20% { transform: translate(-4px, 3px) rotate(-0.7deg); }
-      45% { transform: translate(4px, -3px) rotate(0.75deg); }
-      70% { transform: translate(-2.5px, 2px) rotate(-0.4deg); }
-      100% { transform: translate(0, 0) rotate(0deg); }
-    }
-
-    @keyframes ws8gt-flap-clack {
-      0% { transform: scaleY(1); }
-      50% { transform: scaleY(0.92); }
-      100% { transform: scaleY(1); }
-    }
-
-    @keyframes ws8gt-standee-boing {
-      0% { transform: scale(0.5, 0.34) translateY(8px); }
-      30% { transform: scale(0.88, 1.32) translateY(-4px) rotate(-8deg); }
-      54% { transform: scale(1.14, 0.84) translateY(1px) rotate(6deg); }
-      74% { transform: scale(0.95, 1.08) rotate(-3deg); }
-      88% { transform: scale(1.03, 0.98) rotate(1.5deg); }
-      100% { transform: scale(1, 1) rotate(0deg); }
-    }
-  `;
+  styleEl.textContent = GREMLIN_THEATER_CSS_V8;
 
   targetDoc.head.appendChild(styleEl);
 }
@@ -1479,10 +513,554 @@ function renderGoldenBezelCoinBurstSvg(): string {
   `;
 }
 
+const CEL_QUADRANT_ORDER_V14: readonly (readonly [0 | 1, 0 | 1])[] = [
+  [0, 0],
+  [1, 0],
+  [0, 1],
+  [1, 1],
+];
+
+/**
+ * Draws 1 clean quadrant (`[0,0] -> [1,0] -> [0,1] -> [1,1]`) from a 2x2 cel sheet
+ * with a ~5px seam-safety inset so zero cross-seam hairline divider ever bleeds.
+ */
+function drawCelQuadrantOnCanvasV14(
+  canvas: HTMLCanvasElement,
+  img: HTMLImageElement | null,
+  beatIndex0to3: number,
+): boolean {
+  if (!img || !img.complete || img.naturalWidth < 16 || img.naturalHeight < 16) {
+    return false;
+  }
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(320, Math.round(rect.width || 640));
+  const h = Math.max(180, Math.round(rect.height || 360));
+  const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
+  const targetW = Math.round(w * dpr);
+  const targetH = Math.round(h * dpr);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return false;
+
+  const [col, row] = CEL_QUADRANT_ORDER_V14[Math.max(0, Math.min(3, beatIndex0to3))];
+  const halfW = img.naturalWidth / 2;
+  const halfH = img.naturalHeight / 2;
+  const inset = 5;
+  const sx = col * halfW + inset;
+  const sy = row * halfH + inset;
+  const sw = Math.max(4, halfW - inset * 2);
+  const sh = Math.max(4, halfH - inset * 2);
+
+  // Cover-fit into 16:9 CRT canvas
+  const srcAspect = sw / sh;
+  const dstAspect = targetW / targetH;
+  let drawW = targetW;
+  let drawH = targetH;
+  let dx = 0;
+  let dy = 0;
+  if (srcAspect > dstAspect) {
+    drawW = targetH * srcAspect;
+    dx = (targetW - drawW) * 0.5;
+  } else {
+    drawH = targetW / srcAspect;
+    dy = (targetH - drawH) * 0.5;
+  }
+
+  ctx.clearRect(0, 0, targetW, targetH);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, sx, sy, sw, sh, dx, dy, drawW, drawH);
+  return true;
+}
+
+function drawDollarBill2D(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rot: number,
+  scale = 1,
+  alpha = 1,
+): void {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(scale, scale);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#4ADE80';
+  ctx.strokeStyle = '#14532D';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(-13, -7, 26, 14, 2.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#DCFCE7';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 5.5, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#14532D';
+  ctx.font = '900 9px "Jost", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('$', 0, 0.5);
+  ctx.restore();
+}
+
+function drawGoldCoin2D(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rot: number,
+  r = 7,
+  alpha = 1,
+): void {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#FFD166';
+  ctx.strokeStyle = '#6E3B23';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, r, r * 0.72, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#F2A922';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, r * 0.56, r * 0.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawCartoonStar2D(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  outerR: number,
+  rot: number,
+  fillHex: string,
+  alpha = 1,
+): void {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = fillHex;
+  ctx.strokeStyle = '#4A2513';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i * Math.PI) / 4;
+    const rad = i % 2 === 0 ? outerR : outerR * 0.36;
+    const px = Math.cos(a) * rad;
+    const py = Math.sin(a) * rad;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawUpaComicBurstBadgeV14(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  label: string,
+  accentHex: string,
+  progress01: number,
+  reduced: boolean,
+): void {
+  // Show tilted 1966 UPA comic burst cleanly from Beat 2 -> Beat 4
+  if (progress01 < 0.24) return;
+  const localT = reduced ? 1 : Math.min(1, (progress01 - 0.24) / 0.16);
+  const pop = reduced ? 1 : localT < 0.7 ? (localT / 0.7) * 1.12 : 1.12 - ((localT - 0.7) / 0.3) * 0.12;
+  const cx = w * 0.81;
+  const cy = h * 0.22;
+  const rx = Math.min(92, w * 0.175);
+  const ry = Math.min(40, h * 0.125);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-0.14);
+  ctx.scale(pop, pop);
+
+  // Drop shadow
+  ctx.fillStyle = 'rgba(42, 18, 8, 0.55)';
+  ctx.beginPath();
+  const spikes = 14;
+  for (let i = 0; i < spikes * 2; i += 1) {
+    const a = (i * Math.PI) / spikes;
+    const mult = i % 2 === 0 ? 1.18 : 0.78;
+    const px = Math.cos(a) * rx * mult + 4;
+    const py = Math.sin(a) * ry * mult + 5;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  // Jagged 1966 UPA starburst badge
+  const grad = ctx.createLinearGradient(-rx, -ry, rx, ry);
+  grad.addColorStop(0, '#FFF8D6');
+  grad.addColorStop(0.45, '#FFD166');
+  grad.addColorStop(1, accentHex);
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = '#3B1C0D';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let i = 0; i < spikes * 2; i += 1) {
+    const a = (i * Math.PI) / spikes;
+    const mult = i % 2 === 0 ? 1.16 : 0.78;
+    const px = Math.cos(a) * rx * mult;
+    const py = Math.sin(a) * ry * mult;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  const fontSize = Math.max(13, Math.round(Math.min(20, w * 0.036)));
+  ctx.font = `900 ${fontSize}px "Caprasimo", "Jost", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#FFFDF5';
+  ctx.strokeText(label, 0, 1);
+  ctx.fillStyle = '#B81D2C';
+  ctx.fillText(label, 0, 1);
+  ctx.restore();
+}
+
+/**
+ * 60fps Canvas2D bespoke slapstick gag FX overlay across all 8 Studio Gremlin skits.
+ */
+function renderGremlinSlapstickGagFrameV14(
+  canvas: HTMLCanvasElement,
+  skitId: GremlinSkitIdV8,
+  progress01: number,
+  reduced: boolean,
+): void {
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(320, Math.round(rect.width || 640));
+  const h = Math.max(180, Math.round(rect.height || 360));
+  const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
+  const targetW = Math.round(w * dpr);
+  const targetH = Math.round(h * dpr);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const u = reduced ? 0.65 : Math.max(0, Math.min(1, progress01));
+  const spec = GREMLIN_SKIT_SPECS_V8[skitId] ?? GREMLIN_SKIT_SPECS_V8.REEL_MOWER;
+
+  if (skitId === 'REEL_MOWER') {
+    // Spinning reel-mower blades + shredded flying dollar bills & confetti strips
+    const bx = w * 0.34;
+    const by = h * 0.78;
+    const bladeSpin = u * Math.PI * 16;
+    if (u > 0.15) {
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.strokeStyle = 'rgba(255, 248, 220, 0.78)';
+      ctx.lineWidth = 2.4;
+      for (let i = 0; i < 6; i += 1) {
+        const a = bladeSpin + (i * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, a, a + 0.65);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    const count = 14;
+    for (let i = 0; i < count; i += 1) {
+      const f = ((u * 1.45 - i * 0.045) + 1) % 1;
+      const spread = ((i % 7) - 3) * 28;
+      const px = bx + spread * f * 1.9;
+      const py = by - Math.sin(f * Math.PI) * (h * 0.64) + f * 30;
+      const alpha = u > 0.18 ? Math.sin(f * Math.PI) : 0;
+      if (i % 3 === 0) {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(u * 10 + i);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = i % 2 === 0 ? '#22C55E' : '#FFD166';
+        ctx.fillRect(-8, -3, 16, 6);
+        ctx.restore();
+      } else {
+        drawDollarBill2D(ctx, px, py, u * 9 + i * 0.7, 0.75, alpha);
+      }
+    }
+  } else if (skitId === 'CANISTER_VAC') {
+    // Swirling spiral vacuum tornado pulling swirling $ bills & coins into nozzle
+    const nx = w * 0.68;
+    const ny = h * 0.7;
+    if (u > 0.16) {
+      ctx.save();
+      for (let ring = 0; ring < 7; ring += 1) {
+        const frac = ring / 6;
+        const rx = 18 + frac * 76;
+        const ry = 8 + frac * 22;
+        const ryPos = ny - frac * (h * 0.48);
+        const rxPos = nx + Math.sin(u * 12 + ring) * 10;
+        ctx.strokeStyle = `rgba(112, 251, 255, ${(0.7 - frac * 0.35).toFixed(2)})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(rxPos, ryPos, rx, ry, 0.08 * Math.sin(u * 10), u * 14 + ring, u * 14 + ring + Math.PI * 1.45);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    for (let i = 0; i < 12; i += 1) {
+      const f = (u * 1.4 + i / 12) % 1;
+      const inv = 1 - f;
+      const angle = u * 11 + i * 1.1;
+      const rad = 14 + inv * 125;
+      const px = nx + Math.cos(angle) * rad;
+      const py = ny - inv * h * 0.42 + Math.sin(angle) * (rad * 0.34);
+      const alpha = u > 0.16 ? Math.min(1, inv * 1.5) : 0;
+      if (i % 2 === 0) {
+        drawDollarBill2D(ctx, px, py, angle, 0.55 + inv * 0.35, alpha);
+      } else {
+        drawGoldCoin2D(ctx, px, py, angle, 5 + inv * 4, alpha);
+      }
+    }
+  } else if (skitId === 'JACKHAMMER_SANDBAG') {
+    // Falling heavy sandbag impact dust clouds + spinning cartoon stars
+    const dropU = Math.min(1, Math.max(0, (u - 0.25) / 0.25));
+    const impactX = w * 0.48;
+    const impactY = h * 0.62;
+    if (dropU > 0 && dropU < 1) {
+      const bagY = -36 + dropU * dropU * (impactY + 24);
+      ctx.save();
+      ctx.translate(impactX, bagY);
+      ctx.fillStyle = '#C99E67';
+      ctx.strokeStyle = '#4A2513';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.roundRect(-22, -26, 44, 50, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#5C301B';
+      ctx.font = '900 10px "Jost", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('100 LB', 0, 4);
+      ctx.restore();
+    }
+    if (u >= 0.42) {
+      const puffU = Math.min(1, (u - 0.42) / 0.52);
+      for (let i = 0; i < 8; i += 1) {
+        const dir = i % 2 === 0 ? -1 : 1;
+        const px = impactX + dir * (18 + i * 14) * puffU;
+        const py = impactY + 18 - Math.sin(puffU * Math.PI) * (16 + (i % 3) * 14);
+        const r = 12 + puffU * 22;
+        ctx.fillStyle = `rgba(250, 242, 223, ${(0.72 * (1 - puffU * 0.7)).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let s = 0; s < 6; s += 1) {
+        const sa = u * 8 + (s * Math.PI) / 3;
+        const sx = impactX + Math.cos(sa) * (44 + puffU * 24);
+        const sy = impactY - 36 + Math.sin(sa) * 18;
+        drawCartoonStar2D(ctx, sx, sy, 10, sa, s % 2 === 0 ? '#FFD166' : '#FFFDF5', 1 - puffU * 0.4);
+      }
+    }
+  } else if (skitId === 'TNT_PLUNGER') {
+    // Expanding concentric TNT smoke rings + radial flash burst + flying bills
+    const cx = w * 0.44;
+    const cy = h * 0.64;
+    if (u >= 0.28) {
+      const blastU = Math.min(1, (u - 0.28) / 0.56);
+      // Radial flash burst
+      if (blastU < 0.45) {
+        const flashR = 35 + (blastU / 0.45) * 130;
+        const flashA = 1 - blastU / 0.45;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = `rgba(255, 224, 102, ${(flashA * 0.82).toFixed(2)})`;
+        ctx.beginPath();
+        for (let i = 0; i < 16; i += 1) {
+          const a = (i * Math.PI) / 8;
+          const r = i % 2 === 0 ? flashR : flashR * 0.45;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      // Concentric smoke rings
+      for (let rIdx = 0; rIdx < 3; rIdx += 1) {
+        const ru = Math.max(0, Math.min(1, blastU * 1.2 - rIdx * 0.18));
+        if (ru <= 0) continue;
+        ctx.strokeStyle = `rgba(255, 248, 231, ${((1 - ru) * 0.78).toFixed(2)})`;
+        ctx.lineWidth = 5 - ru * 2.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - ru * 95, 22 + ru * 76, 10 + ru * 26, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (let b = 0; b < 10; b += 1) {
+        const ang = -Math.PI * 0.85 + (b / 9) * Math.PI * 0.7;
+        const dist = blastU * 180;
+        const bx = cx + Math.cos(ang) * dist;
+        const by = cy + Math.sin(ang) * dist + blastU * blastU * 52;
+        if (b % 2 === 0) {
+          drawDollarBill2D(ctx, bx, by, blastU * 9 + b, 0.82, 1 - blastU * 0.55);
+        } else {
+          drawGoldCoin2D(ctx, bx, by, blastU * 8 + b, 7, 1 - blastU * 0.55);
+        }
+      }
+    }
+  } else if (skitId === 'CABLE_SHEARS') {
+    // Snapping copper sparks + jagged cyan/gold arcing electric bolts
+    const sx = w * 0.52;
+    const sy = h * 0.62;
+    if (u >= 0.2) {
+      for (let b = 0; b < 4; b += 1) {
+        const phase = Math.floor(u * 24) + b * 7;
+        ctx.save();
+        ctx.strokeStyle = b % 2 === 0 ? '#70FBFF' : '#FFD166';
+        ctx.lineWidth = b % 2 === 0 ? 3 : 2;
+        ctx.shadowColor = '#00E5FF';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        let px = sx;
+        let py = sy;
+        ctx.moveTo(px, py);
+        const dirA = -Math.PI * 0.8 + b * 0.65;
+        for (let seg = 1; seg <= 5; seg += 1) {
+          const jitter = Math.sin(phase * 3.1 + seg * 2.7) * 18;
+          px = sx + Math.cos(dirA) * seg * 24 + jitter;
+          py = sy + Math.sin(dirA) * seg * 20 - seg * 4 + Math.cos(phase + seg) * 12;
+          ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+      for (let sp = 0; sp < 14; sp += 1) {
+        const f = (u * 1.8 + sp / 14) % 1;
+        const ang = -Math.PI * 0.95 + (sp / 13) * Math.PI * 0.95;
+        const px = sx + Math.cos(ang) * f * 145;
+        const py = sy + Math.sin(ang) * f * 120 + f * f * 65;
+        drawCartoonStar2D(ctx, px, py, 5.5, u * 12 + sp, sp % 2 === 0 ? '#FF8A54' : '#FFD166', 1 - f);
+      }
+    }
+  } else if (skitId === 'WATUSI_BROOM') {
+    // Brisk dust-cloud puffs + sweeping dollar arcs + motion speed lines
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 243, 181, 0.55)';
+    ctx.lineWidth = 2.5;
+    for (let l = 0; l < 6; l += 1) {
+      const ly = h * (0.28 + l * 0.1);
+      const lx = ((u * 2.4 + l * 0.2) % 1) * w * 0.7;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx + 72, ly - 6);
+      ctx.stroke();
+    }
+    ctx.restore();
+    for (let d = 0; d < 7; d += 1) {
+      const f = (u * 1.4 + d * 0.14) % 1;
+      const px = w * 0.25 + f * w * 0.55;
+      const py = h * 0.8 - Math.sin(f * Math.PI) * 32;
+      ctx.fillStyle = `rgba(250, 242, 223, ${(0.58 * (1 - f)).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, 10 + f * 16, 0, Math.PI * 2);
+      ctx.fill();
+      drawDollarBill2D(ctx, px, py - 24, f * 8 + d, 0.8, Math.sin(f * Math.PI));
+    }
+  } else if (skitId === 'CATWALK_MAGNET') {
+    // Magnetic field arcs + flying brass coins/bolts snapping upward + electric sparks
+    const mx = w * 0.5;
+    const my = h * 0.26;
+    if (u >= 0.18) {
+      for (let arc = 0; arc < 4; arc += 1) {
+        const f = (u * 2.2 + arc * 0.25) % 1;
+        ctx.strokeStyle = `rgba(112, 251, 255, ${((1 - f) * 0.8).toFixed(2)})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(mx, my + 24, 34 + (1 - f) * 95, Math.PI * 0.15, Math.PI * 0.85);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 10; i += 1) {
+        const f = (u * 1.5 + i * 0.1) % 1;
+        const sx = w * (0.22 + (i / 9) * 0.56);
+        const sy = h * 0.84;
+        const px = sx + (mx - sx) * (f * f);
+        const py = sy + (my + 30 - sy) * (f * f);
+        if (i % 3 === 0) {
+          drawDollarBill2D(ctx, px, py, f * 7 + i, 0.78, 1 - f * 0.35);
+        } else {
+          drawGoldCoin2D(ctx, px, py, f * 9 + i, 7.5, 1 - f * 0.35);
+        }
+      }
+    }
+  } else if (skitId === 'TIN_UFO') {
+    // Shimmering teal/cyan UFO tractor beam cone + levitating dollar bills & ring ripples
+    const ux = w * (u > 0.78 ? 0.5 + ((u - 0.78) / 0.22) * 0.28 : 0.5);
+    const uy = h * 0.34;
+    if (u >= 0.18 && u <= 0.84) {
+      const beamAlpha = u < 0.28 ? (u - 0.18) / 0.1 : u > 0.72 ? (0.84 - u) / 0.12 : 1;
+      const beamGrad = ctx.createLinearGradient(ux, uy, ux, h * 0.9);
+      beamGrad.addColorStop(0, `rgba(112, 251, 255, ${(0.34 * beamAlpha).toFixed(2)})`);
+      beamGrad.addColorStop(1, `rgba(0, 168, 181, ${(0.08 * beamAlpha).toFixed(2)})`);
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(ux - 26, uy + 10);
+      ctx.lineTo(ux + 26, uy + 10);
+      ctx.lineTo(ux + 96, h * 0.92);
+      ctx.lineTo(ux - 96, h * 0.92);
+      ctx.closePath();
+      ctx.fill();
+
+      for (let r = 0; r < 4; r += 1) {
+        const f = (u * 2.1 + r * 0.25) % 1;
+        const ry = h * 0.88 - f * (h * 0.5);
+        const rx = 68 - f * 44;
+        ctx.strokeStyle = `rgba(112, 251, 255, ${(0.75 * beamAlpha * (1 - f * 0.4)).toFixed(2)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(ux, ry, rx, rx * 0.26, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      for (let b = 0; b < 9; b += 1) {
+        const f = (u * 1.45 + b * 0.11) % 1;
+        const px = ux + Math.sin(u * 9 + b * 1.4) * (42 * (1 - f * 0.6));
+        const py = h * 0.86 - f * (h * 0.48);
+        if (b % 2 === 0) {
+          drawDollarBill2D(ctx, px, py, Math.sin(u * 8 + b) * 0.5, 0.8, beamAlpha);
+        } else {
+          drawGoldCoin2D(ctx, px, py, u * 6 + b, 6.5, beamAlpha);
+        }
+      }
+    }
+  }
+
+  drawUpaComicBurstBadgeV14(ctx, w, h, spec.comicBurstLabel, spec.stageAccentHex, u, reduced);
+}
+
 /**
  * Renders the curved 16:9 1966 RCA "Living Color" CRT stage displaying the genuine
- * hand-painted Hanna-Barbera cel-gouache illustration (`./assets/v7/gremlins/skit_<slug>.jpg`),
- * warm CRT glass sheen, reel corner bug, and golden vector coin/confetti bezel burst!
+ * 2x2 cel-animated Hanna-Barbera sheet (`./assets/v14/gremlin_cel_*.webp`) or
+ * cel-gouache illustration (`./assets/v7/gremlins/skit_<slug>.jpg`) + 60fps
+ * Canvas2D slapstick gag FX, warm CRT glass sheen, reel corner bug, and bezel burst!
  */
 export function renderGremlinSkitStageSvgV8(
   skitId: GremlinSkitIdV8,
@@ -1492,15 +1070,25 @@ export function renderGremlinSkitStageSvgV8(
 ): string {
   const spec = GREMLIN_SKIT_SPECS_V8[skitId] ?? GREMLIN_SKIT_SPECS_V8.REEL_MOWER;
   const cleanVictim = escapeHtml((victimName || 'CONTESTANT').trim().toUpperCase().slice(0, 18));
+  const hasCelSheet = Boolean(spec.celSheetSrc);
+  const backingCls = hasCelSheet ? 'ws8gt-cel-art ws8gt-cel-art--sheet-backing' : 'ws8gt-cel-art';
+  const imgSrc = spec.celSheetSrc ?? spec.artworkSrc;
 
   return `
-    <div class="ws8gt-stage-wrap" data-skit-stage="${escapeHtml(spec.id)}">
-      <img class="ws8gt-cel-art"
-           src="${escapeHtml(spec.artworkSrc)}"
+    <div class="ws8gt-stage-wrap"
+         data-skit-stage="${escapeHtml(spec.id)}"
+         data-cel-sheet="${escapeHtml(spec.celSheetSrc ?? 'none')}"
+         data-cel-beat="1"
+         data-cel-quadrant="0,0"
+         data-gag-fps="60">
+      <img class="${backingCls}"
+           src="${escapeHtml(imgSrc)}"
            alt="${escapeHtml(`${spec.headline} — 1966 Hanna-Barbera Studio Gremlin hits ${cleanVictim}`)}"
            decoding="sync"
            loading="eager"
            draggable="false" />
+      ${hasCelSheet ? '<canvas class="ws8gt-cel-canvas" aria-hidden="true"></canvas>' : ''}
+      <canvas class="ws8gt-gag-canvas" aria-hidden="true"></canvas>
       ${renderGoldenBezelCoinBurstSvg()}
       <div class="ws8gt-crt-sheen" aria-hidden="true"></div>
       <span class="ws8gt-crt-corner-tag">${escapeHtml(spec.reelCode)} · CH 6A COLOR</span>
@@ -1511,11 +1099,12 @@ export function renderGremlinSkitStageSvgV8(
 export const renderGremlinSkitStageHTMLV8 = renderGremlinSkitStageSvgV8;
 
 /**
- * Deterministic 3-Beat Ken-Burns + Slapstick Camera Jolt + Mechanical Split-Flap
+ * Deterministic 4-Beat Hybrid Cel + Slapstick Camera Jolt + Mechanical Split-Flap
  * Bankroll Updater (`progress01` in `0..1`):
- *   - Beat 1 (`0.00..0.30`): Multiplane Ken-Burns push-in on the hand-painted cel
- *   - Beat 2 (`0.30..0.68`): Slapstick camera jolt, coin/confetti burst & live split-flap drain
- *   - Beat 3 (`0.68..1.00`): Wide punchline settle + Spring-Loaded Podium Medallion *BOING!*
+ *   - Beat 1 (`0.00..0.24`): Cel `[0,0]` setup + Ken-Burns framing
+ *   - Beat 2 (`0.24..0.52`): Cel `[1,0]` windup/action + slapstick jolt + split-flap drain start
+ *   - Beat 3 (`0.52..0.76`): Cel `[0,1]` peak impact + UPA comic burst + live drain completion
+ *   - Beat 4 (`0.76..1.00`): Cel `[1,1]` punchline settle + Spring-Loaded Podium Medallion *BOING!*
  */
 export function applyGremlinSkitFrameAtProgressV8(
   root: HTMLElement,
@@ -1529,25 +1118,61 @@ export function applyGremlinSkitFrameAtProgressV8(
   const safeBefore = Math.max(0, Math.round(scoreBefore));
   const safeLost = Math.max(0, Math.round(cashLost));
 
-  const beat: '1' | '2' | '3' = u < 0.3 ? '1' : u < 0.68 ? '2' : '3';
+  const beatIdx: 0 | 1 | 2 | 3 = u < 0.24 ? 0 : u < 0.52 ? 1 : u < 0.76 ? 2 : 3;
+  const beat = String(beatIdx + 1) as '1' | '2' | '3' | '4';
+  const [qCol, qRow] = CEL_QUADRANT_ORDER_V14[beatIdx];
   root.dataset.beat = beat;
+  root.dataset.celBeat = beat;
+  const stageWrapEl = root.querySelector<HTMLElement>('.ws8gt-stage-wrap');
+  if (stageWrapEl) {
+    stageWrapEl.dataset.celBeat = beat;
+    stageWrapEl.dataset.celQuadrant = `${qCol},${qRow}`;
+  }
 
   const captionEl = root.querySelector<HTMLElement>('.ws8gt-caption-line');
   if (captionEl) {
     captionEl.textContent =
-      beat === '1' ? spec.captionBeat1 : beat === '2' ? spec.captionBeat2 : spec.captionBeat3;
+      beat === '1'
+        ? spec.captionBeat1
+        : beat === '2'
+          ? spec.captionBeat2
+          : beat === '3'
+            ? spec.captionBeat3
+            : spec.captionBeat4;
   }
 
-  // Live Mechanical Split-Flap Bankroll Drain Across Beat 2 (`u = 0.30 .. 0.68`)
-  const drainFrac = u <= 0.3 ? 0 : u >= 0.68 ? 1 : (u - 0.3) / 0.38;
+  // Live Mechanical Split-Flap Bankroll Drain Across Beats 2–3 (`u = 0.24 .. 0.74`)
+  const drainFrac = u <= 0.24 ? 0 : u >= 0.74 ? 1 : (u - 0.24) / 0.5;
   const shownAfter = Math.max(0, Math.round(safeBefore - safeLost * drainFrac));
   const afterFlapEl = root.querySelector<HTMLElement>('.ws8gt-flap-card--after');
   if (afterFlapEl) {
     afterFlapEl.textContent = `$${shownAfter.toLocaleString()}`;
   }
 
-  // Subtle Ken-Burns Pan/Zoom + Beat-2 Slapstick Camera Motion + VHF Turret Click
+  // Render active 2x2 cel quadrant onto `.ws8gt-cel-canvas` + 60fps Canvas2D slapstick gag FX
   const reduced = root.dataset.reducedMotion === 'true';
+  const celCanvas = root.querySelector<HTMLCanvasElement>('.ws8gt-cel-canvas');
+  const backingImg = root.querySelector<HTMLImageElement>('.ws8gt-cel-art');
+  if (celCanvas && spec.celSheetSrc) {
+    const cached = loadedImageCacheV14.get(spec.celSheetSrc) ?? backingImg ?? null;
+    const drew = drawCelQuadrantOnCanvasV14(celCanvas, cached, reduced ? 3 : beatIdx);
+    if (!drew && cached) {
+      cached.addEventListener(
+        'load',
+        () => {
+          drawCelQuadrantOnCanvasV14(celCanvas, cached, reduced ? 3 : beatIdx);
+        },
+        { once: true },
+      );
+    }
+  }
+
+  const gagCanvas = root.querySelector<HTMLCanvasElement>('.ws8gt-gag-canvas');
+  if (gagCanvas) {
+    renderGremlinSlapstickGagFrameV14(gagCanvas, skitId, u, reduced);
+  }
+
+  // Subtle Ken-Burns Pan/Zoom + Beat 2-3 Slapstick Camera Motion + VHF Turret Click
   if (reduced) {
     root.style.setProperty('--ws8gt-cam-x', '0px');
     root.style.setProperty('--ws8gt-cam-y', '0px');
@@ -1564,26 +1189,34 @@ export function applyGremlinSkitFrameAtProgressV8(
   let knobDeg = -24;
 
   if (beat === '1') {
-    const t1 = u / 0.3;
-    camScale = 1.02 + t1 * 0.055;
-    camX = (1 - t1) * -6;
-    camY = (1 - t1) * 3;
+    const t1 = u / 0.24;
+    camScale = 1.01 + t1 * 0.04;
+    camX = (1 - t1) * -4;
+    camY = (1 - t1) * 2;
     knobDeg = -24;
   } else if (beat === '2') {
-    const t2 = (u - 0.3) / 0.38;
-    const shakeWave = Math.sin(t2 * Math.PI * 10) * (1 - t2 * 0.45);
-    camScale = 1.078 - t2 * 0.022;
-    camX = shakeWave * 4.5;
-    camY = Math.cos(t2 * Math.PI * 8) * 2.8;
-    camRot = shakeWave * 0.65;
-    knobDeg = 22;
+    const t2 = (u - 0.24) / 0.28;
+    const shakeWave = Math.sin(t2 * Math.PI * 6) * (1 - t2 * 0.35);
+    camScale = 1.05 + t2 * 0.025;
+    camX = shakeWave * 3.5;
+    camY = Math.cos(t2 * Math.PI * 5) * 2.2;
+    camRot = shakeWave * 0.45;
+    knobDeg = 6;
+  } else if (beat === '3') {
+    const t3 = (u - 0.52) / 0.24;
+    const shakeWave = Math.sin(t3 * Math.PI * 9) * (1 - t3 * 0.4);
+    camScale = 1.08 - t3 * 0.025;
+    camX = shakeWave * 4.8;
+    camY = Math.cos(t3 * Math.PI * 7) * 3.0;
+    camRot = shakeWave * 0.7;
+    knobDeg = 24;
   } else {
-    const t3 = (u - 0.68) / 0.32;
-    camScale = 1.056 - t3 * 0.036;
+    const t4 = (u - 0.76) / 0.24;
+    camScale = 1.045 - t4 * 0.025;
     camX = 0;
     camY = 0;
     camRot = 0;
-    knobDeg = 8;
+    knobDeg = 12;
   }
 
   root.style.setProperty('--ws8gt-cam-x', `${camX.toFixed(1)}px`);
@@ -1665,11 +1298,13 @@ export function playGremlinCartoonSkitV8(
     let rafId: number | null = null;
     let heartbeatIntervalId: number | null = null;
     const timers: number[] = [];
+    const openedAtMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
     const overlay = ownerDoc.createElement('section');
     overlay.className = 'ws8gt-overlay';
     overlay.dataset.skitId = chosenSkit;
-    overlay.dataset.beat = reduced ? '3' : '1';
+    overlay.dataset.beat = reduced ? '4' : '1';
+    overlay.dataset.celBeat = reduced ? '4' : '1';
     overlay.dataset.reducedMotion = reduced ? 'true' : 'false';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
@@ -1731,7 +1366,7 @@ export function playGremlinCartoonSkitV8(
           <div class="ws8gt-copy-block">
             <h2 class="ws8gt-headline">${escapeHtml(spec.headline)}</h2>
             <p class="ws8gt-caption-line">${escapeHtml(
-              reduced ? spec.captionBeat3 : spec.captionBeat1,
+              reduced ? spec.captionBeat4 : spec.captionBeat1,
             )}</p>
           </div>
 
@@ -1823,6 +1458,13 @@ export function playGremlinCartoonSkitV8(
     };
 
     skipBtn?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      finish();
+    });
+
+    overlay.addEventListener('click', (ev) => {
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (now - openedAtMs < 120) return;
       ev.stopPropagation();
       finish();
     });

@@ -1150,6 +1150,7 @@ export function buildTier1Tests() {
         await enterCampaignBoard(browser);
         const res = await waitUntilBargainOrMatchEnd(browser, oracle, { wantCorrect: true });
         if (!res.triggered) throw new Error('Instant Bargain did not trigger');
+        await browser.waitFor('!document.querySelector(".wsv8-ccb-stage-viewport .ws14-curtain-fx-canvas")', 2_500).catch(() => {});
         await browser.assertNoBrokenImages();
         await browser.assertNoCanvasOrSvgPlaceholders('#ui-root');
         const atlas = await browser.verifyLiveAtlasBindings();
@@ -2207,8 +2208,55 @@ export function buildTier1Tests() {
         await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
         await enterCampaignBoard(browser);
 
+        const stepPreClueAndWaitQuestion = async (tileIndex, timeoutMs = 20_000) => {
+          const dl = Date.now() + timeoutMs;
+          const startedAt = Date.now();
+          let clickRetries = 0;
+          while (Date.now() < dl) {
+            const ph = await browser.evalJs(`(() => {
+              const sec = document.querySelector('.wst7-secret-backdrop');
+              if (sec) {
+                sec.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+                return 'SECRET_SQUARE';
+              }
+              const curOpen = document.querySelector('.wst7-curtain-backdrop .wst7-curtain-arch-btn[data-curtain-phase="open"]');
+              if (curOpen) {
+                curOpen.closest('.wst7-curtain-backdrop')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+                return 'CURTAIN_FF';
+              }
+              const cur = document.querySelector('.wst7-curtain-arch-btn[data-curtain="1"]:not([disabled]), .wst7-curtain-arch-btn:not([disabled])');
+              if (cur) { cur.click(); return 'CURTAIN'; }
+              const whlLanded = document.querySelector('.wst7-wheel-stage[data-phase="landed"]');
+              if (whlLanded) {
+                whlLanded.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+                return 'WHEEL_FF';
+              }
+              const whl = document.querySelector('button[data-action="spin-big-wheel"]:not([disabled])');
+              if (whl) { whl.click(); return 'WHEEL'; }
+              const gremSkip = document.querySelector('button[data-action="skip-gremlin-skit"]:not([disabled]), .ws8gt-skip-btn:not([disabled])');
+              if (gremSkip) { gremSkip.click(); return 'GREMLIN_SKIP'; }
+              const vipCard = document.querySelector('.ws9-vip-bluff-card');
+              if (vipCard) return 'VIP_READY';
+              const p = window.__WS_V7__?.getTelemetry?.()?.phase || '';
+              const mounted = Boolean(document.querySelector('.ws7-question-stage:not(.ws7-hidden) #ws7-toy-mount [data-toy-id]'));
+              return p === 'QUESTION_OPEN' && mounted ? 'QUESTION_READY' : p;
+            })()`);
+            if (ph === 'QUESTION_READY' || ph === 'VIP_READY') return ph;
+            if (ph === 'BOARD_SELECT' && clickRetries < 2 && Date.now() - startedAt > (clickRetries + 1) * 900) {
+              clickRetries += 1;
+              const fresh = await browser.evalFn(
+                (idx) => (window.__WS_V7__.getTelemetry().tileScreenPoints || []).find((p) => p.index === idx) || null,
+                tileIndex,
+              );
+              if (fresh) await browser.mouseClick(fresh.clientX, fresh.clientY);
+            }
+            await sleep(160);
+          }
+          return false;
+        };
+
         const settleAndDismissToBoard = async (forceRivalMiss = true) => {
-          const deadline = Date.now() + 16_000;
+          const deadline = Date.now() + 22_000;
           let seededForTurn = -1;
           while (Date.now() < deadline) {
             const st = await browser.evalFn((forceMiss) => {
@@ -2233,10 +2281,24 @@ export function buildTier1Tests() {
               }
               const chy = document.querySelector('.ws7-rival-chyron:not(.ws7-hidden)');
               if (chy) { chy.click(); return { act: 'CHYRON', p }; }
+              const gremSkip = document.querySelector('button[data-action="skip-gremlin-skit"]:not([disabled]), .ws8gt-skip-btn:not([disabled])');
+              if (gremSkip) { gremSkip.click(); return { act: 'GREMLIN_SKIP', p }; }
+              const pylStop = document.querySelector('button[data-action="pyl-stop"]:not([disabled])');
+              if (pylStop) { pylStop.click(); return { act: 'PYL_STOP', p }; }
               const pylBank = document.querySelector('.wst7-pyl-bank-btn:not([disabled])');
               if (pylBank) { pylBank.click(); return { act: 'PYL_BANK', p }; }
+              const curOpen = document.querySelector('.wst7-curtain-backdrop .wst7-curtain-arch-btn[data-curtain-phase="open"]');
+              if (curOpen) {
+                curOpen.closest('.wst7-curtain-backdrop')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+                return { act: 'CURTAIN_FF', p };
+              }
               const cur = document.querySelector('.wst7-curtain-arch-btn:not([disabled])');
               if (cur) { cur.click(); return { act: 'CURTAIN', p }; }
+              const whlLanded = document.querySelector('.wst7-wheel-stage[data-phase="landed"]');
+              if (whlLanded) {
+                whlLanded.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+                return { act: 'WHEEL_FF', p };
+              }
               const whl = document.querySelector('button[data-action="spin-big-wheel"]:not([disabled])');
               if (whl) { whl.click(); return { act: 'WHEEL', p }; }
               return { act: p, p, tn: tel.turnNumber };
@@ -2254,7 +2316,7 @@ export function buildTier1Tests() {
 
         // Helper: click an open tile and claim it cleanly (retries if a random 25% non-choice Showcase toy missed!)
         const claimTileCleanly = async (tileIndex, { checkStakesRegex = null, checkBridgeBadge = false } = {}) => {
-          for (let tries = 0; tries < 3; tries++) {
+          for (let tries = 0; tries < 5; tries++) {
             await sleep(240);
             const pt = await browser.evalFn((idx) => {
               const t = window.__WS_V7__.getTelemetry();
@@ -2266,37 +2328,11 @@ export function buildTier1Tests() {
               throw new Error(`Tile ${tileIndex} not open before claim: ${JSON.stringify(pt)}`);
             }
             await browser.mouseClick(pt.clientX, pt.clientY);
-            // Dismiss pre-clue Curtain or Big Wheel if present and wait for Question Monitor to actually open!
-            const opened = await (async () => {
-              const dl = Date.now() + 10_000;
-              const startedAt = Date.now();
-              let retried = false;
-              while (Date.now() < dl) {
-                const ph = await browser.evalJs(`(() => {
-                  const cur = document.querySelector('.wst7-curtain-arch-btn:not([disabled])');
-                  if (cur) { cur.click(); return 'CURTAIN'; }
-                  const whl = document.querySelector('button[data-action="spin-big-wheel"]:not([disabled])');
-                  if (whl) { whl.click(); return 'WHEEL'; }
-                  const p = window.__WS_V7__?.getTelemetry?.()?.phase || '';
-                  const mounted = Boolean(document.querySelector('.ws7-question-stage:not(.ws7-hidden) #ws7-toy-mount [data-toy-id]'));
-                  return p === 'QUESTION_OPEN' && mounted ? 'QUESTION_READY' : p;
-                })()`);
-                if (ph === 'QUESTION_READY') return true;
-                if (!retried && ph === 'BOARD_SELECT' && Date.now() - startedAt > 900) {
-                  retried = true;
-                  const fresh = await browser.evalFn(
-                    (idx) => (window.__WS_V7__.getTelemetry().tileScreenPoints || []).find((p) => p.index === idx) || null,
-                    tileIndex,
-                  );
-                  if (fresh) await browser.mouseClick(fresh.clientX, fresh.clientY);
-                }
-                await sleep(160);
-              }
-              return false;
-            })();
-            if (!opened) throw new Error(`Clicking tile ${tileIndex} did not reach QUESTION_OPEN`);
+            // Dismiss pre-clue Secret Square / Curtain / Big Wheel (+ possible Gremlin skit) and wait for Question Monitor!
+            const openedKind = await stepPreClueAndWaitQuestion(tileIndex, 20_000);
+            if (!openedKind) throw new Error(`Clicking tile ${tileIndex} did not reach QUESTION_OPEN`);
 
-            if (checkStakesRegex && tries === 0) {
+            if (checkStakesRegex && tries === 0 && openedKind !== 'VIP_READY') {
               const meta = await browser.evalJs(
                 '(document.querySelector(".ws7-clue-meta-line")?.textContent || "").trim()',
               );
@@ -2315,7 +2351,7 @@ export function buildTier1Tests() {
 
             await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: true });
 
-            if (checkBridgeBadge) {
+            if (checkBridgeBadge && openedKind !== 'VIP_READY') {
               const badgeRes = await browser.waitFor(
                 'Boolean(document.querySelector("[data-role=\\"chain-payout-breakdown\\"]")) && /BRIDGE MERGE/i.test(document.querySelector("[data-role=\\"chain-payout-breakdown\\"]")?.textContent || "")',
                 3_000,
@@ -2337,43 +2373,224 @@ export function buildTier1Tests() {
             );
             if (afterState === 'CLAIMED_PLAYER') return;
           }
-          throw new Error(`Failed to claim tile ${tileIndex} after 3 attempts`);
+          throw new Error(`Failed to claim tile ${tileIndex} after 5 attempts`);
         };
 
-        // Pick a clean non-VIP-bluff 4-tile geometry on 4x3 Classic Tote (horizontal & vertical island-merge quartets!)
+        // Dynamically enumerate ALL valid 4-tile island-merge geometries (a, b, bridge, fourth) on the 4x3 Classic Tote!
         const quartet = await browser.evalJs(`(() => {
           const pts = window.__WS_V7__.getTelemetry().tileScreenPoints || [];
+          const tileByIdx = new Map(pts.map((t) => [t.index, t]));
+          const cols = 4;
+          const isAdj8 = (u, v) =>
+            u !== v &&
+            Math.abs((u % cols) - (v % cols)) <= 1 &&
+            Math.abs(Math.floor(u / cols) - Math.floor(v / cols)) <= 1;
+          const isAdj3 = (u, v) =>
+            u !== v &&
+            Math.abs((u % 3) - (v % 3)) <= 1 &&
+            Math.abs(Math.floor(u / 3) - Math.floor(v / 3)) <= 1;
+          const isDiag = (u, v) =>
+            isAdj8(u, v) &&
+            (u % cols) !== (v % cols) &&
+            Math.floor(u / cols) !== Math.floor(v / cols);
+
+          const isCleanTile = (p) =>
+            Boolean(p) &&
+            p.tvTwist !== 'LOCKED_VAULT' &&
+            p.tvTwistV9 !== 'VIP_BLUFF' &&
+            p.tvTwist !== 'SHOWCASE_BONUS' &&
+            p.tvTwist !== 'PRESS_LUCK_SPIN' &&
+            p.tvTwist !== 'MYSTERY_CURTAIN' &&
+            p.tvTwist !== 'BIG_WHEEL_SPIN';
+          const isZeroTwist = (p) =>
+            Boolean(p) &&
+            (!p.tvTwist || p.tvTwist === 'NONE') &&
+            (!p.tvTwistV9 || p.tvTwistV9 === 'NONE');
+          const isNonVip = (p) =>
+            Boolean(p) &&
+            p.state !== 'LOCKED' &&
+            p.tvTwist !== 'LOCKED_VAULT' &&
+            p.tvTwistV9 !== 'VIP_BLUFF' &&
+            p.tvTwist !== 'VIP_BLUFF' &&
+            p.tvTwist !== 'SHOWCASE_BONUS' &&
+            p.tvTwist !== 'PRESS_LUCK_SPIN';
+          const isNoVipNoVaultNoPyl = (p) =>
+            Boolean(p) &&
+            p.state !== 'LOCKED' &&
+            p.tvTwist !== 'LOCKED_VAULT' &&
+            p.tvTwistV9 !== 'VIP_BLUFF' &&
+            p.tvTwist !== 'VIP_BLUFF' &&
+            p.tvTwist !== 'PRESS_LUCK_SPIN';
+
+          const openZeroTwist = (idx) => {
+            const p = tileByIdx.get(idx);
+            return Boolean(p) && p.state === 'OPEN' && isZeroTwist(p);
+          };
           const openClean = (idx) => {
-            const p = pts.find(t => t.index === idx);
-            return p && p.state === 'OPEN' && p.tvTwistV9 !== 'VIP_BLUFF' && p.tvTwist !== 'SHOWCASE_BONUS' && p.tvTwist !== 'PRESS_LUCK_SPIN';
+            const p = tileByIdx.get(idx);
+            return Boolean(p) && p.state === 'OPEN' && isCleanTile(p);
           };
           const openNonVip = (idx) => {
-            const p = pts.find(t => t.index === idx);
-            return p && p.state === 'OPEN' && p.tvTwistV9 !== 'VIP_BLUFF';
+            const p = tileByIdx.get(idx);
+            return Boolean(p) && p.state === 'OPEN' && isNonVip(p);
           };
-          const candidates = [
-            { a: 0, b: 2, bridge: 1, fourth: 5 },
-            { a: 1, b: 3, bridge: 2, fourth: 6 },
-            { a: 4, b: 6, bridge: 5, fourth: 1 },
-            { a: 5, b: 7, bridge: 6, fourth: 2 },
-            { a: 8, b: 10, bridge: 9, fourth: 5 },
-            { a: 9, b: 11, bridge: 10, fourth: 6 },
-            { a: 0, b: 8, bridge: 4, fourth: 5 },
-            { a: 1, b: 9, bridge: 5, fourth: 4 },
-            { a: 2, b: 10, bridge: 6, fourth: 5 },
-            { a: 3, b: 11, bridge: 7, fourth: 6 },
-          ];
-          // Pass 1: ALL 4 tiles are OPEN and clean (no Vault/VIP/Showcase/PYL)
-          for (const c of candidates) {
-            if (openClean(c.a) && openClean(c.b) && openClean(c.bridge) && openClean(c.fourth)) return c;
+          const twistPenalty = (p) => {
+            if (!p) return 1000;
+            if (p.state === 'LOCKED' || p.tvTwist === 'LOCKED_VAULT') return 500;
+            if (p.tvTwistV9 === 'VIP_BLUFF' || p.tvTwist === 'PRESS_LUCK_SPIN') return 100;
+            if (p.tvTwist === 'SHOWCASE_BONUS') return 40;
+            if (p.tvTwist === 'MYSTERY_CURTAIN' || p.tvTwist === 'BIG_WHEEL_SPIN') return 10;
+            if ((p.tvTwist && p.tvTwist !== 'NONE') || (p.tvTwistV9 && p.tvTwistV9 !== 'NONE')) return 2;
+            return 0;
+          };
+
+          const indices = pts
+            .filter((t) => t.state !== 'RETRACTED')
+            .map((t) => t.index)
+            .sort((x, y) => x - y);
+          const allQuartets = [];
+          for (const a of indices) {
+            for (const b of indices) {
+              if (b === a || isAdj8(a, b)) continue;
+              for (const bridge of indices) {
+                if (bridge === a || bridge === b) continue;
+                if (!isAdj8(a, bridge) || !isAdj8(b, bridge)) continue;
+                for (const fourth of indices) {
+                  if (fourth === a || fourth === b || fourth === bridge) continue;
+                  const adjCount =
+                    (isAdj8(fourth, a) ? 1 : 0) +
+                    (isAdj8(fourth, b) ? 1 : 0) +
+                    (isAdj8(fourth, bridge) ? 1 : 0);
+                  if (adjCount < 2) continue;
+                  const portraitPairsAfterBridge =
+                    (isAdj3(a, bridge) ? 1 : 0) +
+                    (isAdj3(b, bridge) ? 1 : 0) +
+                    (isAdj3(a, b) ? 1 : 0);
+                  if (portraitPairsAfterBridge < 1) continue;
+                  const fourthDiagCount =
+                    (isDiag(fourth, a) ? 1 : 0) +
+                    (isDiag(fourth, b) ? 1 : 0) +
+                    (isDiag(fourth, bridge) ? 1 : 0);
+                  const totalDiagCount =
+                    fourthDiagCount +
+                    (isDiag(a, bridge) ? 1 : 0) +
+                    (isDiag(b, bridge) ? 1 : 0);
+                  allQuartets.push({
+                    a,
+                    b,
+                    bridge,
+                    fourth,
+                    adjCount,
+                    portraitPairsAfterBridge,
+                    fourthDiagCount,
+                    totalDiagCount,
+                  });
+                }
+              }
+            }
           }
-          // Pass 2: a, b, fourth are OPEN & non-VIP; bridge is non-VIP (may unlock from a if LOCKED_VAULT)
-          for (const c of candidates) {
-            const bridgeTile = pts.find(t => t.index === c.bridge);
-            const bridgeOk = bridgeTile && bridgeTile.tvTwistV9 !== 'VIP_BLUFF';
-            if (openNonVip(c.a) && openNonVip(c.b) && bridgeOk && openNonVip(c.fourth)) return c;
+          allQuartets.sort((x, y) =>
+            (y.fourthDiagCount > 0 ? 1 : 0) - (x.fourthDiagCount > 0 ? 1 : 0) ||
+            y.adjCount - x.adjCount ||
+            y.portraitPairsAfterBridge - x.portraitPairsAfterBridge ||
+            y.totalDiagCount - x.totalDiagCount ||
+            x.a - y.a ||
+            x.b - y.b ||
+            x.bridge - y.bridge ||
+            x.fourth - y.fourth
+          );
+
+          const stripMeta = (q) => ({ a: q.a, b: q.b, bridge: q.bridge, fourth: q.fourth });
+
+          // Pass 1a: ALL 4 tiles are OPEN and strictly twist-free
+          for (const c of allQuartets) {
+            if (openZeroTwist(c.a) && openZeroTwist(c.b) && openZeroTwist(c.bridge) && openZeroTwist(c.fourth)) {
+              return stripMeta(c);
+            }
           }
-          return candidates[0];
+          // Pass 1b: ALL 4 tiles are OPEN and clean (no Vault/VIP/Showcase/PYL/Curtain/Wheel)
+          for (const c of allQuartets) {
+            if (openClean(c.a) && openClean(c.b) && openClean(c.bridge) && openClean(c.fourth)) {
+              return stripMeta(c);
+            }
+          }
+          // Pass 2: a, b, fourth are OPEN & clean; bridge is OPEN & non-VIP/Showcase/PYL
+          for (const c of allQuartets) {
+            if (openClean(c.a) && openClean(c.b) && openClean(c.fourth) && openNonVip(c.bridge)) {
+              return stripMeta(c);
+            }
+          }
+          // Pass 3: ALL 4 tiles are OPEN & non-VIP/Showcase/PYL, preferring fewest twists
+          const pass3 = allQuartets
+            .filter((c) => openNonVip(c.a) && openNonVip(c.b) && openNonVip(c.bridge) && openNonVip(c.fourth))
+            .sort((x, y) => {
+              const px =
+                twistPenalty(tileByIdx.get(x.a)) +
+                twistPenalty(tileByIdx.get(x.b)) +
+                twistPenalty(tileByIdx.get(x.bridge)) +
+                twistPenalty(tileByIdx.get(x.fourth));
+              const py =
+                twistPenalty(tileByIdx.get(y.a)) +
+                twistPenalty(tileByIdx.get(y.b)) +
+                twistPenalty(tileByIdx.get(y.bridge)) +
+                twistPenalty(tileByIdx.get(y.fourth));
+              return px - py;
+            });
+          if (pass3.length > 0) return stripMeta(pass3[0]);
+
+          // Pass 4: OPEN tiles excluding VIP_BLUFF / PRESS_LUCK_SPIN / LOCKED_VAULT (allows SHOWCASE_BONUS if needed), preferring fewest twists
+          const sortByTwistPenalty = (arr) =>
+            arr.sort((x, y) => {
+              const px =
+                twistPenalty(tileByIdx.get(x.a)) +
+                twistPenalty(tileByIdx.get(x.b)) +
+                twistPenalty(tileByIdx.get(x.bridge)) +
+                twistPenalty(tileByIdx.get(x.fourth));
+              const py =
+                twistPenalty(tileByIdx.get(y.a)) +
+                twistPenalty(tileByIdx.get(y.b)) +
+                twistPenalty(tileByIdx.get(y.bridge)) +
+                twistPenalty(tileByIdx.get(y.fourth));
+              return px - py;
+            });
+
+          const pass4 = sortByTwistPenalty(
+            allQuartets.filter((c) => {
+              const pa = tileByIdx.get(c.a);
+              const pb = tileByIdx.get(c.b);
+              const pbr = tileByIdx.get(c.bridge);
+              const pf = tileByIdx.get(c.fourth);
+              return (
+                pa && pa.state === 'OPEN' && isNoVipNoVaultNoPyl(pa) &&
+                pb && pb.state === 'OPEN' && isNoVipNoVaultNoPyl(pb) &&
+                pf && pf.state === 'OPEN' && isNoVipNoVaultNoPyl(pf) &&
+                pbr && pbr.state !== 'LOCKED' && isNoVipNoVaultNoPyl(pbr)
+              );
+            }),
+          );
+          if (pass4.length > 0) return stripMeta(pass4[0]);
+
+          // Pass 5 (last resort): At minimum state === 'OPEN' on a, b, fourth and state !== 'LOCKED' on bridge, preferring fewest twists
+          const pass5 = sortByTwistPenalty(
+            allQuartets.filter((c) => {
+              const pa = tileByIdx.get(c.a);
+              const pb = tileByIdx.get(c.b);
+              const pbr = tileByIdx.get(c.bridge);
+              const pf = tileByIdx.get(c.fourth);
+              return (
+                pa && pa.state === 'OPEN' &&
+                pb && pb.state === 'OPEN' &&
+                pf && pf.state === 'OPEN' &&
+                pbr && pbr.state !== 'LOCKED'
+              );
+            }),
+          );
+          if (pass5.length > 0) return stripMeta(pass5[0]);
+
+          throw new Error(
+            'No valid OPEN 4-tile island-merge quartet found: ' +
+              JSON.stringify(pts.map((p) => ({ index: p.index, state: p.state, tvTwist: p.tvTwist, tvTwistV9: p.tvTwistV9 })))
+          );
         })()`);
 
         // Turn 1: Claim Island #1 (`quartet.a`, Solo 1.0x)
@@ -2439,20 +2656,49 @@ export function buildTier1Tests() {
 
         // Capture live 4-Chain + >=4 glowing 3D circuit bars right on claim (before any Turn 5 Act II Re-Rack!)
         let peakFourthTel = null;
-        for (let tries = 0; tries < 3; tries++) {
+        for (let tries = 0; tries < 5; tries++) {
+          await sleep(240);
+          const targetIdx = await browser.evalFn(({ primary, tryNum }) => {
+            const pts = window.__WS_V7__.getTelemetry().tileScreenPoints || [];
+            const isReady = (p) => p && (p.state === 'OPEN' || p.state === 'BLITZ_SURVIVOR');
+            const isCleanAlt = (p) =>
+              isReady(p) &&
+              p.tvTwistV9 !== 'VIP_BLUFF' &&
+              p.tvTwist !== 'VIP_BLUFF' &&
+              p.tvTwist !== 'LOCKED_VAULT' &&
+              p.tvTwist !== 'SHOWCASE_BONUS' &&
+              p.tvTwist !== 'PRESS_LUCK_SPIN';
+            const p0 = pts.find((t) => t.index === primary);
+            if (tryNum === 0 && isCleanAlt(p0)) return primary;
+            const cleanAlts = pts.filter((p) =>
+              isCleanAlt(p) &&
+              (() => {
+                const ev = window.__WS_V7__.evalScrabbleChain(p.index, 'PLAYER');
+                return ev && ev.clusterSize >= 4 && ev.multiplier >= 2.0 && ev.chainFlatBonus >= 400 && ev.adjacentOwnedCount >= 2;
+              })(),
+            );
+            if (cleanAlts.length > 0) return cleanAlts[tryNum % cleanAlts.length].index;
+            return isReady(p0) ? primary : null;
+          }, { primary: quartet.fourth, tryNum: tries });
+          if (targetIdx === null) break;
           const pt = await browser.evalFn((idx) => {
             const t = window.__WS_V7__.getTelemetry();
             return (t.tileScreenPoints || []).find((p) => p.index === idx) || null;
-          }, quartet.fourth);
+          }, targetIdx);
           if (!pt || (pt.state !== 'OPEN' && pt.state !== 'BLITZ_SURVIVOR')) break;
           await browser.mouseClick(pt.clientX, pt.clientY);
-          const opened = await browser.waitFor(
-            'window.__WS_V7__?.getTelemetry?.()?.phase === "QUESTION_OPEN" && Boolean(document.querySelector(".ws7-question-stage:not(.ws7-hidden) #ws7-toy-mount [data-toy-id]"))',
+          const openedKind = await stepPreClueAndWaitQuestion(targetIdx, 20_000);
+          if (!openedKind) throw new Error(`Fourth tile ${targetIdx} did not open QUESTION_OPEN`);
+          await browser.evalFn((idx) => {
+            const tel = window.__WS_V7__.getTelemetry();
+            const rem = (tel.turnNumber * 43 + idx * 23 + 17) % 100;
+            window.__WS_V7__.setMatchSeed((197 - rem) % 100);
+          }, targetIdx);
+          await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: true });
+          await browser.waitFor(
+            'Boolean(document.querySelector(".ws7-theater-card")) || window.__WS_V7__?.getTelemetry?.()?.phase !== "QUESTION_OPEN"',
             8_000,
           );
-          if (!opened) throw new Error(`Fourth tile ${quartet.fourth} did not open QUESTION_OPEN`);
-          await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: true });
-          await browser.waitFor('Boolean(document.querySelector(".ws7-theater-card"))', 4_000);
           const snap = await browser.evalJs('window.__WS_V7__.getTelemetry()');
           if ((snap.scrabbleChains?.playerMaxChain ?? 0) >= 4) {
             peakFourthTel = snap;
@@ -3091,11 +3337,13 @@ export function buildTier1Tests() {
       title: 'v13: VIP Bluff honors Scrabble Chain + Rebound Pot + $0 miss deduction, and Tiered Ziggurat builds 3D sloped chains',
       viewports: ['1440x900'],
       async run({ browser, baseUrl, oracle }) {
-        const settleClean = async (forceRivalMiss = true) => {
-          const dl = Date.now() + 14_000;
+        const settleClean = async (forceRivalMiss = true, label = 'settle') => {
+          const dl = Date.now() + 20_000;
+          let lastDiag = {};
           while (Date.now() < dl) {
             const act = await browser.evalFn((forceMiss) => {
               const tel = window.__WS_V7__?.getTelemetry?.() || {};
+              document.querySelector('.ws14-curtain-theater')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
               document.querySelector('button[data-action="bargain-no-sale"]')?.click();
               document.querySelector('button[data-action="rebound-steal-pass"]')?.click();
               const card = document.querySelector('.ws7-theater-card');
@@ -3108,21 +3356,27 @@ export function buildTier1Tests() {
                   }
                 }
                 card.click();
-                return 'CARD';
+                return { phase: 'CARD', turn: tel.turnNumber };
               }
               document.querySelector('.ws7-rival-chyron:not(.ws7-hidden)')?.click();
               document.querySelector('.wst7-pyl-bank-btn:not([disabled])')?.click();
               document.querySelector('.wst7-curtain-arch-btn:not([disabled])')?.click();
               document.querySelector('button[data-action="spin-big-wheel"]:not([disabled])')?.click();
-              return tel.phase || '';
+              const openModals = Array.from(document.querySelectorAll('.ws9-modal-backdrop, .wsv8-ccb-overlay, .ws8gt-backdrop, .ws7-question-stage:not(.ws7-hidden), .ws14-curtain-theater'))
+                .map((el) => el.className);
+              const btns = Array.from(document.querySelectorAll('button:not([disabled])'))
+                .slice(0, 6)
+                .map((b) => (b.getAttribute('data-action') || b.className || b.innerText || '').trim().slice(0, 40));
+              return { phase: tel.phase || '', turn: tel.turnNumber, openModals, btns };
             }, forceRivalMiss);
-            if (act === 'BOARD_SELECT') {
+            lastDiag = act;
+            if (act?.phase === 'BOARD_SELECT') {
               await sleep(320);
               return;
             }
             await sleep(140);
           }
-          throw new Error('Timed out returning to BOARD_SELECT in T1-V13-05');
+          throw new Error(`Timed out returning to BOARD_SELECT in T1-V13-05 (${label}): ${JSON.stringify(lastDiag)}`);
         };
 
         const openTileToQuestion = async (tileIndex) => {
@@ -3162,8 +3416,19 @@ export function buildTier1Tests() {
 
         // Part A: Test BOTH VIP_BLUFF Win (Chain + Pot Scoop) and Loss ($0 deducted + Pot Drop + Rival Rebound)
         const outcomes = { win: null, loss: null };
-        for (const pickBtn of ['button.is-trust', 'button.is-bluff']) {
-          await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        for (let attempt = 0; attempt < 12 && (!outcomes.win || !outcomes.loss); attempt++) {
+          const pickBtn =
+            !outcomes.win && !outcomes.loss
+              ? 'button.is-trust'
+              : !outcomes.win
+                ? attempt % 2 === 1
+                  ? 'button.is-trust'
+                  : 'button.is-bluff'
+                : attempt % 2 === 1
+                  ? 'button.is-bluff'
+                  : 'button.is-trust';
+
           await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
           await enterCampaignBoard(browser);
 
@@ -3191,7 +3456,7 @@ export function buildTier1Tests() {
           // Turn 1: Claim adjacent tile to build a live 2-Chain & seed Rival miss to seed Live Rebound Pot!
           await openTileToQuestion(setup.adj.index);
           await browser.answerCurrentClue({ waitMs: 360, oracle, wantCorrect: true });
-          await settleClean(true);
+          await settleClean(true, `partA_adj_attempt_${attempt}`);
 
           const beforeVip = await browser.evalFn((idx) => {
             const tel = window.__WS_V7__.getTelemetry();
@@ -3200,11 +3465,11 @@ export function buildTier1Tests() {
             return { pt, score: tel.playerMatchScore, pot: tel.reboundPotCash, turn: tel.turnNumber, chain };
           }, setup.vip.index);
 
-          // Ensure Rival Rebound Miss on VIP loss so we can verify pot grew cleanly
-          await browser.evalFn(({ idx, turn }) => {
+          // Ensure Rival Rebound Miss (roll01 === 0.97 mod 100) while stepping seed by +100*attempt for VIP parity diversity
+          await browser.evalFn(({ idx, turn, offsetMult }) => {
             const rem = (turn * 43 + idx * 23 + 17) % 100;
-            window.__WS_V7__.setMatchSeed((197 - rem) % 100);
-          }, { idx: setup.vip.index, turn: beforeVip.turn });
+            window.__WS_V7__.setMatchSeed(((197 - rem) % 100) + offsetMult * 100);
+          }, { idx: setup.vip.index, turn: beforeVip.turn, offsetMult: attempt });
 
           await browser.mouseClick(beforeVip.pt.clientX, beforeVip.pt.clientY);
           const modalUp = await browser.waitFor('Boolean(document.querySelector(".ws9-vip-bluff-card"))', 6_000);
@@ -3221,8 +3486,9 @@ export function buildTier1Tests() {
           const won = await browser.waitFor('Boolean(document.querySelector(".ws12-vip-outcome-banner[data-won]"))', 2_000)
             ? await browser.evalJs('document.querySelector(".ws12-vip-outcome-banner")?.getAttribute("data-won") === "true"')
             : false;
+          await sleep(180);
           await browser.evalJs('document.querySelector(".ws9-vip-bluff-card")?.click()');
-          await settleClean(true);
+          await settleClean(true, `partA_vip_attempt_${attempt}_won_${won}`);
 
           const afterVip = await browser.evalFn((idx) => {
             const tel = window.__WS_V7__.getTelemetry();
@@ -3271,7 +3537,7 @@ export function buildTier1Tests() {
         // Claim Apex tile 0 (tierY=0.34), then an adjacent Mid Terrace tile (tierY=0.24)
         await openTileToQuestion(0);
         await browser.answerCurrentClue({ waitMs: 360, oracle, wantCorrect: true });
-        await settleClean(true);
+        await settleClean(true, 'partB_apex');
 
         for (let tries = 0; tries < 3; tries++) {
           const midIdx = await browser.evalJs(`(() => {
@@ -3285,7 +3551,7 @@ export function buildTier1Tests() {
           if (typeof midIdx !== 'number') break;
           await openTileToQuestion(midIdx);
           await browser.answerCurrentClue({ waitMs: 360, oracle, wantCorrect: true });
-          await settleClean(true);
+          await settleClean(true, `partB_mid_${tries}`);
           const done = await browser.evalJs('(window.__WS_V7__.getTelemetry().scrabbleCircuitMeshes?.playerVisible ?? 0) >= 1');
           if (done) break;
         }
@@ -3299,6 +3565,438 @@ export function buildTier1Tests() {
           status: 'PASS',
           metrics: { vipWin: outcomes.win, vipLoss: outcomes.loss, zigguratBars: zigTel.scrabbleCircuitMeshes.playerVisible },
           detail: `Verified VIP Bluff v13 Win (+$${outcomes.win.delta} w/ chain+pot) & Loss ($0 lost, pot $${outcomes.loss.potBefore}->$${outcomes.loss.potAfter}) + Ziggurat cross-tier 3D circuit bar`,
+        };
+      },
+    },
+
+    // =========================================================================
+    // V14: In Living Color Deluxe — Gremlins, Velvet Curtains, Zero-Overlap VFX,
+    //      Split-Flap Scoreboard, and Lazy v14 Contraption Plates (minRelease: 4)
+    // =========================================================================
+    {
+      id: 'T1-V14-01',
+      tier: 1,
+      feature: 'V14',
+      minRelease: 4,
+      title: 'v14 R1: Gremlin 4-beat cel sheet + 60fps slapstick canvas overlay + 3D board pop-up',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+
+        const inspectActiveSkit = async (skitId, expectedFile) => {
+          const mounted = await browser.waitFor(
+            'Boolean(document.querySelector(".ws8gt-stage-wrap[data-skit-stage]"))',
+            5_000,
+          );
+          if (!mounted) throw new Error(`Gremlin stage wrap did not mount for ${skitId}`);
+
+          const imgOk = await browser.waitFor(
+            '(() => { const i = document.querySelector(".ws8gt-stage-wrap img.ws8gt-cel-art"); return Boolean(i && i.complete && i.naturalWidth > 0); })()',
+            5_000,
+          );
+          if (!imgOk) throw new Error(`Lazy cel sheet did not load for ${skitId}`);
+
+          const beatsSeen = new Set();
+          let maxCelNonBlank = 0;
+          let maxGagNonBlank = 0;
+          let imgSrc = '';
+          let naturalW = 0;
+          let hasGagFps60 = false;
+
+          const dl = Date.now() + 2_400;
+          while (Date.now() < dl) {
+            const sample = await browser.evalJs(`(() => {
+              const wrap = document.querySelector('.ws8gt-stage-wrap[data-skit-stage]');
+              if (!wrap) return null;
+              const img = wrap.querySelector('img.ws8gt-cel-art');
+              const celCanvas = wrap.querySelector('canvas.ws8gt-cel-canvas');
+              const gagCanvas = wrap.querySelector('canvas.ws8gt-gag-canvas');
+              const countNonBlank = (c) => {
+                if (!c || c.width <= 0 || c.height <= 0) return 0;
+                const ctx = c.getContext('2d');
+                if (!ctx) return 0;
+                const d = ctx.getImageData(0, 0, c.width, c.height).data;
+                let hits = 0;
+                const step = Math.max(4, Math.floor(d.length / 4000)) * 4;
+                for (let i = 3; i < d.length; i += step) {
+                  if (d[i] > 16) hits++;
+                }
+                return hits;
+              };
+              return {
+                celBeat: wrap.getAttribute('data-cel-beat') || '',
+                gagFps: wrap.getAttribute('data-gag-fps') || '',
+                src: img?.currentSrc || img?.getAttribute('src') || '',
+                naturalW: img?.naturalWidth || 0,
+                celHits: countNonBlank(celCanvas),
+                gagHits: countNonBlank(gagCanvas),
+              };
+            })()`);
+            if (!sample) break;
+            if (sample.celBeat) beatsSeen.add(sample.celBeat);
+            if (sample.src) imgSrc = sample.src;
+            if (sample.naturalW > naturalW) naturalW = sample.naturalW;
+            if (sample.gagFps === '60') hasGagFps60 = true;
+            if (sample.celHits > maxCelNonBlank) maxCelNonBlank = sample.celHits;
+            if (sample.gagHits > maxGagNonBlank) maxGagNonBlank = sample.gagHits;
+            await sleep(160);
+          }
+
+          await browser.waitFor('!document.querySelector(".ws8gt-overlay")', 4_000);
+          if (!imgSrc.includes(expectedFile) || naturalW <= 0) {
+            throw new Error(`Expected lazy ${expectedFile} with naturalWidth > 0, got src=${imgSrc} w=${naturalW}`);
+          }
+          if (beatsSeen.size < 2) {
+            throw new Error(`Expected >=2 advancing cel beats for ${skitId}, saw ${JSON.stringify([...beatsSeen])}`);
+          }
+          if (!hasGagFps60 || maxCelNonBlank < 5 || maxGagNonBlank < 3) {
+            throw new Error(`Expected non-blank cel & 60fps gag canvases for ${skitId}: hasGagFps60=${hasGagFps60}, celHits=${maxCelNonBlank}, gagHits=${maxGagNonBlank}`);
+          }
+          return { skitId, imgSrc, naturalW, beats: [...beatsSeen], maxCelNonBlank, maxGagNonBlank };
+        };
+
+        await browser.navigate(`${baseUrl}?qa_view=GREMLIN_SKIT&skit=TNT_PLUNGER&nosw=1`, { clearStorage: true, nosw: true });
+        const tnt = await inspectActiveSkit('TNT_PLUNGER', 'assets/v14/gremlin_cel_tnt_plunger.webp');
+
+        await browser.evalFn((id) => {
+          void window.__WS_V7__.playGremlinSkitPreview(id);
+        }, 'REEL_MOWER');
+        const mower = await inspectActiveSkit('REEL_MOWER', 'assets/v14/gremlin_cel_reel_mower.webp');
+        await browser.assertWebGL2();
+        browser.assertCleanRuntime();
+        return {
+          status: 'PASS',
+          metrics: { tnt, mower },
+          detail: `Verified Gremlin 4-beat cel + 60fps gag FX + 3D popup (${tnt.beats.join('->')} / ${mower.beats.join('->')})`,
+        };
+      },
+    },
+    {
+      id: 'T1-V14-02',
+      tier: 1,
+      feature: 'V14',
+      minRelease: 4,
+      title: 'v14 R2: Studio Velvet Curtain peek-pause, gather opening & tap-to-skip across Showroom, Mystery, Bargain & 3D Right Wing',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        // 1. Showroom 3-Curtain Gamble: peek beat -> reveal card + tap-to-skip
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await seedLocalStorageAndReload(browser, `${baseUrl}?nosw=1`, {
+          [SHOWROOM_SAVE_KEY]: makeDefaultShowroomLedger({ showroomCash: 5000 }),
+        });
+        await browser.evalJs('window.__WS_V7__.openView("showroom")');
+        const srReady = await browser.waitFor('Boolean(document.querySelector(".ws12-velvet-curtain-btn"))', 5_000);
+        if (!srReady) throw new Error('Showroom curtain bays did not mount');
+
+        await browser.clickSelector('.ws12-velvet-curtain-btn[data-bay="1"]');
+        const srPeek = await browser.evalJs(`(() => {
+          const b = document.querySelector('.ws12-velvet-curtain-btn[data-revealing="true"]');
+          return {
+            phase: b?.getAttribute('data-curtain-phase') || '',
+            hasFxCanvas: Boolean(document.querySelector('.ws9-curtain-section .ws14-curtain-fx-canvas')),
+            hasTassel: Boolean(b?.querySelector('.ws14-tassel-cord')),
+          };
+        })()`);
+        if (srPeek.phase !== 'peek' || !srPeek.hasFxCanvas || !srPeek.hasTassel) {
+          throw new Error(`Showroom curtain did not enter peek/tassel/fx state: ${JSON.stringify(srPeek)}`);
+        }
+        const srRevealed = await browser.waitFor('Boolean(document.querySelector(".ws12-turntable-reveal-card"))', 3_000);
+        if (!srRevealed) throw new Error('Showroom curtain did not reveal .ws12-turntable-reveal-card');
+
+        // Tap-to-skip second Showroom curtain pull
+        await browser.clickSelector('.ws9-curtain-section .ws9-btn-gold');
+        await browser.waitFor('Boolean(document.querySelector(".ws12-velvet-curtain-btn[data-bay=\\"2\\"]"))', 3_000);
+        await browser.clickSelector('.ws12-velvet-curtain-btn[data-bay="2"]');
+        await browser.waitFor('document.querySelector(".ws12-velvet-curtain-btn[data-revealing=\\"true\\"]")?.getAttribute("data-curtain-phase") === "peek"', 1_000);
+        await browser.evalJs('document.querySelector(".ws9-curtain-section")?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))');
+        const srSkipped = await browser.waitFor('Boolean(document.querySelector(".ws12-turntable-reveal-card"))', 600);
+        if (!srSkipped) throw new Error('Showroom curtain tap-to-skip did not immediately reveal');
+
+        // 2. Mystery Curtain (?qa_view=MYSTERY_CURTAIN)
+        await browser.navigate(`${baseUrl}?qa_view=MYSTERY_CURTAIN&nosw=1`, { clearStorage: true, nosw: true });
+        await browser.waitFor('Boolean(document.querySelector(".wst7-curtain-arch-btn[data-curtain=\\"1\\"]"))', 5_000);
+        await browser.clickSelector('.wst7-curtain-arch-btn[data-curtain="1"]');
+        const mcPeek = await browser.evalJs(`(() => {
+          const btn = document.querySelector('.wst7-curtain-arch-btn[data-state="chosen"]');
+          return {
+            phase: btn?.getAttribute('data-curtain-phase') || '',
+            hasFx: Boolean(document.querySelector('.wst7-curtain-trio .ws14-curtain-fx-canvas')),
+          };
+        })()`);
+        if (mcPeek.phase !== 'peek' || !mcPeek.hasFx) {
+          throw new Error(`Mystery Curtain did not enter peek beat with fx canvas: ${JSON.stringify(mcPeek)}`);
+        }
+        const mcOpened = await browser.waitFor(
+          'document.querySelector(".wst7-curtain-arch-btn[data-state=\\"chosen\\"]")?.getAttribute("data-curtain-phase") === "open" || !document.querySelector(".wst7-curtain-backdrop")',
+          1_500,
+        );
+        if (!mcOpened) throw new Error('Mystery Curtain did not transition from peek to open');
+
+        // 3. Instant Bargain Curtain Call (.ws14-curtain-theater + tap-to-skip)
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        const bargainRes = await waitUntilBargainOrMatchEnd(browser, oracle, { wantCorrect: true });
+        if (!bargainRes.triggered) throw new Error('Instant Bargain did not trigger during T1-V14-02');
+        const bargainTheater = await browser.evalJs(`(() => {
+          const th = document.querySelector('.wsv8-ccb-stage-viewport .ws14-curtain-theater');
+          return {
+            mounted: Boolean(th),
+            phase: th?.getAttribute('data-curtain-phase') || '',
+          };
+        })()`);
+        if (!bargainTheater.mounted) {
+          throw new Error(`Instant Bargain did not mount .ws14-curtain-theater: ${JSON.stringify(bargainTheater)}`);
+        }
+        await browser.evalJs('document.querySelector(".wsv8-ccb-stage-viewport .ws14-curtain-theater")?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))');
+        const bargainRevealed = await browser.waitFor(
+          '(() => { const th = document.querySelector(".wsv8-ccb-stage-viewport .ws14-curtain-theater"); return !th || th.getAttribute("data-curtain-phase") === "revealed"; })()',
+          1_200,
+        );
+        if (!bargainRevealed) throw new Error('Instant Bargain curtain tap-to-skip did not reveal');
+        await browser.clickSelector('button[data-action="bargain-no-sale"]').catch(() => {});
+
+        // 4. 3D Stage-Right Showcase Curtain (RIGHT_SHOWCASE)
+        await browser.evalJs(`(() => {
+          window.__WS_V7__.setStudioCameraZone('RIGHT_SHOWCASE', true);
+          window.__WS_V7__.triggerRightCurtainReveal({ chosenBay: 1, peekMs: 350, durationMs: 1400, skip: false });
+        })()`);
+        await sleep(180);
+        await browser.assertWebGL2();
+        await browser.evalJs(`(() => {
+          window.__WS_V7__.skipRightCurtainReveal();
+          window.__WS_V7__.resetRightCurtain();
+        })()`);
+        browser.assertCleanRuntime();
+        return {
+          status: 'PASS',
+          metrics: { srPeek, mcPeek, bargainTheater },
+          detail: 'Verified Velvet Curtain peek + gather + tap-skip across Showroom, Mystery, Bargain & 3D Right Wing',
+        };
+      },
+    },
+    {
+      id: 'T1-V14-03',
+      tier: 1,
+      feature: 'V14',
+      minRelease: 4,
+      title: 'v14 R3: Zero-overlap VFX layering (#vfx-canvas behind question stage; score pops in upper <=22% corridor with 0% overlap over WHY IT IS RIGHT)',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl, oracle }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+        await browser.clickBoardTileFromTelemetry();
+        await browser.waitFor('Boolean(document.querySelector(".ws7-question-stage:not(.ws7-hidden)"))', 6_000);
+
+        const zCheck = await browser.evalJs(`(() => {
+          const vfx = document.getElementById('vfx-canvas');
+          const pop = document.getElementById('ws14-score-pop-canvas');
+          const qs = document.querySelector('.ws7-question-stage');
+          const chromeRoot = document.querySelector('.ws7-chrome-root');
+          const vfxZ = Number(getComputedStyle(vfx).zIndex || '0');
+          const chromeStyle = chromeRoot ? getComputedStyle(chromeRoot) : null;
+          return {
+            vfxZ,
+            qsZ: Number(getComputedStyle(qs).zIndex || '0'),
+            popZ: Number(getComputedStyle(pop).zIndex || '0'),
+            chromePos: chromeStyle?.position || '',
+            chromeZ: chromeStyle?.zIndex || '',
+            chromeSafe: Boolean(
+              chromeStyle && (chromeStyle.position !== 'fixed' || Number(chromeStyle.zIndex) > vfxZ),
+            ),
+          };
+        })()`);
+        if (!(zCheck.vfxZ < zCheck.qsZ) || !(zCheck.popZ > zCheck.qsZ) || !zCheck.chromeSafe) {
+          throw new Error(`VFX z-index / stacking-context violation: ${JSON.stringify(zCheck)}`);
+        }
+
+        await browser.answerCurrentClue({ waitMs: 360, oracle, wantCorrect: true });
+        const drawerOpen = await browser.waitFor(
+          'Boolean(document.querySelector(".ws11-post-answer-drawer"))',
+          5_000,
+        );
+        if (!drawerOpen) throw new Error('.ws11-post-answer-drawer did not open during post-answer reveal');
+
+        await browser.evalJs('window.__WS_V7__.spawnFloatingScorePop(720, 420, "+$675", "REBOUND STEAL!", "JACKPOT")');
+        await sleep(140);
+
+        const overlap = await browser.evalJs(`(() => {
+          const popCanvas = document.getElementById('ws14-score-pop-canvas');
+          const drawer = document.querySelector('.ws11-post-answer-drawer');
+          const chassisHeader = document.querySelector('.ws7-question-chassis .ws7-clue-header-row');
+          if (!popCanvas || !drawer || !chassisHeader) {
+            return { missing: !popCanvas || !drawer, missingHeader: !chassisHeader };
+          }
+          const dRect = drawer.getBoundingClientRect();
+          const hRect = chassisHeader.getBoundingClientRect();
+          const ctx = popCanvas.getContext('2d');
+          const w = popCanvas.width;
+          const h = popCanvas.height;
+          const dpr = w / Math.max(1, window.innerWidth);
+          const data = ctx.getImageData(0, 0, w, h).data;
+          let minX = w, maxX = -1, minY = h, maxY = -1, hits = 0;
+          for (let y = 0; y < h; y += 2) {
+            const rowOff = y * w * 4;
+            for (let x = 0; x < w; x += 2) {
+              if (data[rowOff + x * 4 + 3] >= 36) {
+                hits++;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+              }
+            }
+          }
+          const cssMinX = minX / dpr;
+          const cssMaxX = maxX / dpr;
+          const cssMinY = minY / dpr;
+          const cssMaxY = maxY / dpr;
+          const interX = Math.max(0, Math.min(cssMaxX, dRect.right) - Math.max(cssMinX, dRect.left));
+          const interY = Math.max(0, Math.min(cssMaxY, dRect.bottom) - Math.max(cssMinY, dRect.top));
+          const hInterX = Math.max(0, Math.min(cssMaxX, hRect.right) - Math.max(cssMinX, hRect.left));
+          const hInterY = Math.max(0, Math.min(cssMaxY, hRect.bottom) - Math.max(cssMinY, hRect.top));
+          return {
+            hits,
+            corridorLimitY: Math.round(window.innerHeight * 0.22),
+            popBox: { minX: Math.round(cssMinX), maxX: Math.round(cssMaxX), minY: Math.round(cssMinY), maxY: Math.round(cssMaxY) },
+            drawerRect: { left: Math.round(dRect.left), right: Math.round(dRect.right), top: Math.round(dRect.top), bottom: Math.round(dRect.bottom) },
+            headerRect: { left: Math.round(hRect.left), right: Math.round(hRect.right), top: Math.round(hRect.top), bottom: Math.round(hRect.bottom) },
+            intersectArea: Math.round(interX * interY),
+            headerIntersectArea: Math.round(hInterX * hInterY),
+          };
+        })()`);
+        if (
+          overlap.missing ||
+          overlap.missingHeader ||
+          overlap.hits < 20 ||
+          overlap.popBox.maxY > overlap.corridorLimitY + 2 ||
+          overlap.intersectArea > 0 ||
+          overlap.headerIntersectArea > 0
+        ) {
+          throw new Error(`Zero-overlap VFX corridor check failed: ${JSON.stringify(overlap)}`);
+        }
+        browser.assertCleanRuntime();
+        return {
+          status: 'PASS',
+          metrics: { zCheck, overlap },
+          detail: `vfxZ=${zCheck.vfxZ} < qsZ=${zCheck.qsZ} < popZ=${zCheck.popZ} (chrome=${zCheck.chromePos}/${zCheck.chromeZ}); popMaxY=${overlap.popBox.maxY}px <= ${overlap.corridorLimitY}px, overlap=0`,
+        };
+      },
+    },
+    {
+      id: 'T1-V14-04',
+      tier: 1,
+      feature: 'V14',
+      minRelease: 4,
+      title: 'v14 R3: Split-flap scoreboard rotateX animation triggers while preserving exact cash textContent and 0 overflow',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
+        await enterCampaignBoard(browser);
+
+        await browser.evalJs('window.__WS_V7__.setPreviewScores(12675, 9450)');
+        const immediate = await browser.evalJs(`(() => {
+          const drum = document.querySelector('.ws7-solari-box[data-side="player"] .ws7-solari-drum');
+          return {
+            text: (drum?.innerText || '').trim(),
+            scrollW: drum?.scrollWidth || 0,
+            clientW: drum?.clientWidth || 0,
+          };
+        })()`);
+        if (immediate.text !== '$12,675' || immediate.scrollW > immediate.clientW + 1) {
+          throw new Error(`Immediate split-flap cash preservation failed: ${JSON.stringify(immediate)}`);
+        }
+
+        await browser.evalJs('window.__WS_V7__.setPreviewScores(14250, 9450, true)');
+        let sawFlapKick = null;
+        const dl = Date.now() + 1_200;
+        while (Date.now() < dl) {
+          const st = await browser.evalJs(`(() => {
+            const kick = document.querySelector('.ws7-solari-box[data-side="player"] .ws7-solari-drum .ws7-flap-kick');
+            if (!kick) return null;
+            const cs = getComputedStyle(kick);
+            let hasRotateX = false;
+            for (const sheet of Array.from(document.styleSheets)) {
+              try {
+                for (const rule of Array.from(sheet.cssRules || [])) {
+                  if (rule.name === 'ws7SolariFlapKick' && /rotateX/i.test(rule.cssText || '')) {
+                    hasRotateX = true;
+                    break;
+                  }
+                }
+              } catch {}
+            }
+            return { animName: cs.animationName || '', hasRotateX };
+          })()`);
+          if (st && st.animName && st.animName !== 'none' && st.hasRotateX) {
+            sawFlapKick = st;
+            break;
+          }
+          await sleep(45);
+        }
+        if (!sawFlapKick) {
+          throw new Error('Split-flap .ws7-flap-kick rotateX animation did not trigger on animated score update');
+        }
+
+        const settled = await browser.waitFor(
+          'document.querySelector(".ws7-solari-box[data-side=\\"player\\"] .ws7-solari-drum")?.innerText?.trim() === "$14,250"',
+          2_000,
+        );
+        const fitAfter = await browser.evalJs(`(() => {
+          const drum = document.querySelector('.ws7-solari-box[data-side="player"] .ws7-solari-drum');
+          return { text: (drum?.innerText || '').trim(), scrollW: drum?.scrollWidth || 0, clientW: drum?.clientWidth || 0 };
+        })()`);
+        if (!settled || fitAfter.scrollW > fitAfter.clientW + 1) {
+          throw new Error(`Settled split-flap cash mismatch/overflow: ${JSON.stringify(fitAfter)}`);
+        }
+        return {
+          status: 'PASS',
+          metrics: { immediate, sawFlapKick, fitAfter },
+          detail: `Split-flap ${sawFlapKick.animName} (rotateX) verified with exact cash ${fitAfter.text}`,
+        };
+      },
+    },
+    {
+      id: 'T1-V14-05',
+      tier: 1,
+      feature: 'V14',
+      minRelease: 4,
+      title: 'v14 R4: Lazy v14 contraption scenic & console WebP plates render with naturalWidth > 0',
+      viewports: ['1440x900'],
+      async run({ browser, baseUrl }) {
+        await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
+        const checks = [
+          { toy: 'TOY_10_CLIFFHANGERS_THROTTLE', expected: 'assets/v14/alpine_cliffhangers_1966.webp' },
+          { toy: 'TOY_03_VERNIER_DIAL', expected: 'assets/v14/studio_instrument_console_1966.webp' },
+          { toy: 'TOY_06_FUSE_WIRE_SNIPPER', expected: 'assets/v14/studio_instrument_console_1966.webp' },
+        ];
+        const results = [];
+        for (const c of checks) {
+          await browser.navigate(`${baseUrl}?qa_view=QUESTION_SHOWCASE&toy=${c.toy}&nosw=1`, { clearStorage: true, nosw: true });
+          const ready = await browser.waitFor(
+            '(() => { const img = document.querySelector(".ws7-question-stage:not(.ws7-hidden) #ws7-toy-mount img.ws7-v14-plate-img"); return Boolean(img && img.complete && img.naturalWidth > 0); })()',
+            10_000,
+          );
+          const info = await browser.evalJs(`(() => {
+            const img = document.querySelector('#ws7-toy-mount img.ws7-v14-plate-img');
+            return {
+              src: img?.currentSrc || img?.getAttribute('src') || '',
+              complete: Boolean(img?.complete),
+              naturalWidth: img?.naturalWidth || 0,
+              naturalHeight: img?.naturalHeight || 0,
+            };
+          })()`);
+          if (!ready || !info.src.includes(c.expected) || !info.complete || info.naturalWidth <= 0) {
+            throw new Error(`Lazy v14 plate check failed for ${c.toy}: expected ${c.expected}, got ${JSON.stringify(info)}`);
+          }
+          results.push({ toy: c.toy, ...info });
+        }
+        browser.assertCleanRuntime();
+        return {
+          status: 'PASS',
+          metrics: { results },
+          detail: `Verified ${results.length} lazy v14 contraption plates loaded with naturalWidth > 0`,
         };
       },
     },

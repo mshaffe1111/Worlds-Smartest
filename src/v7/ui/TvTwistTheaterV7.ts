@@ -24,10 +24,17 @@ import type {
   MysteryCurtainOutcomeV7,
 } from '../boards/BoardTwistsEngineV7';
 import {
+  GREMLIN_CEL_SHEET_PATHS_V14,
   GREMLIN_SKIT_ARTWORK_PATHS_V8,
   playGremlinCartoonSkitV8,
   renderPodiumGremlinMarkersHTMLV8,
 } from './GremlinCartoonTheaterV8';
+import {
+  buildSculptedPleatsHtmlV14,
+  ensureVelvetCurtainTheaterStylesV14,
+  mountCurtainSpotlightCanvasV14,
+  type CurtainSpotlightOverlayHandleV14,
+} from './VelvetCurtainTheaterV14';
 
 export { playGremlinCartoonSkitV8, renderPodiumGremlinMarkersHTMLV8 };
 
@@ -960,6 +967,14 @@ export class TvTwistTheaterV7 {
     this.rootEl.dataset.reducedMotion = this.reducedMotion ? 'true' : 'false';
   }
 
+  private isReducedMotion(): boolean {
+    return (
+      this.reducedMotion ||
+      (typeof window !== 'undefined' &&
+        Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches))
+    );
+  }
+
   public isActive(): boolean {
     return this.activeCleanup !== null;
   }
@@ -989,13 +1004,17 @@ export class TvTwistTheaterV7 {
     outcomesPreview?: MysteryCurtainOutcomesPreviewV7,
   ): Promise<1 | 2 | 3> {
     this.cancelActive();
+    ensureVelvetCurtainTheaterStylesV14(document);
     this.callbacks.onStudioWingZoneChange?.('RIGHT_SHOWCASE', false, 'CURTAINS');
     const cards = normalizeThreeCurtains(outcomesPreview);
 
+    const rm = this.isReducedMotion();
     const runPromise = new Promise<1 | 2 | 3>((resolve) => {
       let picked: 1 | 2 | 3 | null = null;
       let canFastAdvance = false;
       let finished = false;
+      let rafId: number | null = null;
+      let spotlightFx: CurtainSpotlightOverlayHandleV14 | null = null;
       const timers: number[] = [];
 
       const overlay = document.createElement('section');
@@ -1040,9 +1059,19 @@ export class TvTwistTheaterV7 {
 
       const archButtons: HTMLButtonElement[] = [];
 
+      const stopFx = (): void => {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        spotlightFx?.dispose();
+        spotlightFx = null;
+      };
+
       const finishWith = (choice: 1 | 2 | 3): void => {
         if (finished) return;
         finished = true;
+        stopFx();
         for (const t of timers) window.clearTimeout(t);
         timers.length = 0;
         window.removeEventListener('keydown', onKeyDown);
@@ -1061,14 +1090,19 @@ export class TvTwistTheaterV7 {
         this.callbacks.onUiTapSfx?.();
         this.callbacks.onCurtainOpenSfx?.(choice, chosenCard.kind);
 
+        const peekDelay = rm ? 100 : 350;
+        const revealHoldMs = rm ? 780 : 1400;
+
         archButtons.forEach((btn, idx) => {
           const num = (idx + 1) as 1 | 2 | 3;
           const peekTag = btn.querySelector<HTMLElement>('.wst7-alcove-peek-tag');
           if (num === choice) {
             btn.dataset.state = 'chosen';
+            btn.dataset.curtainPhase = rm ? 'open' : 'peek';
             if (peekTag) peekTag.textContent = '★ YOUR PICK ★';
           } else {
             btn.disabled = true;
+            btn.dataset.curtainPhase = 'closed';
             if (peekTag) peekTag.textContent = `BEHIND #${num}`;
           }
         });
@@ -1077,20 +1111,61 @@ export class TvTwistTheaterV7 {
         apronPrimary.textContent = formatOrphanProof(chosenCard.fullHeadline);
         apronSecondary.textContent = formatOrphanProof(chosenCard.fullDetail);
 
-        // Monty Hall peek of the other two doors 300ms later!
-        const peekDelay = this.reducedMotion ? 120 : 300;
+        if (!rm) {
+          spotlightFx = mountCurtainSpotlightCanvasV14(trio, {
+            reducedMotion: false,
+            maxParticles: 24,
+          });
+          spotlightFx.setIntensity(0.4);
+          spotlightFx.pulseBurst(choice === 1 ? 0.18 : choice === 2 ? 0.5 : 0.82, 0.52);
+
+          const chosenBtn = archButtons[choice - 1];
+          const leftTassel = chosenBtn?.querySelector<HTMLElement>('.wst7-tassel-left');
+          const rightTassel = chosenBtn?.querySelector<HTMLElement>('.wst7-tassel-right');
+          const startTs = performance.now();
+
+          const tick = (now: number): void => {
+            if (finished) return;
+            const elapsed = Math.max(0, now - startTs);
+            const tSec = elapsed / 1000;
+            const peekOsc = Math.exp(-3.2 * tSec) * Math.sin(tSec * 14) * 10;
+            const openOsc =
+              elapsed >= peekDelay
+                ? Math.exp(-2.6 * ((elapsed - peekDelay) / 1000)) *
+                  Math.sin(((elapsed - peekDelay) / 1000) * 11.5) *
+                  19
+                : 0;
+            const swing = peekOsc + openOsc;
+            if (leftTassel) leftTassel.style.setProperty('--wst7-tassel-deg', `${(-swing).toFixed(2)}deg`);
+            if (rightTassel) rightTassel.style.setProperty('--wst7-tassel-deg', `${swing.toFixed(2)}deg`);
+            const irisProg =
+              elapsed < peekDelay
+                ? 0.22 + (elapsed / peekDelay) * 0.24
+                : 0.46 + Math.min(1, (elapsed - peekDelay) / Math.max(1, revealHoldMs - peekDelay)) * 0.54;
+            trio.style.setProperty('--wst7-iris-prog', irisProg.toFixed(3));
+            spotlightFx?.setIntensity(irisProg);
+            rafId = window.requestAnimationFrame(tick);
+          };
+          rafId = window.requestAnimationFrame(tick);
+        }
+
+        // Crisp 0.35s peek suspense beat -> full bunching open + Monty Hall peek on other 2 bays
         timers.push(
           window.setTimeout(() => {
+            if (finished) return;
             archButtons.forEach((btn, idx) => {
-              if (idx + 1 !== choice) {
+              if (idx + 1 === choice) {
+                btn.dataset.curtainPhase = 'open';
+              } else {
                 btn.dataset.state = 'peek';
+                btn.dataset.curtainPhase = 'peek';
               }
             });
+            spotlightFx?.pulseBurst(choice === 1 ? 0.18 : choice === 2 ? 0.5 : 0.82, 0.44);
             canFastAdvance = true;
           }, peekDelay),
         );
 
-        const revealHoldMs = this.reducedMotion ? 1100 : 1450;
         timers.push(
           window.setTimeout(() => {
             overlay.dataset.exiting = 'true';
@@ -1105,6 +1180,7 @@ export class TvTwistTheaterV7 {
         btn.className = 'wst7-curtain-arch-btn';
         btn.dataset.curtain = String(card.curtainNumber);
         btn.dataset.state = 'closed';
+        btn.dataset.curtainPhase = 'closed';
         btn.setAttribute('aria-label', `Pick Mystery Curtain Number ${card.curtainNumber}`);
 
         btn.innerHTML = `
@@ -1119,9 +1195,11 @@ export class TvTwistTheaterV7 {
           </div>
           <div class="wst7-curtain-drapes" aria-hidden="true">
             <div class="wst7-drape-panel wst7-drape-left">
+              ${buildSculptedPleatsHtmlV14(4)}
               <span class="wst7-drape-tassel wst7-tassel-left"></span>
             </div>
             <div class="wst7-drape-panel wst7-drape-right">
+              ${buildSculptedPleatsHtmlV14(4)}
               <span class="wst7-drape-tassel wst7-tassel-right"></span>
             </div>
           </div>
@@ -1171,6 +1249,7 @@ export class TvTwistTheaterV7 {
 
       this.activeCleanup = () => {
         finished = true;
+        stopFx();
         for (const t of timers) window.clearTimeout(t);
         timers.length = 0;
         window.removeEventListener('keydown', onKeyDown);
@@ -1321,6 +1400,7 @@ export class TvTwistTheaterV7 {
     const isAutoCpu = Boolean(opts?.autoCpuName && opts.autoCpuName.trim().length > 0);
     const cpuDisplayName = opts?.autoCpuName?.trim() || 'CHAMPION';
 
+    const rm = this.isReducedMotion();
     const runPromise = new Promise<BigWheelSpinResultV7>((resolve) => {
       let wheelAngleDeg = rng() * 360;
       let angularVelDeg = 0;
@@ -1583,10 +1663,10 @@ export class TvTwistTheaterV7 {
         );
 
         const holdMs = isAutoCpu
-          ? this.reducedMotion
+          ? rm
             ? 320
             : 520
-          : this.reducedMotion
+          : rm
             ? 650
             : 1050;
         timers.push(
@@ -1609,7 +1689,7 @@ export class TvTwistTheaterV7 {
 
           // Authentic bearing drag + dramatic peg slowdown crawl near stop
           const speed = Math.abs(angularVelDeg);
-          const baseFriction = isAutoCpu ? 2.45 : this.reducedMotion ? 2.8 : 1.28;
+          const baseFriction = isAutoCpu ? 2.45 : rm ? 2.8 : 1.28;
           const lowSpeedDrag = speed < 150 ? 1.55 : 1.0;
           angularVelDeg *= Math.exp(-baseFriction * lowSpeedDrag * dt);
 
@@ -1794,7 +1874,7 @@ export class TvTwistTheaterV7 {
         timers.push(
           window.setTimeout(() => {
             launchSpin(1240 + rng() * 420);
-          }, this.reducedMotion ? 80 : 180),
+          }, rm ? 80 : 180),
         );
       } else {
         overlay.tabIndex = -1;
@@ -1833,7 +1913,7 @@ export class TvTwistTheaterV7 {
 
       void playGremlinCartoonSkitV8(this.rootEl, {
         ...input,
-        reducedMotion: input.reducedMotion ?? this.reducedMotion,
+        reducedMotion: input.reducedMotion ?? this.isReducedMotion(),
         onPlayFoghorn: input.onPlayFoghorn ?? (() => this.callbacks.onGremlinZonkSfx?.()),
         onPlayBoing: input.onPlayBoing ?? (() => this.callbacks.onGremlinBoingSfx?.()),
         onPlayVoiceSting:
@@ -1861,6 +1941,7 @@ export class TvTwistTheaterV7 {
     const hasExplicitRivalCash =
       typeof opts.rivalCash === 'number' && Number.isFinite(opts.rivalCash);
 
+    const rm = this.isReducedMotion();
     const runPromise = new Promise<PressYourLuckGremlinResultV7>((resolve) => {
       let spinsRemaining = Math.max(1, Math.min(6, Math.floor(opts.spinsEarned || 1)));
       let extraSpinsAwarded = 0;
@@ -2002,9 +2083,12 @@ export class TvTwistTheaterV7 {
 
       const gremlinTvMonitor = document.createElement('div');
       gremlinTvMonitor.className = 'wst7-pyl-gremlin-monitor';
+      const vacCelSrc =
+        GREMLIN_CEL_SHEET_PATHS_V14.CANISTER_VAC ?? GREMLIN_SKIT_ARTWORK_PATHS_V8.CANISTER_VAC;
       gremlinTvMonitor.innerHTML = `
-        <div class="wst7-pyl-gremlin-art-wrap">
-          <img class="wst7-pyl-gremlin-cel" src="${GREMLIN_SKIT_ARTWORK_PATHS_V8.CANISTER_VAC}" alt="" loading="eager" decoding="async" />
+        <div class="wst7-pyl-gremlin-art-wrap" data-cel-sheet="${vacCelSrc}" data-cel-beat="1">
+          <img class="wst7-pyl-gremlin-cel wst7-pyl-gremlin-cel--backing" src="${vacCelSrc}" alt="" loading="eager" decoding="async" />
+          <canvas class="wst7-pyl-gremlin-cel-canvas" aria-hidden="true"></canvas>
           <div class="wst7-pyl-gremlin-crt-glaze" aria-hidden="true"></div>
         </div>
         <div class="wst7-gremlin-standby-bar">
@@ -2019,6 +2103,91 @@ export class TvTwistTheaterV7 {
       const cashValEl = liveMonitor.querySelector<HTMLElement>('.wst7-pyl-cash-val')!;
       const statusLineEl = liveMonitor.querySelector<HTMLElement>('.wst7-pyl-status-line')!;
       const zapTextEl = gremlinTvMonitor.querySelector<HTMLElement>('.wst7-gremlin-standby-zap')!;
+      const pylCelWrapEl = gremlinTvMonitor.querySelector<HTMLElement>('.wst7-pyl-gremlin-art-wrap');
+      const pylCelImgEl = gremlinTvMonitor.querySelector<HTMLImageElement>('.wst7-pyl-gremlin-cel');
+      const pylCelCanvasEl = gremlinTvMonitor.querySelector<HTMLCanvasElement>('.wst7-pyl-gremlin-cel-canvas');
+      let pylCelRafId: number | null = null;
+      let pylCelStarted = false;
+
+      const drawPylGremlinCelFrame = (elapsedMs: number): void => {
+        if (!pylCelCanvasEl || !pylCelImgEl) return;
+        if (!pylCelImgEl.complete || pylCelImgEl.naturalWidth < 16) return;
+        const w = Math.max(180, Math.round(pylCelCanvasEl.clientWidth || 240));
+        const h = Math.max(120, Math.round(pylCelCanvasEl.clientHeight || 160));
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const tw = Math.round(w * dpr);
+        const th = Math.round(h * dpr);
+        if (pylCelCanvasEl.width !== tw || pylCelCanvasEl.height !== th) {
+          pylCelCanvasEl.width = tw;
+          pylCelCanvasEl.height = th;
+        }
+        const ctx = pylCelCanvasEl.getContext('2d');
+        if (!ctx) return;
+
+        const beatIdx = rm ? 3 : Math.min(3, Math.floor(elapsedMs / 160) % 4);
+        if (pylCelWrapEl) pylCelWrapEl.dataset.celBeat = String(beatIdx + 1);
+        const col = beatIdx % 2;
+        const row = beatIdx >= 2 ? 1 : 0;
+        const halfW = pylCelImgEl.naturalWidth / 2;
+        const halfH = pylCelImgEl.naturalHeight / 2;
+        const inset = 5;
+        const sx = col * halfW + inset;
+        const sy = row * halfH + inset;
+        const sw = Math.max(4, halfW - inset * 2);
+        const sh = Math.max(4, halfH - inset * 2);
+
+        const srcAspect = sw / sh;
+        const dstAspect = tw / th;
+        let dw = tw;
+        let dh = th;
+        let dx = 0;
+        let dy = 0;
+        if (srcAspect > dstAspect) {
+          dw = th * srcAspect;
+          dx = (tw - dw) * 0.5;
+        } else {
+          dh = tw / srcAspect;
+          dy = (th - dh) * 0.5;
+        }
+        ctx.clearRect(0, 0, tw, th);
+        ctx.drawImage(pylCelImgEl, sx, sy, sw, sh, dx, dy, dw, dh);
+
+        // Quick turquoise vacuum swirl accent on Beat 2-3
+        if (!rm && (beatIdx === 1 || beatIdx === 2)) {
+          const phase = (elapsedMs * 0.015) % (Math.PI * 2);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(112, 251, 255, 0.72)';
+          ctx.lineWidth = 2.4 * dpr;
+          ctx.beginPath();
+          ctx.ellipse(tw * 0.72, th * 0.45, tw * 0.22, th * 0.12, 0.08, phase, phase + Math.PI * 1.35);
+          ctx.stroke();
+          ctx.restore();
+        }
+      };
+
+      const startPylGremlinCelLoop = (): void => {
+        if (pylCelStarted || finished) return;
+        pylCelStarted = true;
+        const startTs = performance.now();
+        drawPylGremlinCelFrame(0);
+        if (pylCelImgEl && !pylCelImgEl.complete) {
+          pylCelImgEl.addEventListener('load', () => { if (!finished) drawPylGremlinCelFrame(0); }, { once: true });
+        }
+        if (rm) return;
+        const step = (now: number): void => {
+          if (finished || pylCelRafId === null) return;
+          drawPylGremlinCelFrame(now - startTs);
+          pylCelRafId = window.requestAnimationFrame(step);
+        };
+        pylCelRafId = window.requestAnimationFrame(step);
+      };
+      const pylWellObserver =
+        typeof MutationObserver !== 'undefined'
+          ? new MutationObserver(() => {
+              if (centerWell.dataset.mode === 'gremlin') startPylGremlinCelLoop();
+            })
+          : null;
+      pylWellObserver?.observe(centerWell, { attributes: true, attributeFilter: ['data-mode'] });
 
       // Controls Column: Big Red STOP! Plunger + Tactical PASS SPINS TO CHAMP Button
       const controls = document.createElement('div');
@@ -2112,7 +2281,7 @@ export class TvTwistTheaterV7 {
 
       const scheduleNextBounce = (): void => {
         if (finished || state !== 'BOUNCING') return;
-        const intervalMs = isAutoCpu ? 115 : this.reducedMotion ? 220 : Math.max(125, 168 - spinsTaken * 10);
+        const intervalMs = isAutoCpu ? 115 : rm ? 220 : Math.max(125, 168 - spinsTaken * 10);
         bounceTimerId = window.setTimeout(() => {
           if (finished || state !== 'BOUNCING') return;
           // Full uniform 1..11 perimeter step jump (100% of non-self offsets reachable!)
@@ -2140,6 +2309,11 @@ export class TvTwistTheaterV7 {
 
       const cleanupAll = (): void => {
         stopBouncing();
+        pylWellObserver?.disconnect();
+        if (pylCelRafId !== null) {
+          window.cancelAnimationFrame(pylCelRafId);
+          pylCelRafId = null;
+        }
         for (const t of timers) window.clearTimeout(t);
         timers.length = 0;
         window.removeEventListener('keydown', onKeyDown);
@@ -2207,10 +2381,11 @@ export class TvTwistTheaterV7 {
               ? `-40% ZONK! (-$${zapLoss.toLocaleString()})`
               : 'CABLE CHEWED! ($0 ZAPPED)';
           centerWell.dataset.mode = 'gremlin';
+          startPylGremlinCelLoop();
           syncHud(finalHeadline);
           emitGremlinZonk();
           // Resolve cleanly so the caller (`ShowtimeAppV7`) launches the single full Gremlin skit!
-          queueExit(this.reducedMotion ? 320 : 680);
+          queueExit(rm ? 320 : 680);
           return;
         }
 
@@ -2262,7 +2437,7 @@ export class TvTwistTheaterV7 {
         syncHud(hitCopy);
 
         if (spinsRemaining <= 0) {
-          queueExit(isAutoCpu ? (this.reducedMotion ? 380 : 580) : this.reducedMotion ? 600 : 950);
+          queueExit(isAutoCpu ? (rm ? 380 : 580) : rm ? 600 : 950);
           return;
         }
 
@@ -2274,7 +2449,7 @@ export class TvTwistTheaterV7 {
             spinsRemaining = 0;
             finalHeadline = `⚡ ${rivalFullName.toUpperCase()} BANKED +$${netCashDelta.toLocaleString()} & PASSED ${passedSpinsToRival} HOT SPIN${passedSpinsToRival === 1 ? '' : 'S'}!`;
             syncHud(finalHeadline);
-            queueExit(this.reducedMotion ? 380 : 560);
+            queueExit(rm ? 380 : 560);
           } else {
             timers.push(
               window.setTimeout(() => {
@@ -2305,7 +2480,7 @@ export class TvTwistTheaterV7 {
                 : '🔥 4/12 GREMLINS! SPIN OR PASS TO CHAMP!',
             );
             scheduleNextBounce();
-          }, this.reducedMotion ? 360 : 720),
+          }, rm ? 360 : 720),
         );
       };
 
@@ -2321,7 +2496,7 @@ export class TvTwistTheaterV7 {
         finalHeadline = `⚡ ${cashPart}PASSED ${passedSpinsToRival} SPIN${passedSpinsToRival === 1 ? '' : 'S'} TO ${rivalShortName}!`;
         stage.dataset.state = 'passed';
         syncHud(finalHeadline);
-        queueExit(this.reducedMotion ? 450 : 780);
+        queueExit(rm ? 450 : 780);
       };
 
       const onFastFinishTap = (): void => {
@@ -2376,7 +2551,7 @@ export class TvTwistTheaterV7 {
         timers.push(
           window.setTimeout(() => {
             handleStop();
-          }, this.reducedMotion ? 320 : 620),
+          }, rm ? 320 : 620),
         );
       } else {
         overlay.tabIndex = -1;

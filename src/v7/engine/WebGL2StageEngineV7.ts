@@ -66,6 +66,18 @@ export interface FrustumFitResultV7 {
   };
 }
 
+export type QualityTierV14 = 'HIGH' | 'BALANCED' | 'MOBILE_COOL';
+
+export interface QualityGovernorStateV14 {
+  readonly mode: 'AUTO';
+  readonly tier: QualityTierV14;
+  readonly dprScale: number;
+  readonly particleScale: number;
+  readonly shadowsEnabled: boolean;
+  readonly avgFps: number;
+  readonly windowSamples: number;
+}
+
 export interface StageEngineTelemetryV7 {
   readonly fps: number;
   readonly effectiveDpr: number;
@@ -82,6 +94,7 @@ export interface StageEngineTelemetryV7 {
   readonly userZoom: number;
   readonly drawCalls: number;
   readonly triangles: number;
+  readonly qualityTier: QualityTierV14;
 }
 
 export type StageFrameListenerV7 = (dtSec: number, elapsedSec: number) => void;
@@ -224,6 +237,13 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
   private lastBoardMountVisible = true;
   private isDisposed = false;
 
+  // Auto-Quality Governor (`AUTO` default — 60fps desktop, cool >=30fps mobile floor)
+  private qualityTier: QualityTierV14 = 'HIGH';
+  private govEmaFps = 60;
+  private govLowFpsSec = 0;
+  private govHighFpsSec = 0;
+  private govWindowSamples = 0;
+
   constructor(config: WebGL2StageEngineConfigV7) {
     this.container = config.container;
     this.activeStageId = config.initialStageId ?? 'STAGE_01_IBC_DAYTIME_FUNK';
@@ -347,9 +367,96 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     }
   }
 
+  private isCompactMobileViewport(): boolean {
+    const w = this.lastCanvasCssW || (typeof window !== 'undefined' ? window.innerWidth : 1280);
+    return w <= 520;
+  }
+
+  private getQualityDprScale(): number {
+    return this.qualityTier === 'HIGH' ? 1.0 : this.qualityTier === 'BALANCED' ? 0.82 : 0.68;
+  }
+
+  private getQualityParticleScale(): number {
+    return this.qualityTier === 'HIGH' ? 1.0 : this.qualityTier === 'BALANCED' ? 0.7 : 0.45;
+  }
+
   private computeSafeDpr(): number {
     const raw = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-    return Math.min(2.5, Math.max(1.0, raw));
+    const baseCap = this.isCompactMobileViewport() ? Math.min(2.0, raw) : Math.min(2.5, raw);
+    return Math.min(2.5, Math.max(1.0, baseCap * this.getQualityDprScale()));
+  }
+
+  private stepQualityGovernor(dt: number): void {
+    if (dt <= 0 || this.rafId === null) return;
+    const sampleDt = Math.min(dt, 0.25);
+    const instFps = 1 / Math.max(0.004, sampleDt);
+    this.govEmaFps =
+      this.govWindowSamples === 0 ? instFps : this.govEmaFps * 0.92 + instFps * 0.08;
+    this.govWindowSamples = Math.min(360, this.govWindowSamples + 1);
+    if (this.govWindowSamples < 24) return;
+
+    let nextTier: QualityTierV14 = this.qualityTier;
+    if (this.qualityTier === 'HIGH' && this.govEmaFps < 44) {
+      this.govLowFpsSec += sampleDt;
+      this.govHighFpsSec = 0;
+      if (this.govLowFpsSec >= 1.5) {
+        nextTier = 'BALANCED';
+      }
+    } else if (this.qualityTier === 'BALANCED' && this.govEmaFps < 32) {
+      this.govLowFpsSec += sampleDt;
+      this.govHighFpsSec = 0;
+      if (this.govLowFpsSec >= 1.5) {
+        nextTier = 'MOBILE_COOL';
+      }
+    } else if (this.qualityTier === 'MOBILE_COOL' && this.govEmaFps >= 54) {
+      this.govHighFpsSec += sampleDt;
+      this.govLowFpsSec = 0;
+      if (this.govHighFpsSec >= 4.0) {
+        nextTier = 'BALANCED';
+      }
+    } else if (this.qualityTier === 'BALANCED' && this.govEmaFps >= 57) {
+      this.govHighFpsSec += sampleDt;
+      this.govLowFpsSec = 0;
+      if (this.govHighFpsSec >= 4.0) {
+        nextTier = 'HIGH';
+      }
+    } else {
+      this.govLowFpsSec = Math.max(0, this.govLowFpsSec - sampleDt * 0.5);
+      this.govHighFpsSec = Math.max(0, this.govHighFpsSec - sampleDt * 0.5);
+    }
+
+    if (nextTier !== this.qualityTier) {
+      this.qualityTier = nextTier;
+      this.govLowFpsSec = 0;
+      this.govHighFpsSec = 0;
+      const shadowsOn = nextTier !== 'MOBILE_COOL';
+      if (this.renderer.shadowMap.enabled !== shadowsOn) {
+        this.renderer.shadowMap.enabled = shadowsOn;
+        this.renderer.shadowMap.needsUpdate = true;
+      }
+      const nextDpr = this.computeSafeDpr();
+      if (Math.abs(nextDpr - this.lastAppliedDpr) > 0.01) {
+        this.lastAppliedDpr = nextDpr;
+        this.renderer.setPixelRatio(nextDpr);
+        this.solenoidSparks.setPixelRatio(nextDpr);
+      }
+    }
+  }
+
+  public getQualityTier(): QualityTierV14 {
+    return this.qualityTier;
+  }
+
+  public getQualityGovernorState(): QualityGovernorStateV14 {
+    return {
+      mode: 'AUTO',
+      tier: this.qualityTier,
+      dprScale: this.getQualityDprScale(),
+      particleScale: this.getQualityParticleScale(),
+      shadowsEnabled: this.renderer.shadowMap.enabled,
+      avgFps: Math.round(this.govEmaFps),
+      windowSamples: this.govWindowSamples,
+    };
   }
 
   // --------------------------------------------------------------------------
@@ -1181,7 +1288,8 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     origin: THREE.Vector3 | [number, number, number],
     count = 28,
   ): void {
-    this.solenoidSparks.emit(origin, count);
+    const scaledCount = Math.max(4, Math.round(count * this.getQualityParticleScale()));
+    this.solenoidSparks.emit(origin, scaledCount);
   }
 
   /**
@@ -1308,9 +1416,9 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
     const loop = (nowMs: number) => {
       if (this.isDisposed) return;
       this.rafId = requestAnimationFrame(loop);
-      const dt = Math.min(0.05, Math.max(0.001, (nowMs - this.lastNowMs) * 0.001));
+      const rawDt = Math.max(0.001, (nowMs - this.lastNowMs) * 0.001);
       this.lastNowMs = nowMs;
-      this.renderFrameNow(dt);
+      this.renderFrameNow(rawDt);
     };
     this.rafId = requestAnimationFrame(loop);
   }
@@ -1349,16 +1457,18 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
       this.fitBoardToViewport(curW, curH);
     }
 
-    const dt = Math.min(0.05, Math.max(0, dtSec));
+    const rawDt = Math.max(0, dtSec);
+    const dt = Math.min(0.05, rawDt);
     this.elapsedSec += dt;
 
-    this.fpsAccumSec += dt;
+    this.fpsAccumSec += Math.min(0.25, rawDt);
     this.fpsFrames++;
     if (this.fpsAccumSec >= 0.5) {
       this.currentFps = Math.round(this.fpsFrames / this.fpsAccumSec);
       this.fpsAccumSec = 0;
       this.fpsFrames = 0;
     }
+    this.stepQualityGovernor(rawDt);
 
     if (Math.abs(this.currentApertureDim - this.targetApertureDim) > 0.0005) {
       const maxStep = (0.55 / 0.15) * (dt > 0 ? dt : 1 / 60);
@@ -1479,6 +1589,7 @@ export class WebGL2StageEngineV7 implements StageEngineContract {
       userZoom: Number(this.currentUserZoom.toFixed(2)),
       drawCalls: this.renderer.info.render.calls,
       triangles: this.renderer.info.render.triangles,
+      qualityTier: this.qualityTier,
     };
   }
 

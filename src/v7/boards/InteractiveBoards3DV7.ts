@@ -22,6 +22,7 @@ import {
   type ClassicTvTileTwistV7,
   type ClassicTvTileTwistV9,
   type DomainIdV7,
+  type GremlinSkitIdV8,
   type RivalIdV7,
   type SeasonIdV7,
   type SeasonVisualSpecV9,
@@ -63,6 +64,7 @@ import {
   getBrushedAnodizedTexture,
   getContactShadowTexture,
   getTungstenBulbHaloTexture,
+  HdrSolenoidSparkBurst,
 } from '../engine/HorologicalCAD';
 import {
   computeBoardChainSummaryV13,
@@ -1338,10 +1340,10 @@ export const TRILON_STYLE_CONFIGS_V9: Record<CanonicalTrilonStyleIdV9, TrilonSty
   trilon_acrylite_cream: {
     id: 'trilon_acrylite_cream',
     rimHexNum: null,
-    coreHexNum: 0xfff6e3,
-    faceCenterHex: '#FFF9EC',
-    faceMidHex: '#F8EED8',
-    faceEdgeHex: '#F2E2C4',
+    coreHexNum: 0xfff8e8,
+    faceCenterHex: '#FFF8E8',
+    faceMidHex: '#F6ECD4',
+    faceEdgeHex: '#EFE3C6',
     headerBgOverride: null,
     frameStrokeOverride: null,
     isCheckerBorder: false,
@@ -2727,9 +2729,9 @@ function renderTilePlaqueCanvas(
       windowGrad.addColorStop(0.68, '#EEF4FF');
       windowGrad.addColorStop(1.0, '#DCE8FF');
     } else {
-      windowGrad.addColorStop(0.0, '#FFF9EC');
-      windowGrad.addColorStop(0.68, '#F8EED8');
-      windowGrad.addColorStop(1.0, '#F2E2C4');
+      windowGrad.addColorStop(0.0, '#FFF8E8');
+      windowGrad.addColorStop(0.66, '#F6ECD4');
+      windowGrad.addColorStop(1.0, '#EFE3C6');
     }
   } else {
     windowGrad.addColorStop(0.0, trilonStyle.faceCenterHex);
@@ -2739,18 +2741,46 @@ function renderTilePlaqueCanvas(
   ctx.fillStyle = windowGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // Backlit Plexiglas Warm 2700K Internal Tungsten Bloom + Diagonal Specular Glass Highlight!
+  // Backlit 1966 Acrylite 3000K Tungsten Center Glow + Beveled Metallic Inner Rim Shadow + Split-Flap Hinge Crease
   {
-    const tungBloom = ctx.createRadialGradient(w * 0.5, h * 0.58, 18, w * 0.5, h * 0.58, w * 0.52);
-    tungBloom.addColorStop(0.0, 'rgba(255, 250, 224, 0.58)');
-    tungBloom.addColorStop(0.55, 'rgba(255, 226, 148, 0.18)');
-    tungBloom.addColorStop(1.0, 'rgba(255, 209, 102, 0)');
+    const tungBloom = ctx.createRadialGradient(w * 0.5, h * 0.57, 16, w * 0.5, h * 0.57, w * 0.54);
+    tungBloom.addColorStop(0.0, 'rgba(255, 248, 232, 0.72)');
+    tungBloom.addColorStop(0.48, 'rgba(255, 229, 164, 0.28)');
+    tungBloom.addColorStop(0.84, 'rgba(239, 227, 198, 0.10)');
+    tungBloom.addColorStop(1.0, 'rgba(239, 227, 198, 0)');
     ctx.fillStyle = tungBloom;
     ctx.fillRect(22, 142, w - 44, h - 164);
 
+    // Recessed beveled metallic inner rim cast shadow (top/left) & specular catch-lip (bottom/right)
+    ctx.strokeStyle = 'rgba(54, 28, 12, 0.18)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(26, h - 26);
+    ctx.lineTo(26, 148);
+    ctx.lineTo(w - 26, 148);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 252, 240, 0.66)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(w - 26, 148);
+    ctx.lineTo(w - 26, h - 26);
+    ctx.lineTo(26, h - 26);
+    ctx.stroke();
+
+    // Subtle horizontal Solari split-flap hinge crease + side hinge notches
+    const creaseY = Math.round(h * 0.56);
+    ctx.fillStyle = 'rgba(68, 36, 14, 0.13)';
+    ctx.fillRect(28, creaseY - 1, w - 56, 2);
+    ctx.fillStyle = 'rgba(255, 253, 244, 0.42)';
+    ctx.fillRect(28, creaseY + 1, w - 56, 1.5);
+    ctx.fillStyle = 'rgba(92, 54, 22, 0.28)';
+    ctx.fillRect(22, creaseY - 5, 12, 10);
+    ctx.fillRect(w - 34, creaseY - 5, 12, 10);
+
     ctx.save();
     const specGrad = ctx.createLinearGradient(0, 140, w * 0.72, h);
-    specGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.42)');
+    specGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.44)');
     specGrad.addColorStop(0.28, 'rgba(255, 255, 255, 0.14)');
     specGrad.addColorStop(0.46, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = specGrad;
@@ -2878,9 +2908,9 @@ function renderTilePlaqueCanvas(
   ctx.textAlign = 'center';
   if (hasBottomBadge) {
     ctx.fillStyle = 'rgba(92, 48, 27, 0.18)';
-    drawFittedBoldText(ctx, dollarLabel, w * 0.5 + 3, 281, w - 96, 156, 92, numericFont);
+    drawFittedBoldText(ctx, dollarLabel, w * 0.5 + 3, 271, w - 96, 150, 88, numericFont);
     ctx.fillStyle = '#141B29';
-    drawFittedBoldText(ctx, dollarLabel, w * 0.5, 276, w - 96, 156, 92, numericFont);
+    drawFittedBoldText(ctx, dollarLabel, w * 0.5, 266, w - 96, 150, 88, numericFont);
   } else {
     ctx.fillStyle = 'rgba(92, 48, 27, 0.18)';
     drawFittedBoldText(ctx, dollarLabel, w * 0.5 + 3, 330, w - 88, 198, 114, numericFont);
@@ -2926,60 +2956,60 @@ function renderTilePlaqueCanvas(
 
     ctx.textAlign = 'center';
     ctx.fillStyle = inkColor;
-    drawFittedBoldText(ctx, label, px + pw * 0.5, py + ph * 0.5 + 1, pw - 42, maxFont, 26, displayFont);
+    drawFittedBoldText(ctx, label, px + pw * 0.5, py + ph * 0.5 + 1, pw - 34, maxFont, 24, displayFont);
   };
 
   if (twistEmblem && tacticalTag) {
-    const rowX = Math.round(w * 0.06);
-    const rowW = Math.round(w * 0.88);
-    const gap = 14;
-    const leftW = Math.round((rowW - gap) * 0.46);
+    const rowX = Math.round(w * 0.055);
+    const rowW = Math.round(w * 0.89);
+    const gap = 18;
+    const leftW = Math.round((rowW - gap) * 0.48);
     const rightW = rowW - gap - leftW;
     paintBottomPill(
       rowX,
-      h - 112,
+      h - 118,
       leftW,
-      82,
+      76,
       twistEmblem.label,
       twistEmblem.bg,
       twistEmblem.ink,
       twistEmblem.stroke,
-      40,
+      38,
     );
     paintBottomPill(
       rowX + leftW + gap,
-      h - 112,
+      h - 118,
       rightW,
-      82,
+      76,
       tacticalTag.compactLabel,
       tacticalTag.bgHex,
       tacticalTag.inkHex,
       tacticalTag.accentHex,
-      40,
+      38,
     );
   } else if (twistEmblem) {
     paintBottomPill(
       Math.round(w * 0.11),
-      h - 112,
+      h - 116,
       Math.round(w * 0.78),
-      82,
+      80,
       twistEmblem.label,
       twistEmblem.bg,
       twistEmblem.ink,
       twistEmblem.stroke,
-      46,
+      44,
     );
   } else if (tacticalTag) {
     paintBottomPill(
       Math.round(w * 0.08),
-      h - 114,
+      h - 116,
       Math.round(w * 0.84),
-      84,
+      80,
       tacticalTag.label,
       tacticalTag.bgHex,
       tacticalTag.inkHex,
       tacticalTag.accentHex,
-      48,
+      46,
     );
   }
 
@@ -3008,7 +3038,7 @@ interface TileVisualRigV7 {
   readonly enamelMat: THREE.MeshPhysicalMaterial;
   readonly champagneCoreMesh: THREE.Mesh;
   readonly plaqueMesh: THREE.Mesh;
-  readonly plaqueMat: THREE.MeshBasicMaterial;
+  readonly plaqueMat: THREE.MeshPhysicalMaterial;
   readonly plaqueCanvas: HTMLCanvasElement | null;
   readonly plaqueTexture: THREE.CanvasTexture | null;
   readonly underGlowRing: THREE.Mesh;
@@ -3020,6 +3050,7 @@ interface TileVisualRigV7 {
   readonly twistAccentMat: THREE.MeshStandardMaterial;
   readonly vaultLockGroup: THREE.Group;
   readonly pickVolumeMesh: THREE.Mesh;
+  readonly tileW: number;
   readonly tileD: number;
   currentLiftY: number;
   liftVelocityY: number;
@@ -3030,6 +3061,7 @@ interface TileVisualRigV7 {
   flipDurationSec: number;
   flipDelaySec: number;
   flipSwappedAtMidpoint: boolean;
+  flipSettleSec: number;
   // Locked Vault rattle & unlock fly-away animation
   vaultShakeSec: number;
   vaultUnlockBurstSec: number;
@@ -3149,13 +3181,31 @@ export class InteractiveBoard3DControllerV7 {
   private scrabbleCircuitLinks: {
     indexA: number;
     indexB: number;
+    barLen: number;
+    clusterSize: number;
     group: THREE.Group;
     outerMat: THREE.MeshStandardMaterial;
     coreMat: THREE.MeshStandardMaterial;
     nodeMat: THREE.MeshStandardMaterial;
+    pulseBead: THREE.Mesh;
+    pulseBeadMat: THREE.MeshBasicMaterial;
+    nodeFlare: THREE.Mesh;
+    nodeFlareMat: THREE.MeshBasicMaterial;
     owner: ChainOwnerV13 | null;
     pulseSec: number;
   }[] = [];
+
+  // v14 Board-local Solenoid Spark Emitter + 3D Gremlin Sabotage Pop-Up Rig
+  private boardSparks: HdrSolenoidSparkBurst | null = null;
+  private gremlinPopupGroup: THREE.Group | null = null;
+  private gremlinBodyGroup: THREE.Group | null = null;
+  private gremlinBeaconMesh: THREE.Mesh | null = null;
+  private gremlinPlateCanvas: HTMLCanvasElement | null = null;
+  private gremlinPlateTex: THREE.CanvasTexture | null = null;
+  private gremlinSmokePuffs: Array<{ mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; dirX: number; dirY: number; dirZ: number }> = [];
+  private gremlinPopupSec = 0;
+  private gremlinPopupDurSec = 2.2;
+  private gremlinPopupReduced = false;
   private activeChainOwner: ChainOwnerV13 = 'PLAYER';
   private isCouch2PMode = false;
   private playerShortLabel = 'YOU';
@@ -3340,6 +3390,18 @@ export class InteractiveBoard3DControllerV7 {
     this.crossfaderThumbGroup = null;
     this.hexBridgeLinks = [];
     this.scrabbleCircuitLinks = [];
+    if (this.boardSparks) {
+      this.boardSparks.points.removeFromParent();
+      this.boardSparks.dispose();
+      this.boardSparks = null;
+    }
+    this.gremlinPopupGroup = null;
+    this.gremlinBodyGroup = null;
+    this.gremlinBeaconMesh = null;
+    this.gremlinPlateCanvas = null;
+    this.gremlinPlateTex = null;
+    this.gremlinSmokePuffs = [];
+    this.gremlinPopupSec = 0;
     this.tacticalDangerIndices.clear();
     this.vaudevilleGears = [];
     this.switchboardRods = [];
@@ -3555,6 +3617,8 @@ export class InteractiveBoard3DControllerV7 {
         this.balanceBeamGroup.add(rig.rootGroup);
       }
       this.buildScrabbleCircuitNetwork();
+      this.buildGremlinBoardPopupRig(spec);
+      this.ensureBoardSparks();
       this.syncDynamicBoardVisuals();
       this.refreshAllTilePlaques();
     }
@@ -3723,6 +3787,8 @@ export class InteractiveBoard3DControllerV7 {
       this.balanceBeamGroup.add(rig.rootGroup);
     }
     this.buildScrabbleCircuitNetwork();
+    this.buildGremlinBoardPopupRig(spec);
+    this.ensureBoardSparks();
 
     this.mercyLeverCurrentAngle = -0.45;
     this.marqueeCelebrationSec = 0;
@@ -4710,7 +4776,7 @@ export class InteractiveBoard3DControllerV7 {
     ];
     const bulbGeom = this.trackGeom(new THREE.LatheGeometry(bulbProfile, 10));
     const socketGeom = this.trackGeom(new THREE.CylinderGeometry(0.029, 0.033, 0.016, 10));
-    const haloScale = this.isPortraitMode ? 0.175 : 0.195;
+    const haloScale = this.isPortraitMode ? 0.205 : 0.225;
     const haloQuadGeom = this.trackGeom(new THREE.PlaneGeometry(haloScale, haloScale));
     haloQuadGeom.rotateX(-Math.PI * 0.5); // Faces forward (+Y local -> +Z world) on Upright Tote Monolith!
 
@@ -7514,10 +7580,11 @@ export class InteractiveBoard3DControllerV7 {
         color: livingPal.primaryHexNum,
         emissive: livingPal.primaryHexNum,
         emissiveIntensity: 0.22,
-        roughness: 0.16,
+        roughness: 0.14,
         metalness: 0.12,
-        clearcoat: 0.9,
-        clearcoatRoughness: 0.12,
+        clearcoat: 0.96,
+        clearcoatRoughness: 0.09,
+        reflectivity: 0.95,
       }),
     );
     const enamelRimMesh = new THREE.Mesh(rimGeom, enamelMat);
@@ -7551,7 +7618,7 @@ export class InteractiveBoard3DControllerV7 {
             ? 0xf8e2a6
             : this.activeSeason === 4
               ? 0xe2ecff
-              : 0xfff6e3
+              : 0xfff8e8
         : trilonStyle.coreHexNum;
 
     const champagneMat = this.trackMat(
@@ -7559,9 +7626,12 @@ export class InteractiveBoard3DControllerV7 {
         color: seasonalCoreHex,
         emissive: 0xffefd0,
         emissiveIntensity: 0.24,
-        roughness: 0.28,
+        roughness: 0.22,
         metalness: 0.04,
-        clearcoat: 0.5,
+        clearcoat: 0.78,
+        clearcoatRoughness: 0.14,
+        sheen: 0.22,
+        sheenColor: new THREE.Color(0xfff5d6),
       }),
     );
     champagneMat.envMapIntensity = 0.45;
@@ -7614,17 +7684,29 @@ export class InteractiveBoard3DControllerV7 {
 
     const plaqueGeom = this.trackGeom(new THREE.PlaneGeometry(plaqueW, plaqueD));
     plaqueGeom.rotateX(-Math.PI * 0.5);
-    // `toneMapped: false` prevents AgXToneMapping from crushing `#FFF9EC` backlit cream into `#CBC5BA` putty-grey!
+    // `MeshPhysicalMaterial` clearcoat & studio IBL sheen over `emissiveMap` + `toneMapped: false`
+    // keeps `#FFF9EC` / `#FFF8E8` razor-sharp under `AgXToneMapping` with genuine 1966 Acrylite glass reflections!
     const plaqueMat = this.trackMat(
-      new THREE.MeshBasicMaterial({
-        color: 0xffffff,
+      new THREE.MeshPhysicalMaterial({
+        color: 0xfff9ec,
         map: plaqueTexture,
+        emissive: 0xffffff,
+        emissiveMap: plaqueTexture,
+        emissiveIntensity: 0.88,
+        roughness: 0.14,
+        metalness: 0.02,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.07,
+        reflectivity: 1.0,
+        sheen: 0.26,
+        sheenColor: new THREE.Color(0xfff5d6),
         toneMapped: false,
         polygonOffset: true,
         polygonOffsetFactor: -2,
         polygonOffsetUnits: -2,
       }),
     );
+    plaqueMat.envMapIntensity = 0.68;
     const plaqueMesh = new THREE.Mesh(plaqueGeom, plaqueMat);
     plaqueMesh.position.y = 0.0285; // Cleanly +8.5mm above prism core top (zero depth-buffer Z-fighting!)
     trilonFlipGroup.add(plaqueMesh);
@@ -7707,6 +7789,7 @@ export class InteractiveBoard3DControllerV7 {
       twistAccentMat,
       vaultLockGroup,
       pickVolumeMesh,
+      tileW,
       tileD,
       currentLiftY: 0,
       liftVelocityY: 0,
@@ -7716,6 +7799,7 @@ export class InteractiveBoard3DControllerV7 {
       flipDurationSec: 0.42,
       flipDelaySec: 0,
       flipSwappedAtMidpoint: false,
+      flipSettleSec: 0,
       vaultShakeSec: 0,
       vaultUnlockBurstSec: 0,
     };
@@ -7840,7 +7924,9 @@ export class InteractiveBoard3DControllerV7 {
     }
 
     // Keep claimed Contestant Medallions luminous (`0xffffff`), softly warming topology/live-wire shuttered tiles!
-    rig.plaqueMat.color.setHex(isTopologyLocked && !isLockedVault ? 0xe8dcc4 : 0xffffff);
+    const plaqueTint = isTopologyLocked && !isLockedVault ? 0xe8dcc4 : 0xffffff;
+    rig.plaqueMat.color.setHex(plaqueTint);
+    rig.plaqueMat.emissive.setHex(isTopologyLocked && !isLockedVault ? 0xd8ccb4 : 0xffffff);
 
     // Strictly mutually exclusive perimeter collar priority (ZERO coplanar Z-fighting & ZERO shutter spoilers!)
     const showBlitzCollar = tile.state === 'BLITZ_SURVIVOR';
@@ -7995,6 +8081,11 @@ export class InteractiveBoard3DControllerV7 {
     const nodeGeom = this.trackGeom(new THREE.CylinderGeometry(0.044, 0.05, 0.026, 14));
     const brassRingGeom = this.trackGeom(new THREE.TorusGeometry(0.055, 0.011, 8, 18));
     brassRingGeom.rotateX(Math.PI * 0.5);
+    const pulseBeadGeom = this.trackGeom(new THREE.CapsuleGeometry(0.015, 0.062, 4, 8));
+    pulseBeadGeom.rotateZ(Math.PI * 0.5);
+    const flareQuadGeom = this.trackGeom(new THREE.PlaneGeometry(0.22, 0.22));
+    flareQuadGeom.rotateX(-Math.PI * 0.5);
+    const flareTex = typeof document !== 'undefined' ? getTungstenBulbHaloTexture() : null;
     const sharedBrassMat = this.trackMat(
       new THREE.MeshPhysicalMaterial({
         color: 0xf4c44e,
@@ -8059,6 +8150,28 @@ export class InteractiveBoard3DControllerV7 {
           toneMapped: false,
         }),
       );
+      const pulseBeadMat = this.trackMat(
+        new THREE.MeshBasicMaterial({
+          color: 0xb8fcff,
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          toneMapped: false,
+        }),
+      );
+      const nodeFlareMat = this.trackMat(
+        new THREE.MeshBasicMaterial({
+          map: flareTex,
+          color: 0x70fbff,
+          transparent: true,
+          opacity: 0.65,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          toneMapped: false,
+          side: THREE.DoubleSide,
+        }),
+      );
 
       const outerBar = new THREE.Mesh(
         this.trackGeom(createChamferedSlabGeometry(barLen, 0.018, 0.088, 0.012, 0.003)),
@@ -8070,24 +8183,275 @@ export class InteractiveBoard3DControllerV7 {
       );
       coreBar.position.y = 0.004;
 
+      const pulseBead = new THREE.Mesh(pulseBeadGeom, pulseBeadMat);
+      pulseBead.position.set(0, 0.02, 0);
+      pulseBead.renderOrder = 3;
+
       // Gleaming brass-ringed circuit node jewel sits proudly in the exact inter-tile seam gap!
       const nodeJewel = new THREE.Mesh(nodeGeom, nodeMat);
       nodeJewel.position.y = 0.03;
       const nodeCollar = new THREE.Mesh(brassRingGeom, sharedBrassMat);
       nodeCollar.position.y = 0.031;
+      const nodeFlare = new THREE.Mesh(flareQuadGeom, nodeFlareMat);
+      nodeFlare.position.y = 0.045;
+      nodeFlare.renderOrder = 4;
 
-      group.add(outerBar, coreBar, nodeJewel, nodeCollar);
+      group.add(outerBar, coreBar, pulseBead, nodeJewel, nodeCollar, nodeFlare);
       this.balanceBeamGroup.add(group);
       this.scrabbleCircuitLinks.push({
         indexA: idxA,
         indexB: idxB,
+        barLen,
+        clusterSize: 2,
         group,
         outerMat,
         coreMat,
         nodeMat,
+        pulseBead,
+        pulseBeadMat,
+        nodeFlare,
+        nodeFlareMat,
         owner: null,
         pulseSec: 0,
       });
+    }
+  }
+
+  private ensureBoardSparks(): void {
+    if (this.boardSparks) return;
+    this.boardSparks = new HdrSolenoidSparkBurst(96);
+    this.boardSparks.points.renderOrder = 5;
+    this.balanceBeamGroup.add(this.boardSparks.points);
+  }
+
+  private emitTileClaimSparks(tileIndex: number): void {
+    if (this.reducedMotion) return;
+    const rig = this.tileRigs[tileIndex];
+    if (!rig) return;
+    this.ensureBoardSparks();
+    const t = rig.node;
+    const halfW = rig.tileW * 0.44;
+    this.boardSparks?.emit([t.x - halfW, t.tierY + 0.024, t.z], 10, 1.85);
+    this.boardSparks?.emit([t.x + halfW, t.tierY + 0.024, t.z], 10, 1.85);
+  }
+
+  private buildGremlinBoardPopupRig(spec: BoardSpecV7): void {
+    const bedW = this.isPortraitMode ? PORTRAIT_BED_WIDTH : TABLE_BED_WIDTH;
+    const bedD = this.isPortraitMode
+      ? this.getActivePortraitDepth(this.tiles.length || spec.slots.length)
+      : TABLE_BED_DEPTH;
+
+    const root = new THREE.Group();
+    root.name = 'BoardGremlinSabotagePopupRig';
+    // Orient local +Y upward on screen and local +Z toward camera on the upright raked chassis!
+    root.rotation.x = -Math.PI * 0.5;
+    root.position.set(
+      bedW * 0.5 - (this.isPortraitMode ? 0.28 : 0.14),
+      0.06,
+      -bedD * 0.5 - 0.02,
+    );
+    root.visible = false;
+
+    const brassMat = this.trackMat(
+      new THREE.MeshPhysicalMaterial({
+        color: 0xf4a91f,
+        metalness: 0.85,
+        roughness: 0.2,
+        clearcoat: 0.6,
+      }),
+    );
+    const ceriseMat = this.trackMat(
+      new THREE.MeshPhysicalMaterial({
+        color: 0xe6397a,
+        emissive: 0x9e103c,
+        emissiveIntensity: 0.35,
+        roughness: 0.22,
+        clearcoat: 0.85,
+      }),
+    );
+
+    const springGroup = new THREE.Group();
+    const coilGeom = this.trackGeom(new THREE.TorusGeometry(0.055, 0.012, 8, 18));
+    coilGeom.rotateX(Math.PI * 0.5);
+    for (let i = 0; i < 4; i++) {
+      const coil = new THREE.Mesh(coilGeom, brassMat);
+      coil.position.y = 0.03 + i * 0.034;
+      springGroup.add(coil);
+    }
+    root.add(springGroup);
+
+    const bodyGroup = new THREE.Group();
+    bodyGroup.position.y = 0.26;
+    const bezelMesh = new THREE.Mesh(
+      this.trackGeom(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 24)),
+      ceriseMat,
+    );
+    bezelMesh.rotation.x = Math.PI * 0.5;
+    bodyGroup.add(bezelMesh);
+
+    if (typeof document !== 'undefined') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const tex = this.trackTex(new THREE.CanvasTexture(canvas));
+      tex.colorSpace = THREE.SRGBColorSpace;
+      this.gremlinPlateCanvas = canvas;
+      this.gremlinPlateTex = tex;
+      const faceMat = this.trackMat(
+        new THREE.MeshBasicMaterial({
+          map: tex,
+          toneMapped: false,
+        }),
+      );
+      const faceMesh = new THREE.Mesh(this.trackGeom(new THREE.CircleGeometry(0.21, 24)), faceMat);
+      faceMesh.position.z = 0.023;
+      bodyGroup.add(faceMesh);
+    }
+
+    // Top 3D slapstick siren/saucer beacon crown
+    const beaconMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xffd56b,
+        emissive: 0xff6b35,
+        emissiveIntensity: 1.4,
+        roughness: 0.18,
+      }),
+    );
+    const beaconMesh = new THREE.Mesh(
+      this.trackGeom(new THREE.OctahedronGeometry(0.068, 0)),
+      beaconMat,
+    );
+    beaconMesh.position.set(0, 0.28, 0);
+    bodyGroup.add(beaconMesh);
+    root.add(bodyGroup);
+
+    const puffGeom = this.trackGeom(new THREE.SphereGeometry(0.065, 10, 8));
+    const puffs: Array<{ mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; dirX: number; dirY: number; dirZ: number }> = [];
+    for (let p = 0; p < 5; p++) {
+      const a = (p / 5) * Math.PI * 2;
+      const mat = this.trackMat(
+        new THREE.MeshBasicMaterial({
+          color: p % 2 === 0 ? 0xfff3d6 : 0xffa852,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          toneMapped: false,
+        }),
+      );
+      const mesh = new THREE.Mesh(puffGeom, mat);
+      mesh.position.set(0, 0.22, 0.02);
+      root.add(mesh);
+      puffs.push({
+        mesh,
+        mat,
+        dirX: Math.cos(a) * 0.34,
+        dirY: 0.14 + (p % 2) * 0.14,
+        dirZ: Math.sin(a) * 0.18 + 0.08,
+      });
+    }
+
+    this.rakedChassisGroup.add(root);
+    this.gremlinPopupGroup = root;
+    this.gremlinBodyGroup = bodyGroup;
+    this.gremlinBeaconMesh = beaconMesh;
+    this.gremlinSmokePuffs = puffs;
+    this.paintGremlinPopupPlate('CANISTER_VAC');
+  }
+
+  private paintGremlinPopupPlate(skitId: GremlinSkitIdV8): void {
+    const canvas = this.gremlinPlateCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // 1966 Pop-Art UPA Radial Starburst Crest
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 12, w * 0.5, h * 0.5, w * 0.5);
+    bg.addColorStop(0, '#FFF8E2');
+    bg.addColorStop(0.6, '#FFD56B');
+    bg.addColorStop(1, '#FF6B35');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.arc(w * 0.5, h * 0.5, w * 0.49, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Stylized 1966 Cartoon Gremlin Silhouette (ears, cheeky grin & goggles!)
+    ctx.fillStyle = '#E6397A';
+    ctx.strokeStyle = '#141B29';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(64, 112);
+    ctx.lineTo(38, 62);
+    ctx.lineTo(94, 86);
+    ctx.arc(128, 122, 46, Math.PI * 1.18, Math.PI * 1.82);
+    ctx.lineTo(218, 62);
+    ctx.lineTo(192, 112);
+    ctx.arc(128, 124, 48, 0, Math.PI);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Mischievous glowing eyes & wide toothy grin
+    ctx.fillStyle = '#FFFDF7';
+    ctx.beginPath();
+    ctx.ellipse(108, 112, 14, 11, -0.15, 0, Math.PI * 2);
+    ctx.ellipse(148, 112, 14, 11, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#141B29';
+    ctx.beginPath();
+    ctx.arc(110, 113, 5, 0, Math.PI * 2);
+    ctx.arc(146, 113, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#FFFDF7';
+    ctx.beginPath();
+    ctx.arc(128, 134, 24, 0.1, Math.PI - 0.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const tagMap: Record<GremlinSkitIdV8, string> = {
+      REEL_MOWER: 'MOWER!',
+      CANISTER_VAC: 'VACUUM!',
+      JACKHAMMER_SANDBAG: 'SANDBAG!',
+      TNT_PLUNGER: 'KA-BLAM!',
+      CABLE_SHEARS: 'SNIP-ZAP!',
+      WATUSI_BROOM: 'WATUSI!',
+      CATWALK_MAGNET: 'MAGNET!',
+      TIN_UFO: 'BEAMED!',
+    };
+    ctx.fillStyle = '#141B29';
+    ctx.font = '900 30px "Jost", "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(tagMap[skitId] ?? 'GREMLIN!', w * 0.5, 204);
+
+    if (this.gremlinPlateTex) {
+      this.gremlinPlateTex.needsUpdate = true;
+    }
+  }
+
+  /**
+   * Pops up a stylized 3D Gremlin sabotage prop/emblem rig above the active board frame
+   * with springy squash-and-stretch slapstick bounce & spark/smoke puff (~2.2s).
+   */
+  public triggerGremlinBoardPopup(skitId: GremlinSkitIdV8, reducedMotion?: boolean): void {
+    if (!this.gremlinPopupGroup) return;
+    this.paintGremlinPopupPlate(skitId);
+    const isReduced = Boolean(reducedMotion ?? this.reducedMotion);
+    this.gremlinPopupReduced = isReduced;
+    this.gremlinPopupDurSec = isReduced ? 1.35 : 2.2;
+    this.gremlinPopupSec = this.gremlinPopupDurSec;
+    this.gremlinPopupGroup.visible = true;
+    this.gremlinPopupGroup.scale.setScalar(isReduced ? 1 : 0.25);
+
+    if (!isReduced) {
+      this.ensureBoardSparks();
+      const p = this.gremlinPopupGroup.position;
+      this.boardSparks?.emit([p.x, p.y + 0.18, p.z], 18, 2.4);
     }
   }
 
@@ -8118,6 +8482,13 @@ export class InteractiveBoard3DControllerV7 {
           link.pulseSec = Math.max(link.pulseSec, 1.35);
         }
         link.owner = 'PLAYER';
+        link.clusterSize = evaluateScrabbleChainForTileV13(
+          this.tiles,
+          link.indexA,
+          'PLAYER',
+          this.activeBoardId,
+          this.isPortraitMode,
+        ).clusterSize;
         link.group.visible = true;
         link.outerMat.color.setHex(0x00d9e8);
         link.outerMat.emissive.setHex(0x00c4d6);
@@ -8125,11 +8496,20 @@ export class InteractiveBoard3DControllerV7 {
         link.coreMat.emissive.setHex(0x00f0ff);
         link.nodeMat.color.setHex(0x3cf5ff);
         link.nodeMat.emissive.setHex(0x00d9e8);
+        link.pulseBeadMat.color.setHex(0xc8feff);
+        link.nodeFlareMat.color.setHex(0x5ef8ff);
       } else if (bothRival) {
         if (link.owner !== 'RIVAL') {
           link.pulseSec = Math.max(link.pulseSec, 1.35);
         }
         link.owner = 'RIVAL';
+        link.clusterSize = evaluateScrabbleChainForTileV13(
+          this.tiles,
+          link.indexA,
+          'RIVAL',
+          this.activeBoardId,
+          this.isPortraitMode,
+        ).clusterSize;
         link.group.visible = true;
         link.outerMat.color.setHex(this.isCouch2PMode ? 0xff4c24 : 0xe61c6c);
         link.outerMat.emissive.setHex(this.isCouch2PMode ? 0xd9381e : 0xd40c5a);
@@ -8137,8 +8517,11 @@ export class InteractiveBoard3DControllerV7 {
         link.coreMat.emissive.setHex(this.isCouch2PMode ? 0xff5a26 : 0xff1e78);
         link.nodeMat.color.setHex(this.isCouch2PMode ? 0xff6e3b : 0xff3b8a);
         link.nodeMat.emissive.setHex(this.isCouch2PMode ? 0xe64a19 : 0xe61c6c);
+        link.pulseBeadMat.color.setHex(this.isCouch2PMode ? 0xffcaa8 : 0xffb8d6);
+        link.nodeFlareMat.color.setHex(this.isCouch2PMode ? 0xff8a4d : 0xff63a4);
       } else {
         link.owner = null;
+        link.clusterSize = 0;
         link.group.visible = false;
       }
     }
@@ -8689,6 +9072,7 @@ export class InteractiveBoard3DControllerV7 {
         claimedRig.vaultUnlockBurstSec = Math.max(claimedRig.vaultUnlockBurstSec, 1.35);
       }
       this.triggerTrilonFlip(tileIndex, 0, 0.44);
+      this.emitTileClaimSparks(tileIndex);
     }
     this.refreshAllTilePlaques();
     return breakdown;
@@ -8883,6 +9267,7 @@ export class InteractiveBoard3DControllerV7 {
         if (choreo.didScore) {
           const rivalClaimRes = this.twistsEngine.commitRivalTileClaim(choreo.tileIndex, this.tiles);
           this.triggerTrilonFlip(choreo.tileIndex, 0, 0.42);
+          this.emitTileClaimSparks(choreo.tileIndex);
           if (rivalClaimRes.highlightedTileIndices && rivalClaimRes.highlightedTileIndices.length > 0) {
             if (rivalClaimRes.matchedPrize) {
               this.triggerMarqueeCelebration(1.6);
@@ -8990,11 +9375,22 @@ export class InteractiveBoard3DControllerV7 {
             rig.trilonBackGroup.visible = false;
             rig.trilonFlipGroup.rotation.x = 0;
             flipLiftArc = 0;
+            if (!this.reducedMotion) {
+              rig.flipSettleSec = 0.28;
+            }
           }
         }
       } else {
         rig.trilonBackGroup.visible = false;
-        rig.trilonFlipGroup.rotation.x = 0;
+        if (rig.flipSettleSec > 0 && !this.reducedMotion) {
+          rig.flipSettleSec = Math.max(0, rig.flipSettleSec - dt);
+          const settleU = 1 - rig.flipSettleSec / 0.28;
+          const overshoot = Math.exp(-9.5 * settleU) * Math.sin(settleU * Math.PI * 3.0) * 0.16;
+          rig.trilonFlipGroup.rotation.x = overshoot;
+        } else {
+          rig.flipSettleSec = 0;
+          rig.trilonFlipGroup.rotation.x = 0;
+        }
       }
 
       rig.liftGroup.position.set(shiverX, tile.tierY + rig.currentLiftY + flipLiftArc, shiverZ);
@@ -9074,18 +9470,91 @@ export class InteractiveBoard3DControllerV7 {
       }
     }
 
-    // 2b2. Animate v13 Universal 8-Way Backlit Scrabble Circuit Connector Bars!
+    // 2b2. Animate v14 Surging 8-Way Backlit Scrabble Circuit Bars & Midpoint Jewel Flares (`2-Chain` -> `3-4 Chain` -> `6+ Blackout`)
     for (let i = 0; i < this.scrabbleCircuitLinks.length; i++) {
       const link = this.scrabbleCircuitLinks[i];
       if (!link.group.visible) continue;
       if (link.pulseSec > 0) {
         link.pulseSec = Math.max(0, link.pulseSec - dt);
       }
-      const wave = 0.5 + 0.5 * Math.sin(this.elapsedSec * 4.2 * motionScale + i * 0.75);
-      const burst = link.pulseSec > 0 ? Math.min(1.1, link.pulseSec * 0.65) : 0;
-      link.outerMat.emissiveIntensity = 1.15 + wave * 0.45 + burst * 0.9;
-      link.coreMat.emissiveIntensity = 1.6 + wave * 0.65 + burst * 1.1;
-      link.nodeMat.emissiveIntensity = 1.3 + wave * 0.55 + burst * 0.95;
+      const tier = link.clusterSize >= 6 ? 3 : link.clusterSize >= 3 ? 2 : 1;
+      const surgeSpeed = tier === 3 ? 3.2 : tier === 2 ? 2.15 : 1.35;
+      const tierBoost = tier === 3 ? 0.55 : tier === 2 ? 0.28 : 0.0;
+      const wave = 0.5 + 0.5 * Math.sin(this.elapsedSec * (3.8 + tier * 1.4) * motionScale + i * 0.75);
+      const burst = link.pulseSec > 0 ? Math.min(1.15, link.pulseSec * 0.68) : 0;
+
+      link.outerMat.emissiveIntensity = 1.1 + tierBoost + wave * 0.45 + burst * 0.9;
+      link.coreMat.emissiveIntensity = 1.55 + tierBoost * 1.35 + wave * 0.65 + burst * 1.15;
+      link.nodeMat.emissiveIntensity = 1.3 + tierBoost * 1.15 + wave * 0.55 + burst * 1.0;
+
+      if (this.reducedMotion) {
+        link.pulseBead.position.x = 0;
+        link.pulseBead.scale.setScalar(0.85 + tier * 0.14);
+        link.pulseBeadMat.opacity = 0.6 + tier * 0.1;
+        link.nodeFlare.scale.setScalar(0.85 + tier * 0.2);
+        link.nodeFlareMat.opacity = 0.42 + tier * 0.14;
+      } else {
+        const travelU = (this.elapsedSec * surgeSpeed + i * 0.27) % 1;
+        const travelX = (travelU * 2 - 1) * (link.barLen * 0.42);
+        const crest = Math.sin(travelU * Math.PI);
+        const midpointProximity = Math.max(0, 1 - Math.abs(travelU - 0.5) * 3.4);
+        link.pulseBead.position.x = travelX;
+        link.pulseBead.scale.set(0.9 + crest * 0.45 + tier * 0.18, 1 + tier * 0.12, 1 + tier * 0.12);
+        link.pulseBeadMat.opacity = Math.min(1, (0.45 + crest * 0.52) * (0.78 + tier * 0.14));
+
+        const flareScale = 0.85 + tier * 0.25 + midpointProximity * (0.45 + tier * 0.15) + burst * 0.35;
+        link.nodeFlare.scale.setScalar(flareScale);
+        link.nodeFlareMat.opacity = Math.min(
+          1,
+          0.35 + tier * 0.15 + midpointProximity * 0.38 + burst * 0.25,
+        );
+      }
+    }
+
+    // 2b3. Update Board Solenoid Spark Glints & 3D Gremlin Sabotage Pop-Up Rig
+    this.boardSparks?.update(dt);
+    if (this.gremlinPopupSec > 0 && this.gremlinPopupGroup) {
+      this.gremlinPopupSec = Math.max(0, this.gremlinPopupSec - dt);
+      const elapsedPopup = this.gremlinPopupDurSec - this.gremlinPopupSec;
+      const retractStart = this.gremlinPopupDurSec - 0.32;
+      if (this.gremlinPopupSec === 0) {
+        this.gremlinPopupGroup.visible = false;
+      } else if (this.gremlinPopupReduced) {
+        this.gremlinPopupGroup.scale.setScalar(1);
+        if (this.gremlinBodyGroup) {
+          this.gremlinBodyGroup.rotation.z = 0;
+          this.gremlinBodyGroup.position.y = 0.26;
+        }
+      } else if (elapsedPopup < 0.3) {
+        const p = elapsedPopup / 0.3;
+        const env = Math.exp(-6.5 * p);
+        const spring = 1 + env * (-0.8 * Math.cos(17 * p) + 0.38 * Math.sin(17 * p));
+        const sx = Math.max(0.2, spring * (1 + 0.16 * Math.sin(p * Math.PI)));
+        const sy = Math.max(0.2, spring * (1 - 0.12 * Math.sin(p * Math.PI)));
+        this.gremlinPopupGroup.scale.set(sx, sy, sx);
+      } else if (elapsedPopup > retractStart) {
+        const r = Math.max(0, 1 - (elapsedPopup - retractStart) / 0.32);
+        this.gremlinPopupGroup.scale.setScalar(r * r);
+      } else {
+        this.gremlinPopupGroup.scale.setScalar(1);
+        if (this.gremlinBodyGroup) {
+          this.gremlinBodyGroup.rotation.z = Math.sin(elapsedPopup * 9.5) * 0.14;
+          this.gremlinBodyGroup.position.y = 0.26 + Math.abs(Math.sin(elapsedPopup * 6.2)) * 0.055;
+        }
+        if (this.gremlinBeaconMesh) {
+          this.gremlinBeaconMesh.rotation.y += dt * 7.5;
+        }
+      }
+      for (const puff of this.gremlinSmokePuffs) {
+        const puffU = Math.min(1, elapsedPopup / 0.72);
+        puff.mesh.position.set(
+          puff.dirX * puffU,
+          0.2 + puff.dirY * puffU,
+          puff.dirZ * puffU,
+        );
+        puff.mesh.scale.setScalar(0.6 + puffU * 1.15);
+        puff.mat.opacity = this.gremlinPopupReduced ? 0 : Math.max(0, (1 - puffU) * 0.72);
+      }
     }
 
     // 2c. Animate Perimeter Chasing `#11` Incandescent Marquee Bulbs + Synced Halation Sprites (Per-Season Choreography!)
@@ -9096,20 +9565,23 @@ export class InteractiveBoard3DControllerV7 {
 
       if (this.marqueeCelebrationSec > 0) {
         this.marqueeCelebrationSec = Math.max(0, this.marqueeCelebrationSec - dt);
-        const fastPhase = Math.floor(this.elapsedSec * 16) % 4;
+        const fastPhase = (this.elapsedSec * 14) % 4;
         for (let c = 0; c < 4; c++) {
-          const isHot = c === fastPhase || c === (fastPhase + 2) % 4;
+          let dist = Math.abs(fastPhase - c);
+          if (dist > 2) dist = 4 - dist;
+          const chaseWave = Math.max(0, 1 - dist * 0.65);
+          const isHot = chaseWave > 0.45;
           const circuitHex = this.marqueeCircuitHexes[c] ?? 0xffd56b;
           baseColor.setHex(circuitHex);
           if (isHot) {
-            baseColor.lerp(hotCrest, 0.55);
+            baseColor.lerp(hotCrest, 0.58 * chaseWave);
           }
-          this.marqueeCircuitMats[c].emissiveIntensity = isHot ? 2.4 : 0.9;
+          this.marqueeCircuitMats[c].emissiveIntensity = 0.95 + chaseWave * 1.65;
           this.marqueeCircuitMats[c].color.copy(baseColor);
           this.marqueeCircuitMats[c].emissive.setHex(circuitHex);
           if (this.marqueeHaloMats[c]) {
             this.marqueeHaloMats[c].color.setHex(circuitHex);
-            this.marqueeHaloMats[c].opacity = isHot ? 0.94 : 0.36;
+            this.marqueeHaloMats[c].opacity = 0.38 + chaseWave * 0.58;
           }
         }
       } else if (this.activeSeason === 2) {

@@ -303,7 +303,7 @@ async function main() {
   } finally {
     await browser?.close().catch(() => {});
     await server?.close().catch(() => {});
-    fs.rmSync(tmpRoot, { recursive: true, force: true });
+    try { fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 6, retryDelay: 250 }); } catch {}
   }
 
   const counts = {

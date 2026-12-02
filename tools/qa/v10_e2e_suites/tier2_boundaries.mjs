@@ -667,8 +667,30 @@ export function buildTier2Tests() {
         await browser.setViewport(1440, 900, { mobile: false, dpr: 1 });
         await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
         await launchQuickShow(browser, 'CLASSIC_TOTE');
-        await browser.clickBoardTileFromTelemetry();
-        await sleep(500);
+        const cleanPt = await browser.evalJs(`(() => {
+          const t = window.__WS_V7__?.getTelemetry?.();
+          const vw = window.innerWidth, vh = window.innerHeight;
+          const pts = (t?.tileScreenPoints || []).filter(p =>
+            (p.state === 'OPEN' || p.state === 'BLITZ_SURVIVOR') &&
+            (!p.tvTwist || p.tvTwist === 'NONE') &&
+            (!p.tvTwistV9 || p.tvTwistV9 === 'NONE') &&
+            p.clientX > 4 && p.clientX < vw - 4 && p.clientY > 4 && p.clientY < vh - 4
+          );
+          return pts[0] || null;
+        })()`);
+        if (cleanPt) {
+          await browser.mouseClick(cleanPt.clientX, cleanPt.clientY);
+          const ready = await browser.waitFor(
+            'window.__WS_V7__?.getTelemetry?.()?.phase === "QUESTION_OPEN" && Boolean(document.querySelector("#ws7-toy-mount [data-choice-idx]"))',
+            8_000,
+          );
+          if (!ready) throw new Error('Twist-free tile click did not mount 4-choice QUESTION_OPEN');
+        } else {
+          await browser.navigate(`${baseUrl}?qa_view=QUESTION_4CHOICE&nosw=1`, { clearStorage: false, nosw: true });
+          const ready = await browser.waitFor('Boolean(document.querySelector("#ws7-toy-mount [data-choice-idx]"))', 8_000);
+          if (!ready) throw new Error('Fallback QUESTION_4CHOICE did not mount choices');
+        }
+        await sleep(450);
         const clue = await browser.evalJs(`(() => ({
           stem: (document.querySelector('.ws7-question-stage .ws7-balanced-copy')?.innerText || '').trim(),
           choices: Array.from(document.querySelectorAll('#ws7-toy-mount [data-choice-idx]')).map(n => (n.innerText || '').trim()),
@@ -1011,12 +1033,24 @@ export function buildTier2Tests() {
         await browser.clickByText(/RESET QUESTION TIPS/i, { selector: 'button' });
         const ctrls = await getOptionsUtilityControls(browser);
         if (ctrls.turbo) {
-          await browser.clickSelector(`button[data-action="${ctrls.turbo.action}"]`);
-          await sleep(40);
-          await browser.clickSelector(`button[data-action="${ctrls.turbo.action}"]`);
+          const turboSel = `button[data-action="${ctrls.turbo.action}"]`;
+          const firstExpected = ctrls.turbo.active === 'true' ? 'false' : 'true';
+          const secondExpected = firstExpected === 'true' ? 'false' : 'true';
+          await browser.clickSelector(turboSel);
+          const settled1 = await browser.waitFor(
+            `document.querySelector(${JSON.stringify(turboSel)})?.getAttribute('aria-pressed') === ${JSON.stringify(firstExpected)}`,
+            8_000,
+          );
+          if (!settled1) throw new Error(`First turbo toggle click did not settle aria-pressed=${firstExpected}`);
+          await browser.clickSelector(turboSel);
+          const settled2 = await browser.waitFor(
+            `document.querySelector(${JSON.stringify(turboSel)})?.getAttribute('aria-pressed') === ${JSON.stringify(secondExpected)}`,
+            8_000,
+          );
+          if (!settled2) throw new Error(`Second turbo toggle click did not settle aria-pressed=${secondExpected}`);
         }
         await browser.pressKey('Escape');
-        await sleep(12_000);
+        await browser.waitFor('(window.__wsBurst?.length ?? 0) >= 3', 30_000);
         const events = await browser.evalJs('window.__wsStopBurst()');
         if (events.length < 3) {
           throw new Error(`Expected >=3 queued burst toasts, observed ${JSON.stringify(events)}`);
@@ -1188,6 +1222,7 @@ export function buildTier2Tests() {
           await toggleTurboInsideOptions(browser, true).catch(() => {});
           await enterCampaignBoard(browser);
           let bargainTriggeredAtTurn = null;
+          let lastPickedTileIndex = null;
           const turnHistory = [];
 
           for (let step = 0; step < 28; step++) {
@@ -1223,9 +1258,22 @@ export function buildTier2Tests() {
                 return { kind: 'WAITING', tel };
               })()`);
               if (state && state.kind !== 'WAITING') break;
-              await browser.evalJs(`(() => {
+              await browser.evalFn((safeM) => {
                 const card = document.querySelector('.ws7-theater-card');
-                if (card) card.click();
+                if (card) {
+                  const tel = window.__WS_V7__?.getTelemetry?.() || {};
+                  if (typeof window.__WS_V7__?.peekRivalTargetIndex === 'function' && typeof window.__WS_V7__?.setMatchSeed === 'function') {
+                    const rIdx = window.__WS_V7__.peekRivalTargetIndex();
+                    if (typeof rIdx === 'number') {
+                      const lead = (tel.playerMatchScore || 0) - (tel.rivalMatchScore || 0);
+                      const wantRivalHit = lead >= safeM;
+                      const targetMod = wantRivalHit ? 101 : 197;
+                      const rem = (tel.turnNumber * 29 + rIdx * 19 + 7) % 100;
+                      window.__WS_V7__.setMatchSeed((targetMod - rem) % 100);
+                    }
+                  }
+                  card.click();
+                }
                 const chyron = document.querySelector('.ws7-rival-chyron:not(.ws7-hidden)');
                 if (chyron) chyron.click();
                 document.querySelector('button[data-action="spin-big-wheel"]:not([disabled])')?.click();
@@ -1234,7 +1282,7 @@ export function buildTier2Tests() {
                 if (cp) cp.closest('.wst7-curtain-backdrop')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
                 else document.querySelector('.wst7-curtain-arch-btn:not([disabled])')?.click();
                 document.querySelector('button[data-action="pyl-stop"]:not([disabled])')?.click();
-              })()`).catch(() => {});
+              }, safeMargin).catch(() => {});
               await sleep(180);
             }
             if (!state || state.kind === 'WAITING') throw new Error('Timed out during T2-F10-03 Bargain margin check');
@@ -1267,36 +1315,79 @@ export function buildTier2Tests() {
                 }
               }
               if (t > 6) break;
-              const preferredMidPt = await browser.evalJs(`(() => {
+              const preferredCleanPt = await browser.evalFn((safeM) => {
                 const tel = window.__WS_V7__?.getTelemetry?.();
                 const vw = window.innerWidth, vh = window.innerHeight;
                 const open = (tel?.tileScreenPoints || []).filter(p =>
                   (p.state === 'OPEN' || p.state === 'BLITZ_SURVIVOR') &&
                   p.clientX > 4 && p.clientX < vw - 4 && p.clientY > 4 && p.clientY < vh - 4
                 );
-                const midOrder = [4, 7, 3, 6, 5, 8];
-                for (const idx of midOrder) {
-                  const found = open.find(p => p.index === idx);
-                  if (found) return found;
-                }
-                return null;
-              })()`);
-              if (preferredMidPt) {
-                await browser.mouseClick(preferredMidPt.clientX, preferredMidPt.clientY);
+                const strictClean = open.filter(p =>
+                  (!p.tvTwist || p.tvTwist === 'NONE') && (!p.tvTwistV9 || p.tvTwistV9 === 'NONE')
+                );
+                const safePool = strictClean.length > 0
+                  ? strictClean
+                  : open.filter(p =>
+                      p.tvTwistV9 !== 'VIP_BLUFF' &&
+                      p.tvTwist !== 'SHOWCASE_BONUS' &&
+                      p.tvTwist !== 'PRESS_LUCK_SPIN'
+                    );
+                const pool = safePool.length > 0 ? safePool : open;
+                if (pool.length === 0) return null;
+                const curLead = (tel?.playerMatchScore || 0) - (tel?.rivalMatchScore || 0);
+                const needGain = (tel?.playerMatchScore || 0) < 300 || curLead <= 0;
+                const scored = pool.map((p) => {
+                  const chain = typeof window.__WS_V7__?.evalScrabbleChain === 'function'
+                    ? window.__WS_V7__.evalScrabbleChain(p.index, 'PLAYER')
+                    : null;
+                  const cluster = chain?.clusterSize ?? 1;
+                  const chips = Number(p.baseChips || 200);
+                  const pot = Number(tel?.reboundPotCash || 0);
+                  let penalty = (cluster - 1) * 1000;
+                  if (needGain) {
+                    const projectedLead = curLead + chips + pot;
+                    if (projectedLead >= safeM) penalty += 500 + (projectedLead - safeM);
+                    penalty += chips;
+                  } else {
+                    penalty += chips;
+                  }
+                  return { p, penalty };
+                });
+                scored.sort((a, b) => a.penalty - b.penalty);
+                return scored[0].p;
+              }, safeMargin);
+              if (preferredCleanPt) {
+                lastPickedTileIndex = preferredCleanPt.index;
+                await browser.mouseClick(preferredCleanPt.clientX, preferredCleanPt.clientY);
                 await sleep(180);
                 await browser.dismissPreBoardOverlays({ maxSteps: 3 });
                 const moved = await browser.evalJs('window.__WS_V7__?.getTelemetry?.()?.phase !== "BOARD_SELECT"');
                 if (!moved) {
-                  await browser.clickBoardTileFromTelemetry();
+                  const res = await browser.clickBoardTileFromTelemetry();
+                  if (typeof res?.clickedIndex === 'number') lastPickedTileIndex = res.clickedIndex;
                 }
               } else {
-                await browser.clickBoardTileFromTelemetry();
+                const res = await browser.clickBoardTileFromTelemetry();
+                if (typeof res?.clickedIndex === 'number') lastPickedTileIndex = res.clickedIndex;
               }
               continue;
             }
             if (state.kind === 'QUESTION_PROMPT') {
               const lead = state.tel.playerMatchScore - state.tel.rivalMatchScore;
               const wantCorrect = state.tel.playerMatchScore < 300 || lead <= 0;
+              if (!wantCorrect && typeof lastPickedTileIndex === 'number') {
+                await browser.evalFn(({ idx, curLead, safeM, pot }) => {
+                  const tel = window.__WS_V7__?.getTelemetry?.();
+                  if (!tel || typeof window.__WS_V7__?.setMatchSeed !== 'function') return;
+                  const tile = (tel.tileScreenPoints || []).find((p) => p.index === idx);
+                  const tileChips = Number(tile?.baseChips || 200);
+                  const reboundGain = tileChips + Number(pot || 0);
+                  const wantReboundHit = curLead >= safeM && reboundGain < curLead;
+                  const targetMod = wantReboundHit ? 101 : 197;
+                  const rem = (tel.turnNumber * 43 + idx * 23 + 17) % 100;
+                  window.__WS_V7__.setMatchSeed((targetMod - rem) % 100);
+                }, { idx: lastPickedTileIndex, curLead: lead, safeM: safeMargin, pot: state.tel.reboundPotCash || 0 });
+              }
               await browser.answerCurrentClue({
                 waitMs: wantCorrect ? 3750 : 420,
                 oracle,

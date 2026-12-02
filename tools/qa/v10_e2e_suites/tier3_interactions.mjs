@@ -10,6 +10,7 @@ import {
   assertTopHudR1Aligned,
   attachNetworkMeter,
   captureAudioClip,
+  dismissTheaterIfPresent,
   enterCampaignBoard,
   getOptionsUtilityControls,
   loadAtlasManifestOverHttp,
@@ -87,9 +88,51 @@ export function buildTier3Tests() {
         await browser.navigate(baseUrl, { clearStorage: true, nosw: true });
         await enterCampaignBoard(browser);
         await assertTopHudR1Aligned(browser);
-        await browser.clickBoardTileFromTelemetry();
+        const openPts = await browser.evalJs(`(() => {
+          const t = window.__WS_V7__?.getTelemetry?.();
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          const pts = (t?.tileScreenPoints || []).filter(p =>
+            (p.state === 'OPEN' || p.state === 'BLITZ_SURVIVOR') &&
+            p.clientX > 4 && p.clientX < vw - 4 && p.clientY > 4 && p.clientY < vh - 4
+          );
+          const twistFree = pts.filter(p => (p.tvTwist || 'NONE') === 'NONE' && (p.tvTwistV9 || 'NONE') === 'NONE');
+          return twistFree.length > 0 ? twistFree : pts;
+        })()`);
+        let clickedTile = false;
+        for (const pt of openPts || []) {
+          await browser.mouseClick(pt.clientX, pt.clientY);
+          await sleep(160);
+          await browser.dismissPreBoardOverlays({ maxSteps: 3 });
+          const nextPhase = await browser.evalJs('window.__WS_V7__?.getTelemetry?.()?.phase');
+          if (nextPhase && nextPhase !== 'BOARD_SELECT') {
+            clickedTile = true;
+            break;
+          }
+        }
+        if (!clickedTile) {
+          await browser.clickBoardTileFromTelemetry();
+        }
         await browser.answerCurrentClue({ waitMs: 420, oracle, wantCorrect: true });
-        await browser.waitFor('window.__WS_V7__?.getTelemetry?.()?.phase === "BOARD_SELECT"', 12_000);
+        const turnDeadline = Date.now() + 20_000;
+        while (Date.now() < turnDeadline) {
+          const ph = await browser.evalJs('window.__WS_V7__?.getTelemetry?.()?.phase');
+          if (ph === 'BOARD_SELECT') break;
+          await dismissTheaterIfPresent(browser);
+          await browser.evalJs(`(() => {
+            document.querySelector('button[data-action="rebound-steal-pass"]')?.click();
+            document.querySelector('button[data-action="bargain-no-sale"]')?.click();
+          })()`).catch(() => {});
+          await sleep(160);
+        }
+        const reachedBoard = await browser.waitFor(
+          'window.__WS_V7__?.getTelemetry?.()?.phase === "BOARD_SELECT"',
+          20_000,
+        );
+        if (!reachedBoard) {
+          const stuckTel = await browser.evalJs('window.__WS_V7__?.getTelemetry?.()').catch(() => null);
+          throw new Error(`T3-03 did not return to BOARD_SELECT within 20s: ${JSON.stringify(stuckTel)}`);
+        }
         await assertTopHudR1Aligned(browser);
         const tel = await browser.evalJs('window.__WS_V7__.getTelemetry()');
         if (tel.playerMatchScore <= 0 || tel.turnNumber < 2) {

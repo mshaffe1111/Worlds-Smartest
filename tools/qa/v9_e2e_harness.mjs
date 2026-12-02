@@ -346,6 +346,7 @@ export async function launchV9Browser({
     createdUserDataDirs.push(attemptDir);
     const args = [
       '--headless=new',
+      '--mute-audio',
       '--no-sandbox',
       '--remote-debugging-port=0',
       `--user-data-dir=${attemptDir}`,
@@ -996,6 +997,8 @@ export async function launchV9Browser({
         if (vis(curtain)) return { type: 'curtain' };
         const coach = document.querySelector('.ws8-coach-backdrop button[data-coach-confirm="true"]');
         if (vis(coach)) return { type: 'selector', selector: '.ws8-coach-backdrop button[data-coach-confirm="true"]' };
+        const stepOntoStage = document.querySelector('button[data-action="step-onto-stage"]');
+        if (vis(stepOntoStage)) return { type: 'selector', selector: 'button[data-action="step-onto-stage"]' };
         return null;
       })()`);
 

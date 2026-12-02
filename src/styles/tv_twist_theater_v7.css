@@ -488,6 +488,12 @@
   width: 52%;
   height: 100%;
   position: relative;
+  display: flex;
+  align-items: stretch;
+  overflow: visible;
+  --ws14-drape-hi: var(--wst7-drape-hi);
+  --ws14-drape-mid: var(--wst7-drape-mid);
+  --ws14-drape-lo: var(--wst7-drape-lo);
   background:
     linear-gradient(
       180deg,
@@ -512,7 +518,7 @@
     inset 0 -8px 16px rgba(44, 24, 16, 0.48),
     inset 0 6px 12px rgba(44, 24, 16, 0.35);
   transition:
-    transform 0.52s cubic-bezier(0.22, 1.06, 0.32, 1),
+    transform 0.36s cubic-bezier(0.22, 1.06, 0.32, 1),
     filter 0.22s ease;
 }
 
@@ -533,6 +539,7 @@
 .wst7-drape-tassel {
   position: absolute;
   top: 56%;
+  z-index: 4;
   width: 14px;
   height: 28px;
   border-radius: 6px 6px 10px 10px;
@@ -540,8 +547,11 @@
   box-shadow:
     0 3px 6px rgba(44, 24, 16, 0.65),
     inset 0 2px 0 rgba(255, 255, 255, 0.6);
-  opacity: 0.92;
-  transition: transform 0.48s cubic-bezier(0.22, 1.08, 0.32, 1), opacity 0.28s ease;
+  opacity: 0.94;
+  transform-origin: 50% 0%;
+  transform: rotate(var(--wst7-tassel-deg, 0deg));
+  transition: opacity 0.28s ease;
+  will-change: transform;
 }
 
 .wst7-drape-tassel::before {
@@ -612,21 +622,36 @@
   filter: brightness(1.14);
 }
 
+/* Phase 1: Crisp 0.35s Peek Suspense Beat (~22% part) */
+.wst7-curtain-arch-btn[data-state='chosen'][data-curtain-phase='peek'] .wst7-drape-left {
+  transform: translateX(-20%) scaleX(0.82) skewY(-2deg);
+}
+
+.wst7-curtain-arch-btn[data-state='chosen'][data-curtain-phase='peek'] .wst7-drape-right {
+  transform: translateX(20%) scaleX(0.82) skewY(2deg);
+}
+
 /* Full theatrical sweep open when chosen — pleated bunching & swoop! */
-.wst7-curtain-arch-btn[data-state='chosen'] .wst7-drape-left {
+.wst7-curtain-arch-btn[data-state='chosen'][data-curtain-phase='open'] .wst7-drape-left,
+.wst7-curtain-arch-btn[data-state='chosen']:not([data-curtain-phase='peek']) .wst7-drape-left {
+  transition-duration: 0.78s;
   transform: translateX(-86%) scaleX(0.18) skewY(-6deg);
 }
 
-.wst7-curtain-arch-btn[data-state='chosen'] .wst7-drape-right {
+.wst7-curtain-arch-btn[data-state='chosen'][data-curtain-phase='open'] .wst7-drape-right,
+.wst7-curtain-arch-btn[data-state='chosen']:not([data-curtain-phase='peek']) .wst7-drape-right {
+  transition-duration: 0.78s;
   transform: translateX(86%) scaleX(0.18) skewY(6deg);
 }
 
 /* Secondary Monty Hall peek on the other two doors! */
 .wst7-curtain-arch-btn[data-state='peek'] .wst7-drape-left {
+  transition-duration: 0.65s;
   transform: translateX(-74%) scaleX(0.26) skewY(-4deg);
 }
 
 .wst7-curtain-arch-btn[data-state='peek'] .wst7-drape-right {
+  transition-duration: 0.65s;
   transform: translateX(74%) scaleX(0.26) skewY(4deg);
 }
 
@@ -2662,9 +2687,25 @@
   object-position: 42% 38%;
 }
 
+.wst7-pyl-gremlin-cel--backing {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wst7-pyl-gremlin-cel-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+}
+
 .wst7-pyl-gremlin-crt-glaze {
   position: absolute;
   inset: 0;
+  z-index: 2;
   pointer-events: none;
   background:
     linear-gradient(128deg, rgba(255, 252, 240, 0.22) 0%, rgba(255, 252, 240, 0) 42%),

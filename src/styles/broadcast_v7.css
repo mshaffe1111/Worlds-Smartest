@@ -109,7 +109,7 @@ body,
 }
 
 .ws7-chrome-root {
-  position: fixed;
+  position: absolute;
   inset: 0;
   width: 100vw;
   height: 100dvh;
@@ -226,7 +226,9 @@ html body .wsv8-pip-stage .wsv8-pip-chassis {
 }
 
 .ws7-solari-drum .ws7-flap-char {
-  display: inline;
+  display: inline-block;
+  vertical-align: baseline;
+  transform-style: preserve-3d;
 }
 
 .ws7-solari-pair {
@@ -398,6 +400,7 @@ html body .wsv8-pip-stage .wsv8-pip-chassis {
   position: relative;
   display: inline-block;
   white-space: nowrap;
+  perspective: 260px;
   font-family: var(--ws7-font-broadcast);
   font-size: clamp(19px, 2.2vw, 23px);
   font-weight: 900;
@@ -425,7 +428,18 @@ html body .wsv8-pip-stage .wsv8-pip-chassis {
   pointer-events: none;
 }
 
-/* Subtle Solari center split-hinge sheen */
+/* Subtle Solari top flap glass sheen & center split-hinge */
+.ws7-solari-drum::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 48%;
+  background: linear-gradient(180deg, rgba(255, 250, 232, 0.14) 0%, rgba(255, 250, 232, 0) 100%);
+  pointer-events: none;
+}
+
 .ws7-solari-drum::after {
   content: '';
   position: absolute;
@@ -433,7 +447,8 @@ html body .wsv8-pip-stage .wsv8-pip-chassis {
   right: 0;
   top: 52%;
   height: 1px;
-  background: rgba(13, 27, 42, 0.35);
+  background: rgba(38, 18, 8, 0.42);
+  box-shadow: 0 1px 0 rgba(255, 240, 200, 0.14);
   pointer-events: none;
 }
 
@@ -441,10 +456,11 @@ html body .wsv8-pip-stage .wsv8-pip-chassis {
   display: inline-block;
   transform-origin: center 52%;
   backface-visibility: hidden;
+  transform-style: preserve-3d;
 }
 
 .ws7-flap-char.ws7-flap-kick {
-  animation: ws7SolariFlapKick 0.24s cubic-bezier(0.22, 0.88, 0.32, 1.15) both;
+  animation: ws7SolariFlapKick 0.18s cubic-bezier(0.22, 0.88, 0.32, 1.15) both;
 }
 
 .ws7-solari-box[data-side='player'] .ws7-solari-drum {
@@ -4734,7 +4750,53 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
 }
 
 /* Certified 1966 Network Winner's Check & Returning-Champion Crown */
+.ws7-ceremony-panel {
+  position: relative;
+  overflow: hidden;
+}
+
+.ws14-ceremony-spotlight-sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+}
+
+.ws14-ceremony-spotlight-sweep::before,
+.ws14-ceremony-spotlight-sweep::after {
+  content: '';
+  position: absolute;
+  top: -28%;
+  bottom: -28%;
+  width: 34%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 244, 196, 0) 0%,
+    rgba(255, 232, 152, 0.16) 45%,
+    rgba(255, 250, 224, 0.24) 50%,
+    rgba(255, 232, 152, 0.14) 55%,
+    rgba(255, 244, 196, 0) 100%
+  );
+  mix-blend-mode: screen;
+}
+
+.ws14-ceremony-spotlight-sweep::before {
+  left: -30%;
+  transform: skewX(-20deg);
+  animation: ws14CeremonySpotlightSweep 4.8s ease-in-out infinite alternate;
+}
+
+.ws14-ceremony-spotlight-sweep::after {
+  right: -30%;
+  transform: skewX(20deg);
+  animation: ws14CeremonySpotlightSweepAlt 5.6s ease-in-out infinite alternate;
+}
+
 .ws7-winners-check-1966 {
+  position: relative;
+  overflow: hidden;
   padding: 10px 18px;
   background:
     repeating-linear-gradient(
@@ -5876,16 +5938,79 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
 
 @keyframes ws7SolariFlapKick {
   0% {
-    transform: scaleY(0.42) translateY(-1.5px);
-    opacity: 0.72;
+    transform: rotateX(-82deg) translateY(-1px);
+    opacity: 0.65;
+    color: #fff8d6;
+    text-shadow: 0 0 10px rgba(255, 213, 107, 0.85);
   }
-  65% {
-    transform: scaleY(1.05) translateY(0);
+  62% {
+    transform: rotateX(12deg) translateY(0);
     opacity: 1;
+    color: #ffe484;
+    text-shadow: 0 0 12px rgba(255, 213, 107, 0.92);
   }
   100% {
-    transform: scaleY(1);
+    transform: rotateX(0deg) translateY(0);
     opacity: 1;
+  }
+}
+
+.ws14-check-goldfoil-sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    112deg,
+    rgba(255, 240, 178, 0) 24%,
+    rgba(255, 232, 138, 0.22) 44%,
+    rgba(255, 253, 235, 0.48) 50%,
+    rgba(242, 169, 34, 0.22) 56%,
+    rgba(255, 240, 178, 0) 76%
+  );
+  transform: translateX(-125%);
+  animation: ws14CheckGoldFoilSweep 3.4s ease-in-out infinite;
+}
+
+@keyframes ws14CheckGoldFoilSweep {
+  0% {
+    transform: translateX(-125%);
+  }
+  58% {
+    transform: translateX(135%);
+  }
+  100% {
+    transform: translateX(135%);
+  }
+}
+
+@keyframes ws14CeremonySpotlightSweep {
+  0% {
+    transform: translateX(-12%) skewX(-20deg);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateX(170%) skewX(-14deg);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(310%) skewX(-20deg);
+    opacity: 0.4;
+  }
+}
+
+@keyframes ws14CeremonySpotlightSweepAlt {
+  0% {
+    transform: translateX(12%) skewX(20deg);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateX(-170%) skewX(14deg);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translateX(-310%) skewX(20deg);
+    opacity: 0.35;
   }
 }
 
@@ -5947,6 +6072,11 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
   }
 }
 
+.ws7-chrome-root[data-reduced-motion='true'] .ws14-ceremony-spotlight-sweep,
+.ws7-chrome-root[data-reduced-motion='true'] .ws14-check-goldfoil-sweep {
+  display: none !important;
+}
+
 .ws7-chrome-root[data-reduced-motion='true'] *,
 .ws7-chrome-root[data-reduced-motion='true'] *::before,
 .ws7-chrome-root[data-reduced-motion='true'] *::after {
@@ -5955,6 +6085,10 @@ body:has(.ws7-utility-stage:not(.ws7-hidden)) .ws7-score-delta-pop {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ws14-ceremony-spotlight-sweep,
+  .ws14-check-goldfoil-sweep {
+    display: none !important;
+  }
   .ws7-chrome-root *,
   .ws7-chrome-root *::before,
   .ws7-chrome-root *::after {

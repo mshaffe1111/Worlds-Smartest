@@ -2272,10 +2272,12 @@ export class TitleAndOnboardingControllerV7 {
     });
     passWrap.appendChild(studioPassBtn);
 
-    // V12 Subtle Sweeping Carbon-Arc Searchlights Behind Stage Marquee (::before / ::after pseudo-beams keep 0 out-of-viewport DOM boxes)
+    // V12/V14 Sweeping Carbon-Arc Searchlights + Coordinated Marquee Glint (pseudo-beams keep 0 out-of-viewport DOM boxes)
     const searchlights = document.createElement('div');
-    searchlights.className = 'ws12-hub-searchlights';
+    searchlights.className = 'ws12-hub-searchlights ws14-hub-searchlights';
+    searchlights.dataset.reducedMotion = String(this.isReducedMotionActive());
     searchlights.setAttribute('aria-hidden', 'true');
+    stage.dataset.v14Atmosphere = 'living-color';
 
     consoleCluster.append(passWrap, tiersGrid);
     stage.append(searchlights, topBar, heroStageZone, consoleCluster);

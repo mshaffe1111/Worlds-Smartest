@@ -1,0 +1,3027 @@
+    @keyframes ws7PadSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(7px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes ws7ShutterOpen {
+      0% {
+        opacity: 0.4;
+        transform: perspective(520px) rotateX(-78deg) scaleY(0.84);
+      }
+      70% {
+        opacity: 1;
+        transform: perspective(520px) rotateX(8deg) scaleY(1.03);
+      }
+      100% {
+        opacity: 1;
+        transform: perspective(520px) rotateX(0deg) scaleY(1);
+      }
+    }
+    @keyframes ws7SparkBurst {
+      0% {
+        opacity: 1;
+        transform: scale(0.35) rotate(-18deg);
+      }
+      55% {
+        opacity: 1;
+        transform: scale(1.25) rotate(12deg);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.55) rotate(24deg);
+      }
+    }
+    @keyframes ws7RailMagneticSnap {
+      0% {
+        transform: translateY(-9px) scale(0.92);
+        box-shadow: 0 0 0 4px #FFD166, 0 0 24px rgba(255, 209, 102, 0.9);
+      }
+      65% {
+        transform: translateY(2px) scale(1.03);
+      }
+      100% {
+        transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes ws7ChuteRecoil {
+      0% { transform: scale(1); }
+      40% { transform: scale(0.93); filter: brightness(1.18); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    @keyframes ws7CardDealIn {
+      0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.94);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes ws7SolariTickPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+    @keyframes ws7TwineDraw {
+      from { stroke-dashoffset: 100; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes ws7LoupeReticleLock {
+      0% {
+        opacity: 0;
+        transform: scale(1.55);
+      }
+      65% {
+        opacity: 1;
+        transform: scale(0.94);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+    .ws7-wire-spark-burst {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: ws7SparkBurst 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .ws7-sleeper-slot.is-magnetic-snap {
+      animation: ws7RailMagneticSnap 0.28s cubic-bezier(0.22, 1.32, 0.36, 1) both;
+    }
+    .ws7-chute-btn.is-chute-recoil {
+      animation: ws7ChuteRecoil 0.2s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+    }
+    .ws7-sorter-deck.is-card-deal-in {
+      animation: ws7CardDealIn 0.18s cubic-bezier(0.22, 1.15, 0.36, 1) both;
+    }
+    .ws7-dial-solari-plaque.is-detent-pop,
+    .ws7-cliff-readout.is-detent-pop {
+      animation: ws7SolariTickPop 0.14s ease-out;
+    }
+    .ws7-twine-animated {
+      stroke-dasharray: 100;
+      stroke-dashoffset: 0;
+      animation: ws7TwineDraw 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .ws7-loupe-reticle {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: ws7LoupeReticleLock 0.26s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+    }
+    .ws7-pneumatic-gauge {
+      display: inline-flex;
+      align-items: center;
+      flex: 0 0 auto;
+    }
+    .ws7-pneumatic-gauge-needle {
+      transform-origin: 21px 19px;
+      transition: transform 0.22s cubic-bezier(0.22, 1.45, 0.36, 1);
+    }
+    @keyframes ws7VowelPop {
+      0% {
+        transform: rotateX(-75deg) scale(0.92);
+      }
+      70% {
+        transform: rotateX(12deg) scale(1.06);
+      }
+      100% {
+        transform: rotateX(0deg) scale(1);
+      }
+    }
+    @keyframes ws7GoldPulse {
+      from {
+        box-shadow:
+          inset 0 2px 0 rgba(255, 255, 255, 0.8),
+          0 4px 0 #9E6300,
+          0 0 12px rgba(244, 169, 31, 0.45);
+      }
+      to {
+        box-shadow:
+          inset 0 2px 0 #FFFFFF,
+          0 4px 0 #9E6300,
+          0 0 24px rgba(255, 209, 102, 0.85);
+      }
+    }
+    @keyframes ws7ClutchHeartbeat {
+      0% {
+        transform: translateY(3px) scale(1);
+        box-shadow:
+          inset 0 2px 0 #FFFFFF,
+          0 1px 0 #9E6300,
+          0 0 0 3px #FFD166,
+          0 0 18px rgba(255, 209, 102, 0.72);
+      }
+      100% {
+        transform: translateY(2px) scale(1.015);
+        box-shadow:
+          inset 0 2px 0 #FFFFFF,
+          0 1px 0 #9E6300,
+          0 0 0 4px #FFF3B0,
+          0 0 38px rgba(255, 190, 46, 0.98);
+      }
+    }
+    @keyframes ws7KlaxonBeacon {
+      from {
+        opacity: 0.55;
+        transform: scale(0.88);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1.16);
+      }
+    }
+    @keyframes ws7RevealPop {
+      0% {
+        transform: scale(0.82);
+        opacity: 0;
+      }
+      70% {
+        transform: scale(1.08);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+    @keyframes ws7PollGrow {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+    @keyframes ws7FiftyStampSlam {
+      0% {
+        opacity: 0;
+        transform: scale(1.42) rotate(-9deg);
+      }
+      65% {
+        opacity: 1;
+        transform: scale(0.95) rotate(-1deg);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) rotate(-1.5deg);
+      }
+    }
+    @keyframes ws7PollLeaderSweep {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    /* Subtle 1966 Backlit Cotton Cue-Card Micro-Grain on Upper Vellum Pane */
+    .ws7-clue-vellum-pane:has(~ .ws7-toy-bay > .ws7-toy-root) {
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          rgba(138, 98, 42, 0.025) 0px,
+          rgba(138, 98, 42, 0.025) 1px,
+          transparent 1px,
+          transparent 5px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          rgba(138, 98, 42, 0.018) 0px,
+          rgba(138, 98, 42, 0.018) 1px,
+          transparent 1px,
+          transparent 6px
+        ),
+        linear-gradient(180deg, #fffdf9 0%, #f7eedb 100%);
+    }
+
+    /* High-contrast >=10:1 Question Header Cash & Stakes Pills across Amber/Teal/Cobalt/Vermilion ribbons */
+    .ws7-clue-vellum-pane:has(~ .ws7-toy-bay > .ws7-toy-root) .ws7-cat-cash-pill {
+      background: rgba(79, 41, 23, 0.94) !important;
+      color: #FFF6DC !important;
+      padding: 2px 9px;
+      border-radius: 6px;
+      box-shadow: inset 0 0 0 1.5px rgba(255, 213, 107, 0.78), 0 1px 4px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+    }
+    .ws7-clue-vellum-pane:has(~ .ws7-toy-bay > .ws7-toy-root) .ws7-clue-stakes-chip {
+      background: rgba(79, 41, 23, 0.92) !important;
+      color: #FFD56B !important;
+      box-shadow: inset 0 0 0 1.5px rgba(255, 213, 107, 0.68);
+    }
+    .ws7-blank-nowrap {
+      white-space: nowrap;
+      display: inline-block;
+    }
+    .ws7-time-emphasis {
+      display: inline-block;
+      padding: 0 5px;
+      margin: 0 1px;
+      border-radius: 5px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .ws7-time-emphasis--early {
+      background: rgba(23, 70, 162, 0.13);
+      color: #133A8A;
+      border: 1px solid rgba(23, 70, 162, 0.35);
+    }
+    .ws7-time-emphasis--late {
+      background: rgba(217, 119, 6, 0.18);
+      color: #9A4804;
+      border: 1px solid rgba(180, 83, 9, 0.38);
+    }
+
+    /* Safe-centering law: centers when content fits, NEVER clips top above scrollTop=0 on extreme 185-char stems! */
+    .ws7-toy-bay:has(> .ws7-toy-root) {
+      justify-content: flex-start !important;
+      min-height: 0;
+    }
+
+    .ws7-toy-root {
+      --ws7-toy-sans: 'Plus Jakarta Sans', 'Jost', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --ws7-toy-caps: 'Jost', 'Plus Jakarta Sans', system-ui, sans-serif;
+      --ws7-toy-num: 'Michroma', 'Jost', 'Plus Jakarta Sans', sans-serif;
+      container-type: inline-size;
+      container-name: ws7toy;
+      position: relative;
+      flex: 0 0 auto;
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      margin: auto 0;
+      box-sizing: border-box;
+      overflow: visible;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 8px;
+      padding: 0;
+      font-family: var(--ws7-toy-sans);
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    .ws7-toy-root *, .ws7-toy-root *::before, .ws7-toy-root *::after {
+      box-sizing: border-box;
+    }
+
+    /* Sleek 1-Line 1966 TV Showcase Prompt Cue (TOY_02..TOY_14) */
+    .ws7-showcase-prompt {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0 4px 2px;
+      background: transparent;
+      color: #FFF6E3;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+      text-align: center;
+      flex: 0 0 auto;
+    }
+    .ws7-showcase-star {
+      color: #FFD166;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      flex: 0 0 auto;
+    }
+
+    /* Illuminated 1966 Backlit Acrylite & Brushed-Brass Console Choice Paddle */
+    .ws7-cream-plaque {
+      position: relative;
+      overflow: hidden;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(148, 112, 54, 0.03) 0px,
+          rgba(148, 112, 54, 0.03) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 42%),
+        linear-gradient(180deg, #FFFDF8 0%, #FFF5DE 65%, #EDD6AE 100%);
+      color: #141B29;
+      border: 2px solid #C8963E;
+      border-radius: 14px;
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        inset 0 -1.5px 0 rgba(168, 126, 62, 0.55),
+        0 4px 0 #7E4E22,
+        0 8px 18px rgba(28, 14, 6, 0.34);
+      transition: transform 0.1s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+
+    .ws7-cream-plaque:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow:
+        inset 0 1.5px 0 #FFFFFF,
+        0 1.5px 0 #7E4E22,
+        0 4px 10px rgba(28, 14, 6, 0.28);
+    }
+
+    .ws7-choice-copy {
+      font-family: var(--ws7-toy-sans);
+      font-size: clamp(15.5px, 1.85vw, 18px);
+      font-weight: 700;
+      line-height: 1.22;
+      color: #141B29;
+      overflow-wrap: normal;
+      word-break: normal;
+      hyphens: none;
+      -webkit-hyphens: none;
+      white-space: normal;
+    }
+
+    /* Diegetic Studio Overlays & Lifeline Stamps (>= 14.5px hard floor!) */
+    .ws7-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+    }
+    .ws7-meta-row:empty {
+      display: none;
+    }
+    .ws7-stamp-void {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 5px;
+      background: #FDE8E8;
+      color: #B51722;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      line-height: 1.15;
+      transform: rotate(-2deg);
+      box-shadow: inset 0 0 0 2px #B51722;
+    }
+    .ws7-stamp-void[data-myth-elim="true"] {
+      background: #FAF2DF;
+      color: #4F2917;
+      box-shadow: inset 0 0 0 2px #8C5838;
+    }
+    .ws7-stamp-fifty {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 7px;
+      border-radius: 5px;
+      background: #4F2917;
+      color: #FFD166;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      line-height: 1.15;
+      transform: rotate(-1.5deg);
+      box-shadow: inset 0 0 0 1.8px #FFD166, 0 2px 6px rgba(0, 0, 0, 0.35);
+      animation: ws7FiftyStampSlam 0.24s cubic-bezier(0.22, 1.32, 0.36, 1) both;
+    }
+    .ws7-canary-tick {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 7px;
+      border-radius: 5px;
+      background: #E0F4FF;
+      color: #005A9C;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.15;
+      transform: rotate(1.5deg);
+      box-shadow: inset 0 0 0 1.8px #0077B6;
+    }
+    .ws7-uv-poison {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 5px;
+      background: #F1E6FF;
+      color: #5B189A;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.15;
+      box-shadow: inset 0 0 0 1.8px #7B2CBF, 0 0 10px rgba(123, 44, 191, 0.25);
+    }
+
+    /* 50/50 Cut Dimmed State */
+    .is-fifty-cut {
+      opacity: 0.42 !important;
+      filter: saturate(0.24);
+      pointer-events: none !important;
+      cursor: not-allowed !important;
+    }
+    .is-fifty-cut .ws7-pad-label,
+    .is-fifty-cut .ws7-choice-copy {
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+      text-decoration-color: #B51722;
+    }
+
+    /* 1966 Solari Tote Audience Poll Percentage Bar Badge */
+    .ws7-poll-slot {
+      display: none;
+      margin-top: 4px;
+      width: 100%;
+    }
+    .ws7-poll-slot.is-visible {
+      display: block;
+    }
+    .ws7-poll-badge {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      padding: 2px 6px;
+      border-radius: 7px;
+      background: #3E2012;
+      box-shadow: inset 0 0 0 1.5px rgba(0, 194, 214, 0.55);
+    }
+    .ws7-poll-badge[data-leader="true"] {
+      box-shadow: inset 0 0 0 1.8px #FFD166, 0 0 10px rgba(255, 209, 102, 0.35);
+    }
+    .ws7-poll-track {
+      flex: 1 1 auto;
+      min-width: 28px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 246, 227, 0.16);
+      overflow: hidden;
+    }
+    .ws7-poll-fill {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0096A6 0%, #22D3EE 100%);
+      transform-origin: left center;
+      animation: ws7PollGrow 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .ws7-poll-badge[data-leader="true"] .ws7-poll-fill {
+      background: linear-gradient(90deg, #E5980B 0%, #FFE484 42%, #FFFDF5 50%, #FFE484 58%, #E5980B 100%);
+      background-size: 200% 100%;
+      animation:
+        ws7PollGrow 0.34s cubic-bezier(0.22, 1, 0.36, 1) both,
+        ws7PollLeaderSweep 2.4s linear 0.4s infinite;
+    }
+    .ws7-poll-pct {
+      flex: 0 0 auto;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #FFF6E3;
+      letter-spacing: 0.02em;
+      line-height: 1.1;
+      min-width: 38px;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .ws7-poll-badge[data-leader="true"] .ws7-poll-pct {
+      color: #FFD166;
+    }
+
+    /* Non-blocking Showcase Lifeline Ribbon (for Dial, Globe, Chrono, Patchbay, Cliffhangers) */
+    .ws7-lifeline-ribbon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 9px;
+      background: linear-gradient(90deg, #005A63 0%, #007B85 50%, #005A63 100%);
+      box-shadow: inset 0 0 0 1.8px #00C2D6, 0 4px 12px rgba(30, 20, 14, 0.35);
+      color: #FFF6E3;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-align: center;
+      line-height: 1.2;
+      animation: ws7RevealPop 0.22s ease-out both;
+    }
+    .ws7-lifeline-ribbon[data-kind="poll"] {
+      box-shadow: inset 0 0 0 1.8px #FFD166, 0 4px 12px rgba(30, 20, 14, 0.35);
+    }
+
+    /* ========================================================================
+       DYNAMIC 2-BEAT LOCK-IN & TRUE-ANSWER TALLY REVEAL STATES
+       ======================================================================== */
+    .is-console-locked .ws7-studio-pad:not(.is-amber-lock):not(.is-reveal-correct):not(.is-reveal-wrong),
+    .is-console-locked .ws7-pneumatic-row:not(.is-amber-lock):not(.is-reveal-correct):not(.is-reveal-wrong),
+    .is-console-locked .ws7-fuse-wire-btn:not(.is-amber-lock):not(.is-reveal-correct):not(.is-reveal-wrong),
+    .is-console-locked .ws7-vowel-drum:not(.is-amber-lock):not(.is-reveal-correct):not(.is-reveal-wrong),
+    .is-console-locked .ws7-shutter-key-btn:not(.is-amber-lock):not(.is-reveal-correct):not(.is-reveal-wrong) {
+      opacity: 0.62;
+      pointer-events: none;
+    }
+    .is-console-locked button {
+      pointer-events: none;
+    }
+
+    /* Beat 1: Warm 2700K Amber Lock-In */
+    .ws7-studio-pad.is-amber-lock,
+    .ws7-pneumatic-row.is-amber-lock,
+    .ws7-fuse-wire-btn.is-amber-lock,
+    .ws7-vowel-drum.is-amber-lock,
+    .ws7-shutter-key-btn.is-amber-lock {
+      transform: translateY(3px);
+      background:
+        radial-gradient(circle at 50% 45%, #FFFDF7 0%, #FFF0A8 56%, #F7B728 100%) !important;
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        0 1px 0 #A86B00,
+        0 0 0 3px #FFD166,
+        0 0 28px rgba(255, 209, 102, 0.9) !important;
+    }
+    .ws7-studio-pad.is-clutch-lock,
+    .ws7-pneumatic-row.is-clutch-lock,
+    .ws7-fuse-wire-btn.is-clutch-lock,
+    .ws7-vowel-drum.is-clutch-lock,
+    .ws7-shutter-key-btn.is-clutch-lock {
+      animation: ws7ClutchHeartbeat 0.28s ease-in-out infinite alternate !important;
+    }
+
+    /* Beat 2: Radiant Broadcast Emerald (True Answer) */
+    .ws7-studio-pad.is-reveal-correct,
+    .ws7-pneumatic-row.is-reveal-correct,
+    .ws7-fuse-wire-btn.is-reveal-correct,
+    .ws7-vowel-drum.is-reveal-correct,
+    .ws7-shutter-key-btn.is-reveal-correct {
+      opacity: 1 !important;
+      filter: none !important;
+      transform: translateY(-1px);
+      background:
+        linear-gradient(180deg, #E8FFF1 0%, #B8F7D2 62%, #7CEBA8 100%) !important;
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        inset 6px 0 0 #0F9D58,
+        0 3px 0 #0B7A42,
+        0 0 0 3px #22C55E,
+        0 0 30px rgba(34, 197, 94, 0.88) !important;
+    }
+
+    /* Beat 2: Broadcast Vermilion (Wrong Pick) */
+    .ws7-studio-pad.is-reveal-wrong,
+    .ws7-pneumatic-row.is-reveal-wrong,
+    .ws7-fuse-wire-btn.is-reveal-wrong,
+    .ws7-vowel-drum.is-reveal-wrong,
+    .ws7-shutter-key-btn.is-reveal-wrong {
+      opacity: 1 !important;
+      transform: translateY(2px);
+      background:
+        linear-gradient(180deg, #FFF0F0 0%, #FFD0CE 62%, #FCA5A5 100%) !important;
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        inset 6px 0 0 #C81E1E,
+        0 2px 0 #991B1B,
+        0 0 0 3px #EF4444,
+        0 0 26px rgba(239, 68, 68, 0.8) !important;
+    }
+
+    .ws7-lock-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #141B29;
+      color: #FFD166;
+      box-shadow: 0 0 0 2px #FFD166, 0 0 14px rgba(255, 209, 102, 0.85);
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      line-height: 1.1;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      animation: ws7RevealPop 0.18s ease-out both;
+    }
+    .ws7-tally-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-width: 30px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-family: var(--ws7-toy-caps);
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      line-height: 1;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      animation: ws7RevealPop 0.18s ease-out both;
+    }
+    .ws7-tally-badge.is-correct {
+      background: #0F8A49;
+      color: #FFFFFF;
+      box-shadow: 0 0 0 2px #FFFFFF, 0 0 14px rgba(34, 197, 94, 0.8);
+    }
+    .ws7-tally-badge.is-wrong {
+      background: #C81E1E;
+      color: #FFFFFF;
+      box-shadow: 0 0 0 2px #FFFFFF, 0 0 14px rgba(239, 68, 68, 0.78);
+    }
+
+    /* ========================================================================
+       1. TOY_01_KNIFE_SWITCH — 1966 VISUAL TV CARD PRESENTATIONS (4x1 Tall Portrait / 2x2 Short, Landscape & Desktop!)
+       ======================================================================== */
+    .ws7-classic-pads-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+    @media (min-width: 860px), (max-height: 680px), (orientation: landscape) {
+      .ws7-classic-pads-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+    }
+    .ws7-studio-pad {
+      --pad-accent: #0096A6;
+      --pad-accent-top: #00C2D6;
+      --pad-accent-lip: #005F6B;
+      --pad-medallion-ink: #FFFDF7;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-height: 52px;
+      padding: 7px 12px 7px 10px;
+      border: none;
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at 10px 7px, rgba(217, 164, 65, 0.78) 1.6px, transparent 2.1px),
+        radial-gradient(circle at calc(100% - 7px) 7px, rgba(217, 164, 65, 0.78) 1.6px, transparent 2.1px),
+        radial-gradient(circle at 10px calc(100% - 7px), rgba(217, 164, 65, 0.78) 1.6px, transparent 2.1px),
+        radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), rgba(217, 164, 65, 0.78) 1.6px, transparent 2.1px),
+        linear-gradient(126deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.22) 32%, rgba(255, 255, 255, 0) 48%),
+        radial-gradient(ellipse 84% 95% at 52% 42%, #FFFFFF 0%, #FFF7E2 58%, #ECD6B0 100%),
+        linear-gradient(180deg, #FFFDF9 0%, #FFF5DC 64%, #EAD3A8 100%);
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        inset 0 -2px 0 rgba(168, 122, 48, 0.52),
+        inset 6px 0 0 var(--pad-accent),
+        0 0 0 1.5px rgba(217, 164, 65, 0.72),
+        0 4.5px 0 #8F5B1E,
+        0 10px 22px rgba(28, 16, 8, 0.42);
+      color: #141B29;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease, background 0.12s ease, opacity 0.14s ease;
+    }
+    .ws7-studio-pad::after {
+      content: '';
+      position: absolute;
+      inset: 1px 1px auto 6px;
+      height: 44%;
+      border-radius: 12px 12px 40% 40%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
+    }
+    .ws7-studio-pad[data-animated="true"] {
+      animation: ws7PadSlideIn 0.22s cubic-bezier(0.2, 0.85, 0.3, 1) both;
+    }
+    .ws7-studio-pad[data-pad-tone="0"] {
+      --pad-accent: #0096A6;
+      --pad-accent-top: #00C2D6;
+      --pad-accent-lip: #005F6B;
+      --pad-medallion-ink: #FFFDF7;
+    }
+    .ws7-studio-pad[data-pad-tone="1"] {
+      --pad-accent: #F4A91F;
+      --pad-accent-top: #FFCB52;
+      --pad-accent-lip: #AD6F00;
+      --pad-medallion-ink: #141B29;
+    }
+    .ws7-studio-pad[data-pad-tone="2"] {
+      --pad-accent: #1E56C5;
+      --pad-accent-top: #3B79F2;
+      --pad-accent-lip: #11347D;
+      --pad-medallion-ink: #FFFDF7;
+    }
+    .ws7-studio-pad[data-pad-tone="3"] {
+      --pad-accent: #FF6738;
+      --pad-accent-top: #FF8964;
+      --pad-accent-lip: #B33712;
+      --pad-medallion-ink: #FFFDF7;
+    }
+    .ws7-studio-pad:hover:not(:disabled),
+    .ws7-studio-pad:focus-visible:not(:disabled) {
+      transform: translateY(-1.5px);
+      background:
+        linear-gradient(180deg, #FFFFFF 0%, rgba(255, 255, 255, 0.15) 50%),
+        linear-gradient(180deg, #FFFFFF 0%, #FFF9EC 70%, #F7E9CE 100%);
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        inset 6px 0 0 var(--pad-accent-top),
+        0 0 0 1.5px #FFD166,
+        0 5px 0 #B87E1E,
+        0 10px 24px rgba(30, 20, 14, 0.42);
+      outline: none;
+    }
+    .ws7-studio-pad:active:not(:disabled),
+    .ws7-studio-pad.is-thrown {
+      transform: translateY(3px);
+      background:
+        radial-gradient(circle at 50% 45%, #FFFDF7 0%, #FFF1B0 58%, #FFD166 100%);
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        0 1px 0 #A86B00,
+        0 0 0 3px #FFD166,
+        0 0 30px rgba(255, 209, 102, 0.9);
+    }
+    /* Spun-Brass Letter Badge Medallion (A / B / C / D) */
+    .ws7-pad-medallion {
+      position: relative;
+      flex: 0 0 40px;
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background:
+        radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.46) 0%, transparent 48%),
+        linear-gradient(180deg, var(--pad-accent-top) 0%, var(--pad-accent) 100%);
+      color: var(--pad-medallion-ink);
+      border: 2px solid #F6D379;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.72),
+        inset 0 -1.5px 0 rgba(0, 0, 0, 0.25),
+        0 0 0 1.5px #8A540C,
+        0 3.5px 0 var(--pad-accent-lip);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--ws7-toy-caps);
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      transition: transform 0.08s ease;
+    }
+    .ws7-studio-pad:active:not(:disabled) .ws7-pad-medallion {
+      transform: translateY(1.5px) scale(0.96);
+    }
+    .ws7-pad-body {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .ws7-pad-label {
+      font-family: var(--ws7-toy-sans);
+      font-size: clamp(17px, 4.3vw, 19px);
+      font-weight: 700;
+      line-height: 1.24;
+      color: #141B29;
+      overflow-wrap: normal;
+      word-break: normal;
+      hyphens: none;
+      -webkit-hyphens: none;
+      white-space: normal;
+    }
+    .ws7-studio-pad[data-long-word="true"] .ws7-pad-label {
+      overflow-wrap: anywhere;
+    }
+    .ws7-pad-tail {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .ws7-pad-lamp {
+      flex: 0 0 15px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 34% 30%, #FFFFFF 0%, #FFF7E0 32%, #DFC89F 68%, #9B835B 100%);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.8),
+        inset 0 -1.5px 2px rgba(20, 27, 41, 0.36),
+        0 0 0 2px #9AAEC2,
+        0 0 0 3px rgba(20, 27, 41, 0.22);
+      transition: background 0.1s ease, box-shadow 0.1s ease, transform 0.1s ease;
+    }
+    .ws7-studio-pad:hover:not(:disabled) .ws7-pad-lamp {
+      background: radial-gradient(circle at 38% 35%, #FFFFFF 0%, #FFD166 68%, #F4A91F 100%);
+      box-shadow: 0 0 12px rgba(244, 169, 31, 0.85);
+    }
+    .ws7-studio-pad.is-thrown .ws7-pad-lamp,
+    .ws7-studio-pad.is-amber-lock .ws7-pad-lamp {
+      transform: scale(1.28);
+      background: radial-gradient(circle at 40% 40%, #FFFFFF 0%, #FFF3B0 55%, #FF9F1C 100%);
+      box-shadow: 0 0 16px #FFD166, 0 0 28px #FF9F1C;
+    }
+    .ws7-studio-pad.is-reveal-correct .ws7-pad-lamp,
+    .ws7-studio-pad.is-reveal-wrong .ws7-pad-lamp,
+    .ws7-studio-pad.is-clutch-lock .ws7-pad-lamp {
+      display: none;
+    }
+
+    /* --- CARD STYLE 2: HEADLINE_BLANK (1966 AP Teletype / Press Clipping) --- */
+    .ws7-wire-masthead {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 20px;
+      border-radius: 9px;
+      background:
+        radial-gradient(circle at 7px 50%, #3E2012 2.4px, transparent 2.8px),
+        radial-gradient(circle at calc(100% - 7px) 50%, #3E2012 2.4px, transparent 2.8px),
+        linear-gradient(180deg, #FCF6E3 0%, #EFE2C0 100%);
+      color: #141B29;
+      border-top: 3px double #141B29;
+      border-bottom: 3px double #141B29;
+      box-shadow: inset 0 1px 0 #FFFFFF, 0 4px 12px rgba(30, 20, 14, 0.35);
+      flex: 0 0 auto;
+    }
+    .ws7-wire-stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 900;
+      letter-spacing: 0.015em;
+      color: #B51722;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .ws7-wire-sprocket {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #B51722;
+      box-shadow: 0 0 8px rgba(181, 23, 34, 0.65);
+      flex: 0 0 auto;
+    }
+    .ws7-wire-edition {
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #4F2917;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .ws7-style-headline_blank .ws7-studio-pad {
+      border-radius: 9px;
+      background:
+        linear-gradient(180deg, #FDF8EA 0%, #F4E9CC 72%, #E8D7B0 100%);
+      box-shadow:
+        inset 0 0 0 1.5px rgba(20, 27, 41, 0.24),
+        inset 0 4px 0 #141B29,
+        0 4px 0 #9E8A63,
+        0 7px 15px rgba(30, 20, 14, 0.32);
+    }
+    .ws7-style-headline_blank .ws7-pad-medallion {
+      border-radius: 6px;
+      background: linear-gradient(180deg, #4F2917 0%, #241309 100%);
+      color: #FBF4E0;
+      box-shadow:
+        inset 0 0 0 1.5px #FFD166,
+        0 3px 0 #1E140E;
+    }
+    .ws7-style-headline_blank .ws7-studio-pad:hover:not(:disabled) {
+      box-shadow:
+        inset 0 0 0 2px #B51722,
+        inset 0 4px 0 #B51722,
+        0 5px 0 #9E8A63,
+        0 10px 22px rgba(30, 20, 14, 0.38);
+    }
+
+    /* --- CARD STYLE 3: PICTURE_MONITOR (1966 American Walnut & Chrome RCA CRT) --- */
+    .ws7-picture-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+    .ws7-picture-crt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 14px;
+      background:
+        repeating-linear-gradient(
+          92deg,
+          rgba(255, 224, 178, 0.06) 0px,
+          rgba(255, 224, 178, 0.06) 3px,
+          rgba(34, 14, 4, 0.09) 3px,
+          rgba(34, 14, 4, 0.09) 8px
+        ),
+        linear-gradient(180deg, #8A4D2A 0%, #63341A 56%, #4A2410 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 224, 178, 0.5),
+        inset 0 0 0 2px #D6B485,
+        0 4px 0 #321608,
+        0 8px 18px rgba(30, 20, 14, 0.44);
+      flex: 0 0 auto;
+    }
+    .ws7-picture-screen {
+      flex: 0 0 144px;
+      width: 144px;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      border-radius: 11px;
+      padding: 2.5px;
+      background: linear-gradient(155deg, #FFF3B0 0%, #F2A922 48%, #8F5A12 100%);
+      box-shadow:
+        inset 0 2px 5px rgba(30, 20, 14, 0.65),
+        0 0 10px rgba(242, 169, 34, 0.32),
+        0 1px 0 rgba(255, 246, 227, 0.55);
+      overflow: hidden;
+    }
+    .ws10-picture-plate-frame {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 8px;
+      background: #141B29;
+    }
+    .ws10-picture-plate-frame--bespoke {
+      background: transparent;
+    }
+    .ws10-picture-plate-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .ws10-picture-plate-frame--bespoke .ws10-picture-plate-img {
+      object-fit: contain;
+    }
+    .ws7-picture-screen .ws10-picture-plate-caption {
+      display: none;
+    }
+    .ws7-picture-color-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex: 0 0 auto;
+    }
+    .ws7-picture-color-dots > i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .ws7-picture-meta {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+    .ws7-picture-ch-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: #FFD166;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+    .ws7-picture-onair-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FF4A3D;
+      box-shadow: 0 0 8px #FF4A3D;
+      flex: 0 0 auto;
+    }
+    .ws7-picture-sub {
+      font-family: var(--ws7-toy-sans);
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #FFF6E3;
+      line-height: 1.18;
+    }
+    .ws7-picture-dials {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    .ws7-crt-knob {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background:
+        conic-gradient(from 45deg, #E2ECF5 0deg, #8DA0B5 90deg, #FFFDF7 180deg, #6A7D92 270deg, #E2ECF5 360deg);
+      box-shadow:
+        inset 0 0 0 2.5px #4F2917,
+        0 2px 4px rgba(0, 0, 0, 0.5);
+      position: relative;
+    }
+    .ws7-crt-knob::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 50%;
+      width: 2px;
+      height: 6px;
+      transform: translateX(-50%);
+      background: #141B29;
+      border-radius: 1px;
+    }
+    .ws7-style-picture_monitor .ws7-studio-pad {
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        inset 5px 0 0 #00B2C4,
+        0 4px 0 #9BB3C9,
+        0 7px 16px rgba(30, 20, 14, 0.32);
+    }
+    @container ws7toy (max-width: 450px) {
+      .ws7-picture-dials,
+      .ws7-picture-color-dots {
+        display: none;
+      }
+      .ws7-picture-ch-tag {
+        font-size: 13px;
+        letter-spacing: 0.015em;
+        line-height: 1.12;
+      }
+      .ws7-picture-sub {
+        font-size: 13.5px;
+        line-height: 1.15;
+      }
+    }
+    @media (max-width: 480px) {
+      .ws7-picture-dials,
+      .ws7-picture-color-dots {
+        display: none;
+      }
+      .ws7-picture-ch-tag {
+        font-size: 13px;
+        letter-spacing: 0.015em;
+        line-height: 1.12;
+      }
+      .ws7-picture-sub {
+        font-size: 13.5px;
+        line-height: 1.15;
+      }
+    }
+
+    /* --- CARD STYLE 4: SPOT_THE_MYTH (Cerise/Vermilion Klaxon Alert Frame) --- */
+    .ws7-klaxon-banner {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background:
+        repeating-linear-gradient(
+          -45deg,
+          rgba(255, 209, 102, 0.14) 0px,
+          rgba(255, 209, 102, 0.14) 8px,
+          transparent 8px,
+          transparent 16px
+        ),
+        linear-gradient(90deg, #B4124A 0%, #E6397A 50%, #D92626 100%);
+      color: #FFFFFF;
+      border: 2px solid #FFD166;
+      box-shadow: 0 0 18px rgba(230, 57, 122, 0.55), 0 4px 12px rgba(30, 20, 14, 0.35);
+      font-family: var(--ws7-toy-caps);
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-align: center;
+      line-height: 1.18;
+      flex: 0 0 auto;
+    }
+    .ws7-klaxon-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #FFD166;
+      box-shadow: 0 0 10px #FFD166;
+      flex: 0 0 auto;
+      animation: ws7KlaxonBeacon 0.52s ease-in-out infinite alternate;
+    }
+    .ws7-style-spot_the_myth .ws7-classic-pads-grid {
+      padding: 6px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, rgba(230, 57, 122, 0.24) 0%, rgba(217, 38, 38, 0.22) 100%);
+      box-shadow: inset 0 0 0 2px rgba(230, 57, 122, 0.65);
+    }
+    .ws7-style-spot_the_myth .ws7-studio-pad {
+      --pad-accent: #D61F5E;
+      --pad-accent-top: #F24B86;
+      --pad-accent-lip: #8C113B;
+      --pad-medallion-ink: #FFFDF7;
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        inset 6px 0 0 #E6397A,
+        0 4px 0 #B3687E,
+        0 7px 16px rgba(42, 6, 20, 0.34);
+    }
+
+    /* --- CARD STYLE 5: BINARY_SPLIT / HIGHER_OR_LOWER / BEFORE_OR_AFTER (2-Paddle Duels) --- */
+    .ws7-binary-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #007E8C 0%, #5C301B 50%, #D9461A 100%);
+      color: #FFFDF7;
+      box-shadow: inset 0 0 0 1.8px #FFD166, 0 4px 12px rgba(42, 22, 10, 0.32);
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-align: center;
+      flex: 0 0 auto;
+    }
+    .ws7-style-higher_or_lower .ws7-binary-banner {
+      background: linear-gradient(90deg, #007E8C 0%, #6E3B23 50%, #D97706 100%);
+    }
+    .ws7-style-before_or_after .ws7-binary-banner {
+      background: linear-gradient(90deg, #1746A2 0%, #5C301B 50%, #C47A12 100%);
+    }
+    .ws7-style-higher_or_lower .ws7-binary-paddle[data-side="left"] .ws7-binary-cap {
+      background: linear-gradient(180deg, #00A8B5 0%, #00747C 100%);
+    }
+    .ws7-style-higher_or_lower .ws7-binary-paddle[data-side="right"] .ws7-binary-cap {
+      background: linear-gradient(180deg, #F59E0B 0%, #C76F00 100%);
+    }
+    .ws7-style-before_or_after .ws7-binary-paddle[data-side="left"] .ws7-binary-cap {
+      background: linear-gradient(180deg, #2B5EC4 0%, #1746A2 100%);
+    }
+    .ws7-style-before_or_after .ws7-binary-paddle[data-side="right"] .ws7-binary-cap {
+      background: linear-gradient(180deg, #D98A1A 0%, #A95C06 100%);
+    }
+
+    /* --- CARD STYLES 7, 8, 9: ODD_ONE_OUT / FINISH_THE_LINE / WHO_WHAT_AM_I (Borderless Editorial Kicker) --- */
+    .ws7-cue-style-banner {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 2px 6px 4px;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      font-family: var(--ws7-toy-caps);
+      font-size: 13.5px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-align: center;
+      line-height: 1.2;
+      color: #ffd56b;
+      flex: 0 0 auto;
+    }
+    .ws7-cue-style-banner--odd {
+      color: #ffd56b;
+    }
+    .ws7-cue-style-banner--line {
+      color: #ffe8a3;
+    }
+    .ws7-style-finish_the_line .ws7-studio-pad {
+      box-shadow:
+        inset 0 2px 0 #FFFDF7,
+        inset 6px 0 0 #D9A441,
+        0 4px 0 #9E7C44,
+        0 7px 15px rgba(42, 22, 10, 0.26);
+    }
+    .ws7-style-who_what_am_i .ws7-studio-pad {
+      box-shadow:
+        inset 0 2px 0 #FFFDF7,
+        inset 6px 0 0 #008B94,
+        0 4px 0 #8F7648,
+        0 7px 15px rgba(42, 22, 10, 0.28);
+    }
+    .ws7-binary-arena {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+      align-items: stretch;
+      gap: 6px;
+      width: 100%;
+    }
+    .ws7-binary-vs {
+      align-self: center;
+      justify-self: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #FFE484 0%, #F4A91F 100%);
+      color: #141B29;
+      box-shadow: inset 0 2px 0 #FFFFFF, 0 3px 0 #9E6300, 0 0 14px rgba(244, 169, 31, 0.65);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--ws7-toy-caps);
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      z-index: 2;
+    }
+    .ws7-studio-pad.ws7-binary-paddle {
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 118px;
+      padding: 0 0 10px 0;
+      border-radius: 16px;
+      text-align: center;
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        0 5px 0 #BFA576,
+        0 10px 22px rgba(30, 20, 14, 0.36);
+    }
+    .ws7-binary-cap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 9px;
+      font-family: var(--ws7-toy-caps);
+      font-size: clamp(12.5px, 3.4vw, 14.5px);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: #FFFDF7;
+    }
+    .ws7-binary-paddle[data-side="left"] .ws7-binary-cap {
+      background: linear-gradient(180deg, #00C2D6 0%, #008B9A 100%);
+    }
+    .ws7-binary-paddle[data-side="right"] .ws7-binary-cap {
+      background: linear-gradient(180deg, #FF855E 0%, #E04B1E 100%);
+    }
+    .ws7-binary-paddle .ws7-pad-body {
+      padding: 2px 11px;
+      align-items: center;
+      text-align: center;
+    }
+    .ws7-binary-paddle .ws7-pad-label {
+      font-size: clamp(18px, 4.5vw, 22px);
+      font-weight: 800;
+      line-height: 1.2;
+      text-align: center;
+    }
+    .ws7-binary-paddle[data-long-word="true"] .ws7-pad-label {
+      font-size: 14.5px;
+      letter-spacing: -0.02em;
+      overflow-wrap: break-word;
+    }
+    .ws7-binary-paddle[data-long-word="true"] .ws7-pad-label {
+      font-size: clamp(15.5px, 3.8vw, 19px);
+      letter-spacing: -0.01em;
+    }
+    .ws7-toy-root[data-reduced-motion="true"] .ws7-klaxon-dot,
+    .ws7-toy-root[data-reduced-motion="true"] .ws7-bailout-latch.is-armed {
+      animation: none !important;
+    }
+    .ws7-binary-paddle .ws7-pad-tail {
+      justify-content: center;
+      padding: 0 10px;
+      min-height: 22px;
+    }
+
+    @container ws7toy (min-width: 540px) {
+      .ws7-classic-pads-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .ws7-studio-pad:not(.ws7-binary-paddle) {
+        min-height: 64px;
+        padding: 10px 15px 10px 12px;
+        border-radius: 16px;
+      }
+      .ws7-pad-medallion {
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        font-size: 20px;
+      }
+      .ws7-pad-label {
+        font-size: clamp(19px, 1.85vw, 21px);
+        line-height: 1.24;
+      }
+      .ws7-studio-pad.ws7-binary-paddle {
+        min-height: 136px;
+      }
+      .ws7-binary-paddle .ws7-pad-label {
+        font-size: clamp(20px, 2.2vw, 24px);
+      }
+    }
+
+    /* Side-by-side CRT Picture Monitor + 2x2 Desk ONLY when bay itself >= 600px (and height > 500px)! */
+    @media (min-height: 501px) {
+      @container ws7toy (min-width: 600px) {
+        .ws7-picture-shell {
+          display: grid;
+          grid-template-columns: minmax(216px, 240px) minmax(0, 1fr);
+          gap: 12px;
+          align-items: stretch;
+        }
+        .ws7-picture-crt {
+          flex-direction: column;
+          justify-content: center;
+          text-align: center;
+          padding: 10px;
+          gap: 7px;
+        }
+        .ws7-picture-screen {
+          flex: 0 0 auto;
+          width: 100%;
+          max-width: 224px;
+          height: auto;
+          aspect-ratio: 16 / 9;
+        }
+        .ws7-picture-meta {
+          align-items: center;
+          text-align: center;
+        }
+      }
+    }
+
+    @container ws7toy (max-width: 539px) {
+      .ws7-classic-pads-grid {
+        gap: 7px;
+      }
+      .ws7-studio-pad:not(.ws7-binary-paddle) {
+        min-height: 54px;
+        padding: 6px 11px 6px 9px;
+      }
+      .ws7-picture-crt {
+        padding: 5px 9px;
+      }
+      .ws7-picture-screen {
+        flex: 0 0 136px;
+        width: 136px;
+        height: auto;
+        aspect-ratio: 16 / 9;
+      }
+    }
+
+    /* ========================================================================
+       2. TOY_02_CONFIDENCE_PNEUMATIC — 1966 Double-or-Safe Wager Desk
+       ======================================================================== */
+    .ws7-pneumatic-rack {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 7px;
+      width: 100%;
+    }
+    @media (min-height: 501px) {
+      @container ws7toy (min-width: 600px) {
+        .ws7-pneumatic-rack {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+      }
+    }
+    .ws7-pneumatic-row {
+      display: grid;
+      grid-template-columns: 78px minmax(0, 1fr) 78px;
+      align-items: stretch;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 14px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0) 45%),
+        linear-gradient(180deg, #FFFDF8 0%, #FFF6E3 72%, #F2E3C6 100%);
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        0 3px 0 #C5AE84,
+        0 6px 14px rgba(30, 20, 14, 0.24);
+      transition: transform 0.1s ease, box-shadow 0.12s ease, opacity 0.14s ease;
+    }
+    @container ws7toy (max-width: 400px) {
+      .ws7-pneumatic-row {
+        grid-template-columns: 74px minmax(0, 1fr) 74px;
+        gap: 4px;
+      }
+    }
+    .ws7-pneumatic-port {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      min-width: 64px;
+      padding: 4px 5px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: 0.02em;
+      transition: transform 0.1s ease, filter 0.1s ease, box-shadow 0.1s ease;
+    }
+    .ws7-pneumatic-port:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .ws7-pneumatic-port:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+    .ws7-port-insured {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 46%),
+        linear-gradient(180deg, #00C2D6 0%, #008B9A 100%);
+      color: #FFFDF7;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.52), 0 3px 0 #005E69;
+    }
+    .ws7-port-spike {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 46%),
+        linear-gradient(180deg, #FF855E 0%, #EB5525 100%);
+      color: #FFFDF7;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.52), 0 3px 0 #A8340E;
+    }
+    .ws7-pneumatic-slip {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 4px 6px;
+      min-width: 0;
+      text-align: center;
+      gap: 2px;
+    }
+
+    /* ========================================================================
+       3. TOY_03_VERNIER_DIAL — *Price Is Right* Living Color Range Dial
+       ======================================================================== */
+    .ws7-vernier-layout {
+      display: grid;
+      grid-template-columns: 152px minmax(0, 1fr);
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .ws7-vernier-wheel-box {
+      position: relative;
+      width: 152px;
+      height: 152px;
+      margin: 0 auto;
+      touch-action: none;
+      cursor: grab;
+    }
+    @container ws7toy (min-width: 460px) {
+      .ws7-vernier-layout {
+        grid-template-columns: 186px minmax(0, 1fr);
+        gap: 16px;
+      }
+      .ws7-vernier-wheel-box {
+        width: 186px;
+        height: 186px;
+      }
+    }
+    .ws7-vernier-wheel-box:active {
+      cursor: grabbing;
+    }
+    .ws7-vernier-readout-card {
+      width: 100%;
+      padding: 2px 0;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      color: #FFF6E3;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .ws7-dial-solari-plaque {
+      position: relative;
+      overflow: hidden;
+      padding: 7px 10px;
+      border-radius: 12px;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.18) 38%, rgba(255, 255, 255, 0) 52%),
+        linear-gradient(180deg, #FFFDF8 0%, #FFF6E3 68%, #ECD8B2 100%);
+      border: 2px solid #D9A441;
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        0 0 0 1.5px #5C301B,
+        0 4px 0 #8F5B1E,
+        0 6px 14px rgba(30, 20, 14, 0.34);
+      color: #141B29;
+      font-family: var(--ws7-toy-num);
+      font-size: clamp(20px, 2.6vw, 25px);
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.15;
+    }
+    .ws7-range-exact-pill {
+      display: none;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      text-align: center;
+      line-height: 1.15;
+      animation: ws7RevealPop 0.2s ease-out both;
+    }
+    .ws7-range-exact-pill.is-hit {
+      display: block;
+      background: #128547;
+      color: #FFFFFF;
+      box-shadow: 0 0 0 2px #86EFAC, 0 0 14px rgba(34, 197, 94, 0.65);
+    }
+    .ws7-range-exact-pill.is-miss {
+      display: block;
+      background: #B91C1C;
+      color: #FFFFFF;
+      box-shadow: 0 0 0 2px #FFD166, 0 0 14px rgba(239, 68, 68, 0.65);
+    }
+    .ws7-dial-nudge-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(48px, 1fr));
+      gap: 8px;
+    }
+    .ws7-step-nudge-btn {
+      min-width: 48px;
+      min-height: 48px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(180deg, #00C2D6 0%, #008B9A 100%);
+      color: #FFFDF7;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 3px 0 #005B66;
+      font-family: var(--ws7-toy-caps);
+      font-size: 22px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, filter 0.1s ease;
+    }
+    .ws7-step-nudge-btn:hover {
+      filter: brightness(1.08);
+    }
+    .ws7-step-nudge-btn:active {
+      transform: translateY(2px);
+    }
+    .ws7-studio-lock-btn {
+      min-height: 48px;
+      min-width: 96px;
+      width: 100%;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 12px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 48%),
+        linear-gradient(180deg, #FF855E 0%, #EB5525 100%);
+      color: #FFFDF7;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.52),
+        0 4px 0 #A8340E,
+        0 6px 14px rgba(235, 85, 37, 0.38);
+      font-family: var(--ws7-toy-caps);
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, filter 0.1s ease;
+    }
+    .ws7-studio-lock-btn:hover:not(:disabled) {
+      filter: brightness(1.07);
+    }
+    .ws7-studio-lock-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 1px 0 #A8340E;
+    }
+    .ws7-studio-lock-btn:disabled {
+      opacity: 0.54;
+      cursor: not-allowed;
+      filter: saturate(0.55);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 2px 0 #7C2D12;
+    }
+
+    /* ========================================================================
+       4. TOY_04_BALANCE_SCALE — Golden Studio Twin-Pan Scale
+       ======================================================================== */
+    .ws7-scale-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+    .ws7-scale-svg-wrap {
+      width: 100%;
+      height: clamp(98px, 24vh, 124px);
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      overflow: visible;
+    }
+    .ws7-weights-rack {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      width: 100%;
+    }
+    @container ws7toy (min-width: 500px) {
+      .ws7-weights-rack {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+    .ws7-brass-weight {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 54px;
+      min-width: 52px;
+      padding: 10px 6px 6px;
+      border: none;
+      border-radius: 12px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0) 45%),
+        linear-gradient(180deg, #FFE082 0%, #F4A91F 72%, #D48806 100%);
+      color: #141B29;
+      cursor: pointer;
+      text-align: center;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.82),
+        0 3px 0 #9E6300,
+        0 5px 12px rgba(0, 0, 0, 0.28);
+      transition: transform 0.12s cubic-bezier(0.22, 1.3, 0.36, 1), box-shadow 0.12s ease, opacity 0.14s ease;
+    }
+    .ws7-brass-weight::before {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 24px;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #9E6300 0%, #6E4300 100%);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+    .ws7-brass-weight:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+    .ws7-brass-weight:disabled:not(.is-on-pan):not(.is-reveal-correct):not(.is-reveal-wrong):not(.is-fifty-cut) {
+      opacity: 0.48;
+      cursor: not-allowed;
+      filter: saturate(0.62);
+    }
+    .ws7-brass-weight.is-on-pan {
+      transform: translateY(-4px);
+      background: linear-gradient(180deg, #FFFDF5 0%, #FFE484 65%, #F4A91F 100%);
+      box-shadow:
+        0 0 0 3px #00E5FF,
+        0 6px 16px rgba(0, 229, 255, 0.48);
+    }
+    .ws7-brass-weight.is-reveal-correct,
+    .ws7-sleeper-slot.is-reveal-correct,
+    .ws7-jack-socket.is-reveal-correct,
+    .ws7-pin-card.is-reveal-correct,
+    .ws7-cyano-legend-btn.is-reveal-correct {
+      opacity: 1 !important;
+      background: linear-gradient(180deg, #E8FFF1 0%, #B8F7D2 62%, #7CEBA8 100%) !important;
+      color: #141B29 !important;
+      box-shadow: 0 0 0 3px #22C55E, 0 0 22px rgba(34, 197, 94, 0.8) !important;
+    }
+    .ws7-brass-weight.is-reveal-wrong,
+    .ws7-sleeper-slot.is-reveal-wrong,
+    .ws7-jack-socket.is-reveal-wrong,
+    .ws7-pin-card.is-reveal-wrong,
+    .ws7-cyano-legend-btn.is-reveal-wrong {
+      opacity: 1 !important;
+      background: linear-gradient(180deg, #FFF0F0 0%, #FFD0CE 62%, #FCA5A5 100%) !important;
+      color: #141B29 !important;
+      box-shadow: 0 0 0 3px #EF4444, 0 0 20px rgba(239, 68, 68, 0.78) !important;
+    }
+
+    /* 5. TOY_05_RELIEF_GLOBE_3D Walnut & Brushed-Brass Turntable Rim */
+    .ws7-globe-cradle-frame {
+      width: 100%;
+      height: clamp(166px, 25vh, 224px);
+      border-radius: 15px;
+      padding: 4px;
+      background:
+        linear-gradient(180deg, #7A4426 0%, #4E2712 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 224, 178, 0.42),
+        inset 0 0 0 2px #D6B485,
+        0 6px 18px rgba(30, 20, 14, 0.44);
+      overflow: hidden;
+    }
+
+    /* ========================================================================
+       6. TOY_06_FUSE_WIRE_SNIPPER — Studio Cable Cutout + Bank Cash Lever
+       ======================================================================== */
+    .ws7-fuse-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 110px;
+      gap: 8px;
+      width: 100%;
+      align-items: stretch;
+    }
+    @container ws7toy (max-width: 400px) {
+      .ws7-fuse-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 7px;
+      }
+      .ws7-bailout-latch {
+        flex-direction: row !important;
+        min-height: 48px !important;
+        padding: 6px 14px !important;
+        gap: 10px !important;
+      }
+    }
+    .ws7-fuse-wires-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+    @media (min-height: 501px) {
+      @container ws7toy (min-width: 600px) {
+        .ws7-fuse-wires-col {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+        }
+      }
+    }
+    .ws7-fuse-wire-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      min-height: 48px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.1s ease, opacity 0.14s ease, box-shadow 0.12s ease;
+    }
+    .ws7-fuse-wire-btn:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+    .ws7-fuse-wire-btn.is-snipped {
+      opacity: 0.56;
+      background: linear-gradient(180deg, #DCE6F0 0%, #C5D3E2 100%);
+      cursor: default;
+    }
+    .ws7-bailout-latch {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 52px;
+      min-width: 96px;
+      padding: 8px 8px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #6E3B23 0%, #4F2917 100%);
+      color: #FFF6E3;
+      box-shadow: 0 4px 0 #241309;
+      cursor: not-allowed;
+      text-align: center;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.18;
+    }
+    .ws7-bailout-latch.is-armed {
+      cursor: pointer;
+      background: linear-gradient(180deg, #FFD875 0%, #F4A91F 70%, #D48806 100%);
+      color: #141B29;
+      animation: ws7GoldPulse 0.7s ease-in-out infinite alternate;
+    }
+
+    /* ========================================================================
+       7. TOY_07_MAIL_SORTER — Studio Mailbag Twin-Chute Sorter
+       ======================================================================== */
+    .ws7-sorter-layout {
+      display: grid;
+      grid-template-columns: minmax(88px, 124px) minmax(0, 1fr) minmax(88px, 124px);
+      gap: 8px;
+      width: 100%;
+      min-height: 148px;
+      align-items: stretch;
+    }
+    @container ws7toy (max-width: 400px) {
+      .ws7-sorter-layout {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas:
+          "deck deck"
+          "left right";
+        min-height: 0;
+        gap: 8px;
+      }
+      .ws7-sorter-layout .ws7-sorter-deck {
+        grid-area: deck;
+        min-height: 92px;
+      }
+      .ws7-sorter-layout .ws7-chute-btn[data-chute="0"] {
+        grid-area: left;
+      }
+      .ws7-sorter-layout .ws7-chute-btn[data-chute="1"] {
+        grid-area: right;
+      }
+    }
+    .ws7-sorter-deck {
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        0 3px 0 #C4AC82,
+        0 6px 0 #EFE1C6,
+        0 8px 0 #AD956B,
+        0 12px 18px rgba(30, 20, 14, 0.34) !important;
+    }
+    .ws7-sorter-deck.is-sort-hit {
+      box-shadow: 0 0 0 3px #22C55E, 0 0 22px rgba(34, 197, 94, 0.72) !important;
+    }
+    .ws7-sorter-deck.is-sort-miss {
+      box-shadow: 0 0 0 3px #EF4444, 0 0 22px rgba(239, 68, 68, 0.72) !important;
+    }
+    .ws7-chute-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 56px;
+      min-width: 84px;
+      padding: 10px 8px;
+      border: none;
+      border-radius: 14px;
+      color: #FFFDF7;
+      cursor: pointer;
+      text-align: center;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.2;
+      transition: transform 0.1s ease, filter 0.1s ease, box-shadow 0.14s ease;
+    }
+    .ws7-chute-btn[data-chute="0"] {
+      background: linear-gradient(180deg, #00C2D6 0%, #008B9A 100%);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.48), 0 4px 0 #005C66;
+    }
+    .ws7-chute-btn[data-chute="1"] {
+      background: linear-gradient(180deg, #FF855E 0%, #EB5525 100%);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.48), 0 4px 0 #A8340E;
+    }
+    .ws7-chute-btn.is-lifeline-hint {
+      box-shadow: 0 0 0 3px #FFD166, 0 0 22px rgba(255, 209, 102, 0.85);
+    }
+    .ws7-chute-btn:hover {
+      filter: brightness(1.08);
+    }
+    .ws7-chute-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* ========================================================================
+       8. TOY_08_CHRONOLOGY_RAIL — 1966 Time-Tunnel Broadcast Timeline
+       ======================================================================== */
+    .ws7-chrono-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+    .ws7-sleepers-row {
+      position: relative;
+      display: grid;
+      gap: 6px;
+      width: 100%;
+    }
+    .ws7-sleepers-row::before {
+      content: '';
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: 2px;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #9E6300 0%, #FFD166 50%, #9E6300 100%);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    @container ws7toy (max-width: 400px) {
+      .ws7-sleepers-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+    }
+    .ws7-chrono-year-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: #5C301B;
+      color: #FFD166;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+    }
+    .ws7-sleeper-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 52px;
+      min-width: 52px;
+      padding: 5px 6px;
+      border: none;
+      border-bottom: 4px solid #F4A91F;
+      border-radius: 10px 10px 4px 4px;
+      background: rgba(255, 246, 227, 0.08);
+      color: #FFD166;
+      text-align: center;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.16;
+      transition: transform 0.14s cubic-bezier(0.22, 1.3, 0.36, 1);
+    }
+    .ws7-sleeper-slot.is-filled {
+      border: none;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 45%),
+        linear-gradient(180deg, #FFFDF7 0%, #FFF6E3 72%, #F2E3C6 100%);
+      box-shadow: inset 0 2px 0 #FFFFFF, 0 3px 0 #C5AE84;
+      color: #141B29;
+      cursor: pointer;
+    }
+    .ws7-plaques-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      width: 100%;
+    }
+    .ws7-plaque-btn {
+      min-height: 50px;
+      padding: 7px 10px;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.1s ease, opacity 0.14s ease;
+    }
+    .ws7-plaque-btn:active {
+      transform: translateY(2px);
+    }
+    .ws7-plaque-btn.is-placed {
+      opacity: 0.32;
+      pointer-events: none;
+    }
+
+    /* ========================================================================
+       9. TOY_09_SWITCHBOARD_PATCHBAY — 1966 Network Control Patchboard
+       ======================================================================== */
+    .ws7-patchbay-stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(110px, 1fr) 48px minmax(110px, 1fr);
+      gap: 0;
+      width: 100%;
+      padding: 6px;
+      border-radius: 13px;
+      background:
+        radial-gradient(circle at 8px 8px, #FFD166 1.8px, #7A4426 2.6px, transparent 3px),
+        radial-gradient(circle at calc(100% - 8px) 8px, #FFD166 1.8px, #7A4426 2.6px, transparent 3px),
+        radial-gradient(circle at 8px calc(100% - 8px), #FFD166 1.8px, #7A4426 2.6px, transparent 3px),
+        radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #FFD166 1.8px, #7A4426 2.6px, transparent 3px),
+        linear-gradient(180deg, rgba(110, 59, 35, 0.42) 0%, rgba(44, 24, 16, 0.68) 100%);
+      box-shadow: inset 0 0 0 1.8px rgba(244, 169, 31, 0.45), 0 5px 14px rgba(30, 20, 14, 0.34);
+      align-items: stretch;
+    }
+    .ws7-patch-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      gap: 5px;
+      z-index: 2;
+    }
+    .ws7-caller-plug, .ws7-jack-socket {
+      min-height: 48px;
+      padding: 6px 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: left;
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.18;
+    }
+    .ws7-caller-plug.is-armed {
+      box-shadow:
+        0 0 0 3px #FFD166,
+        0 0 18px rgba(255, 209, 102, 0.78);
+    }
+
+    /* ========================================================================
+       10. TOY_10_CLIFFHANGERS_THROTTLE — Alpine Mountain Range Slider
+       ======================================================================== */
+    .ws7-cliff-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+    .ws7-cliff-controls-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 124px;
+      gap: 10px;
+      align-items: center;
+    }
+    @container ws7toy (max-width: 400px) {
+      .ws7-cliff-controls-row {
+        grid-template-columns: minmax(0, 1fr) 110px;
+        gap: 8px;
+      }
+    }
+    .ws7-throttle-track {
+      position: relative;
+      width: 100%;
+      min-height: 52px;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      touch-action: none;
+      cursor: ew-resize;
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+    }
+
+    /* ========================================================================
+       11. TOY_11_MISSING_VOWELS_WHEEL — *Concentration / Wheel* Letter Board
+       ======================================================================== */
+    .ws7-vowels-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+    .ws7-solari-rack {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 14px;
+      padding: 8px 10px;
+      min-height: 54px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(79, 41, 23, 0.88) 0%, rgba(110, 59, 35, 0.78) 100%);
+      border-bottom: 3px solid #F4A91F;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    .ws7-solari-word {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: nowrap;
+    }
+    .ws7-flap-tile {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 34px;
+      padding: 0 5px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFF6E3 48%, #EFE0BE 52%, #FFF6E3 100%);
+      box-shadow: inset 0 1.5px 0 #FFFFFF, 0 2px 0 #B8A27A;
+      color: #141B29;
+      font-family: var(--ws7-toy-caps);
+      font-size: 16px;
+      font-weight: 900;
+      line-height: 1;
+    }
+    .ws7-flap-tile::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 1.2px;
+      background:
+        radial-gradient(circle at 3px 50%, #7E6842 1.4px, transparent 1.7px),
+        radial-gradient(circle at calc(100% - 3px) 50%, #7E6842 1.4px, transparent 1.7px),
+        rgba(20, 27, 41, 0.28);
+      pointer-events: none;
+    }
+    .ws7-flap-tile.is-blank {
+      background: linear-gradient(180deg, #FFE896 0%, #F4A91F 100%);
+      box-shadow: 0 2px 0 #A86B00, 0 0 10px rgba(255, 209, 102, 0.6);
+      color: #141B29;
+    }
+    .ws7-flap-tile.is-revealed {
+      background: linear-gradient(180deg, #FFFDF5 0%, #7EF2AD 100%);
+      animation: ws7VowelPop 0.24s ease-out both;
+    }
+    .ws7-drums-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+    .ws7-vowel-drum {
+      min-height: 52px;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 13px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 45%),
+        linear-gradient(180deg, #FFFDF8 0%, #FFF6E3 70%, #F2E3C6 100%);
+      box-shadow:
+        inset 0 2px 0 #FFFFFF,
+        inset 5px 0 0 #F4A91F,
+        0 3px 0 #C5AE84,
+        0 6px 14px rgba(30, 20, 14, 0.24);
+      color: #141B29;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-family: var(--ws7-toy-num);
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      line-height: 1.2;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.14s ease;
+    }
+    .ws7-vowel-drum:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    .ws7-vowel-drum:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+    .ws7-vowel-drum .ws7-choice-copy {
+      display: inline;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .ws7-vowel-tile {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 28px;
+      padding: 0 5px;
+      margin: 1px 1.5px;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #FFFDF7 0%, #FFE896 100%);
+      border: 1.5px solid #C89228;
+      box-shadow: 0 2px 0 #8A5A16, inset 0 1px 0 #FFFFFF;
+      font-family: var(--ws7-toy-num);
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      color: #141B29;
+      vertical-align: middle;
+    }
+
+    /* ========================================================================
+       12. TOY_12_CONSPIRACY_LASSO — 3x3 Pop-Modernist TV Lightboard
+       ======================================================================== */
+    .ws7-corkboard {
+      position: relative;
+      width: 100%;
+      padding: 2px 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(48px, 1fr));
+      gap: 7px;
+      touch-action: none;
+    }
+    .ws7-pin-card {
+      position: relative;
+      min-height: 50px;
+      padding: 10px 6px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      text-align: center;
+      cursor: pointer;
+      z-index: 1;
+      font-family: var(--ws7-toy-sans);
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.16;
+      color: #141B29;
+      transition: transform 0.1s ease, box-shadow 0.12s ease, opacity 0.14s ease;
+    }
+    .ws7-pin-card.is-lassoed {
+      transform: translateY(-2px);
+      background: linear-gradient(180deg, #FFFDF5 0%, #FFE89E 100%);
+      box-shadow: 0 0 0 3px #FF6738, 0 5px 14px rgba(255, 103, 56, 0.5);
+    }
+    .ws7-brass-tack {
+      position: absolute;
+      top: 3px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #FFFFFF 0%, #FF6738 48%, #9E1F0C 100%);
+      box-shadow: 0 0 0 1.5px #FFD166, 0 2px 3px rgba(30, 20, 14, 0.55);
+    }
+
+    /* ========================================================================
+       13. TOY_13_CYANOTYPE_LOUPE — 1966 RCA Color TV Visual Monitor
+       ======================================================================== */
+    .ws7-cyano-outer {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    @media (min-height: 501px) {
+      @container ws7toy (min-width: 580px) {
+        .ws7-cyano-outer[data-has-legend="true"] {
+          display: grid;
+          grid-template-columns: minmax(300px, 1.18fr) minmax(220px, 1fr);
+          gap: 12px;
+          align-items: center;
+        }
+        .ws7-cyano-legend-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    }
+    .ws7-cyanotype-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(162px, 27vh, 222px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 14px;
+      padding: 4px;
+      background:
+        radial-gradient(circle at 7px 7px, #FFE484 1.6px, #4E2712 2.4px, transparent 2.8px),
+        radial-gradient(circle at calc(100% - 7px) 7px, #FFE484 1.6px, #4E2712 2.4px, transparent 2.8px),
+        radial-gradient(circle at 7px calc(100% - 7px), #FFE484 1.6px, #4E2712 2.4px, transparent 2.8px),
+        radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #FFE484 1.6px, #4E2712 2.4px, transparent 2.8px),
+        repeating-linear-gradient(
+          92deg,
+          rgba(255, 224, 178, 0.06) 0px,
+          rgba(255, 224, 178, 0.06) 3px,
+          rgba(34, 14, 4, 0.09) 3px,
+          rgba(34, 14, 4, 0.09) 8px
+        ),
+        linear-gradient(180deg, #8A4D2A 0%, #63341A 56%, #4A2410 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 224, 178, 0.45),
+        inset 0 0 0 2px #D6B485,
+        0 6px 18px rgba(30, 20, 14, 0.45);
+    }
+    .ws7-cyanotype-wrap::after {
+      content: '';
+      position: absolute;
+      inset: 4px 4px auto 4px;
+      height: 22%;
+      border-radius: 10px 10px 40% 40%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
+    }
+    .ws7-cyano-legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      width: 100%;
+    }
+    .ws7-cyano-legend-btn {
+      min-height: 48px;
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.1s ease, opacity 0.14s ease;
+    }
+    .ws7-cyano-legend-btn:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+
+    /* ========================================================================
+       14. TOY_14_FOUR_SHUTTER_REEL — 1966 *Laugh-In* Pop-Color 4-Shutter Wall
+       ======================================================================== */
+    .ws7-shutter-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+    .ws7-shutter-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 108px;
+      gap: 8px;
+      align-items: stretch;
+    }
+    @container ws7toy (max-width: 400px) {
+      .ws7-shutter-top {
+        grid-template-columns: minmax(0, 1fr) 98px;
+        gap: 6px;
+      }
+    }
+    .ws7-shutters-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(44px, 1fr));
+      gap: 6px;
+    }
+    .ws7-shutter-window {
+      position: relative;
+      padding: 6px 8px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-family: var(--ws7-toy-sans);
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.18;
+      min-height: 44px;
+    }
+    .ws7-shutter-window.is-closed::before {
+      content: '';
+      position: absolute;
+      inset: 4px 6px;
+      border-radius: 6px;
+      background: repeating-linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.14) 0px,
+        rgba(255, 255, 255, 0.14) 2px,
+        rgba(0, 0, 0, 0.12) 2px,
+        rgba(0, 0, 0, 0.12) 7px
+      );
+      pointer-events: none;
+    }
+    .ws7-shutter-window.is-closed::after {
+      content: '';
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #FFE484 0%, #B87000 100%);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+    .ws7-shutter-window.is-closed > span {
+      position: relative;
+      z-index: 1;
+    }
+    .ws7-shutter-window.is-newly-opened {
+      animation: ws7ShutterOpen 0.22s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+    }
+    .ws7-shutter-window.is-closed[data-shutter-tone="0"] {
+      background: linear-gradient(180deg, #00C2D6 0%, #008594 100%);
+      color: #FFFDF7;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 3px 0 #005863;
+    }
+    .ws7-shutter-window.is-closed[data-shutter-tone="1"] {
+      background: linear-gradient(180deg, #FFCB52 0%, #E89B0C 100%);
+      color: #141B29;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.6), 0 3px 0 #A36800;
+    }
+    .ws7-shutter-window.is-closed[data-shutter-tone="2"] {
+      background: linear-gradient(180deg, #3B79F2 0%, #1746A2 100%);
+      color: #FFFDF7;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 3px 0 #123884;
+    }
+    .ws7-shutter-window.is-closed[data-shutter-tone="3"] {
+      background: linear-gradient(180deg, #F45B96 0%, #C92663 100%);
+      color: #FFFDF7;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 3px 0 #8C1541;
+    }
+    .ws7-crack-lever {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 52px;
+      min-width: 96px;
+      padding: 6px 6px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(180deg, #FF855E 0%, #EB5525 100%);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.48), 0 4px 0 #A8340E;
+      color: #FFFDF7;
+      cursor: pointer;
+      text-align: center;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+    .ws7-crack-lever:disabled {
+      opacity: 0.72;
+      background: linear-gradient(180deg, #008B94 0%, #005A63 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      cursor: default;
+    }
+    .ws7-shutter-ladder-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-family: var(--ws7-toy-caps);
+      font-size: 14.5px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      line-height: 1.15;
+      white-space: nowrap;
+      transition: background 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
+    }
+    .ws7-shutter-ladder-badge[data-tier="2.0"] {
+      background: linear-gradient(90deg, #FF6B35 0%, #F2A922 100%);
+      color: #141B29;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.7), 0 0 14px rgba(255, 184, 48, 0.75);
+    }
+    .ws7-shutter-ladder-badge[data-tier="1.6"] {
+      background: linear-gradient(90deg, #00A8B8 0%, #008B94 100%);
+      color: #FFFDF7;
+      box-shadow: inset 0 0 0 1.5px #FFD166, 0 0 10px rgba(0, 196, 212, 0.5);
+    }
+    .ws7-shutter-ladder-badge[data-tier="1.3"] {
+      background: linear-gradient(90deg, #2563EB 0%, #1746A2 100%);
+      color: #FFFDF7;
+      box-shadow: inset 0 0 0 1.5px #FFD166;
+    }
+    .ws7-shutter-ladder-badge[data-tier="1.0"] {
+      background: rgba(44, 24, 16, 0.92);
+      color: #FFF6E3;
+      box-shadow: inset 0 0 0 1.5px rgba(255, 209, 102, 0.55);
+    }
+    .ws7-shutter-keys {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .ws7-shutter-key-btn {
+      min-height: 48px;
+      padding: 6px 10px;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: transform 0.1s ease, box-shadow 0.12s ease, opacity 0.14s ease;
+    }
+
+    /* ========================================================================
+       Compact Mobile Portrait (360x640 / 390x660 / <=700px height WITH Lifeline Bar + Twist Flare):
+       ZERO scrollY/scrollX overflow AND generous breathing room across ALL 14 toys!
+       ======================================================================== */
+    @media (max-height: 700px) and (orientation: portrait) {
+      .ws7-toy-root {
+        gap: 4px;
+      }
+      .ws7-showcase-prompt {
+        padding: 0 2px;
+        font-size: 13.5px;
+        line-height: 1.15;
+      }
+      .ws7-lifeline-ribbon {
+        padding: 2px 7px;
+        gap: 4px;
+        line-height: 1.12;
+      }
+      .ws7-classic-pads-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .ws7-studio-pad:not(.ws7-binary-paddle) {
+        min-height: 48px;
+        padding: 5px 8px 5px 7px;
+        gap: 7px;
+      }
+      .ws7-pad-medallion {
+        flex: 0 0 32px;
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        font-size: 16px;
+      }
+      .ws7-pad-label {
+        font-size: clamp(14.5px, 3.8vw, 16.5px);
+        line-height: 1.18;
+      }
+      .ws7-studio-pad.ws7-binary-paddle {
+        min-height: 104px;
+      }
+      .ws7-picture-shell {
+        gap: 5px;
+      }
+      .ws7-picture-crt {
+        padding: 4px 8px;
+        gap: 8px;
+      }
+      .ws7-picture-screen {
+        flex: 0 0 104px;
+        width: 104px;
+        height: auto;
+        aspect-ratio: 16 / 9;
+      }
+      .ws7-style-picture_monitor .ws7-classic-pads-grid {
+        gap: 5px;
+      }
+      .ws7-style-picture_monitor .ws7-studio-pad:not(.ws7-binary-paddle) {
+        min-height: 48px;
+        padding: 4px 8px 4px 7px;
+      }
+      .ws7-pneumatic-rack {
+        gap: 4px;
+      }
+      .ws7-pneumatic-row {
+        padding: 2px 3px;
+        gap: 4px;
+      }
+      .ws7-pneumatic-port {
+        min-height: 48px;
+        padding: 2px 5px;
+      }
+      .ws7-vernier-wheel-box {
+        width: 148px;
+        height: 148px;
+      }
+      .ws7-scale-svg-wrap {
+        height: 78px;
+      }
+      .ws7-brass-weight {
+        min-height: 48px;
+        padding: 5px 4px 4px;
+      }
+      .ws7-fuse-wires-col {
+        gap: 5px;
+      }
+      .ws7-sorter-layout {
+        min-height: 122px;
+      }
+      .ws7-chrono-layout {
+        gap: 4px;
+      }
+      .ws7-sleeper-slot {
+        min-height: 48px;
+        padding: 3px 5px;
+      }
+      .ws7-plaque-btn {
+        min-height: 48px;
+        padding: 4px 7px;
+      }
+      .ws7-patchbay-stage {
+        padding: 3px 6px;
+      }
+      .ws7-patch-col {
+        gap: 3px;
+      }
+      .ws7-caller-plug, .ws7-jack-socket {
+        min-height: 48px;
+        padding: 2px 7px;
+      }
+      .ws7-corkboard {
+        padding: 4px;
+        gap: 4px;
+        grid-template-rows: repeat(3, minmax(48px, 1fr));
+      }
+      .ws7-pin-card {
+        min-height: 48px;
+        padding: 6px 4px 3px;
+      }
+      .ws7-cyano-outer {
+        gap: 4px;
+      }
+      .ws7-cyanotype-wrap {
+        height: 108px;
+      }
+      .ws7-cyano-legend-grid {
+        gap: 4px;
+      }
+      .ws7-cyano-legend-btn {
+        min-height: 48px;
+        padding: 3px 7px;
+        gap: 1px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .ws7-binary-banner,
+      .ws7-cue-style-banner {
+        gap: 6px;
+        padding: 5px 8px;
+        font-size: 13px;
+        letter-spacing: 0.02em;
+        line-height: 1.18;
+      }
+      .ws7-binary-banner > span,
+      .ws7-cue-style-banner > span {
+        min-width: 0;
+      }
+    }
+
+    /* ========================================================================
+       Compact Mobile Landscape (844x390 / <=500px height):
+       ZERO scrollbars inside <=326px right column, EVERY button >=48px, >=14.5px!
+       ======================================================================== */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .ws7-toy-root {
+        gap: 4px;
+      }
+      .ws7-lifeline-ribbon {
+        padding: 2px 7px;
+        gap: 4px;
+        line-height: 1.12;
+      }
+      .ws7-showcase-prompt {
+        padding: 0 2px;
+        font-size: 14.5px;
+      }
+      .ws7-wire-masthead,
+      .ws7-klaxon-banner,
+      .ws7-binary-banner {
+        padding: 3px 9px;
+      }
+      .ws7-picture-crt {
+        padding: 4px 8px;
+        gap: 8px;
+      }
+      .ws7-picture-screen {
+        flex: 0 0 112px;
+        width: 112px;
+        height: auto;
+        aspect-ratio: 16 / 9;
+      }
+      .ws7-picture-dials {
+        display: none;
+      }
+      .ws7-choice-copy {
+        font-size: 14.5px;
+        line-height: 1.15;
+      }
+      .ws7-classic-pads-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .ws7-studio-pad:not(.ws7-binary-paddle) {
+        min-height: 46px;
+        gap: 7px;
+        padding: 5px 9px 5px 8px;
+      }
+      .ws7-studio-pad.ws7-binary-paddle {
+        min-height: 98px;
+      }
+      .ws7-pad-medallion {
+        flex: 0 0 34px;
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        font-size: 16px;
+      }
+      .ws7-pad-body {
+        padding-right: 4px;
+      }
+      .ws7-pad-label {
+        font-size: clamp(14.5px, 1.75vw, 16.5px);
+        line-height: 1.18;
+      }
+      .ws7-studio-pad[data-long-word="true"] .ws7-pad-label {
+        font-size: 14.5px;
+        letter-spacing: -0.02em;
+        overflow-wrap: break-word;
+      }
+      .ws7-pad-lamp {
+        flex: 0 0 10px;
+        width: 10px;
+        height: 10px;
+      }
+      .ws7-pneumatic-rack {
+        gap: 4px;
+      }
+      .ws7-pneumatic-row {
+        padding: 2px 3px;
+        gap: 4px;
+      }
+      .ws7-pneumatic-port {
+        min-height: 48px;
+        padding: 2px 4px;
+      }
+      .ws7-pneumatic-slip {
+        padding: 2px 4px;
+      }
+      .ws7-vernier-layout {
+        grid-template-columns: 158px minmax(0, 1fr);
+        gap: 10px;
+      }
+      .ws7-vernier-wheel-box {
+        width: 158px;
+        height: 158px;
+      }
+      .ws7-vernier-readout-card {
+        padding: 4px 6px;
+        gap: 5px;
+      }
+      .ws7-scale-svg-wrap {
+        height: 78px;
+      }
+      .ws7-brass-weight {
+        min-height: 48px;
+        padding: 6px 4px 4px;
+      }
+      .ws7-fuse-wires-col {
+        gap: 5px;
+      }
+      .ws7-sorter-layout {
+        min-height: 130px;
+      }
+      .ws7-sleeper-slot {
+        min-height: 48px;
+        padding: 4px 5px;
+      }
+      .ws7-plaques-grid {
+        gap: 5px;
+      }
+      .ws7-plaque-btn {
+        min-height: 48px;
+        padding: 5px 8px;
+      }
+      .ws7-patchbay-stage {
+        padding: 3px 6px;
+      }
+      .ws7-patch-col {
+        gap: 3px;
+      }
+      .ws7-caller-plug, .ws7-jack-socket {
+        min-height: 48px;
+        padding: 2px 7px;
+      }
+      .ws7-solari-rack {
+        min-height: 48px;
+        padding: 5px 8px;
+      }
+      .ws7-flap-tile {
+        height: 28px;
+        font-size: 15px;
+      }
+      .ws7-drums-grid {
+        gap: 5px;
+      }
+      .ws7-vowel-drum {
+        min-height: 48px;
+        padding: 5px 8px;
+      }
+      .ws7-corkboard {
+        padding: 4px;
+        gap: 5px;
+        grid-template-rows: repeat(3, minmax(48px, 1fr));
+      }
+      .ws7-pin-card {
+        min-height: 48px;
+        padding: 8px 4px 3px;
+      }
+      .ws7-cyano-outer {
+        gap: 4px;
+      }
+      .ws7-cyanotype-wrap {
+        height: 118px;
+      }
+      .ws7-cyano-legend-grid {
+        gap: 4px;
+      }
+      .ws7-cyano-legend-btn {
+        min-height: 48px;
+        padding: 3px 7px;
+        gap: 1px;
+      }
+      .ws7-shutters-grid {
+        grid-template-rows: repeat(2, minmax(38px, 1fr));
+        gap: 4px;
+      }
+      .ws7-shutter-window {
+        min-height: 38px;
+        padding: 3px 6px;
+      }
+      .ws7-shutter-keys {
+        gap: 5px;
+      }
+      .ws7-shutter-key-btn {
+        min-height: 48px;
+        padding: 4px 8px;
+      }
+    }
+
+    /* ========================================================================
+       v14.0 Lazy-Loaded 1966 Console & Alpine Gouache Art Plates
+       ======================================================================== */
+    .ws7-v14-console-plate-shell {
+      position: relative;
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #3E2012;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 209, 102, 0.35),
+        0 8px 20px rgba(20, 10, 4, 0.45);
+    }
+    .ws7-v14-plate-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+      display: block;
+    }
+    .ws7-v14-plate-img--cover {
+      object-fit: cover;
+      object-position: center 48%;
+    }
+    .ws7-v14-console-scrim {
+      position: absolute;
+      inset: 7px 9px;
+      border-radius: 9px;
+      pointer-events: none;
+      z-index: 1;
+      background: radial-gradient(
+        ellipse at 50% 48%,
+        rgba(28, 22, 18, 0.44) 0%,
+        rgba(18, 46, 54, 0.62) 100%
+      );
+      box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.28);
+    }
+    .ws7-v14-console-content {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+    }
+    .ws7-v14-console-plate-shell .ws7-dial-range-label {
+      background: rgba(44, 24, 14, 0.86);
+      padding: 3px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 209, 102, 0.48);
+      align-self: center;
+    }
+    .ws7-v14-console-plate-shell .ws7-sleeper-slot:not(.is-filled) {
+      background: rgba(44, 24, 14, 0.84);
+    }
+    .ws7-v14-console-plate-shell .ws7-patchbay-stage {
+      background: rgba(34, 20, 12, 0.34);
+      box-shadow: none;
+      padding: 2px;
+    }
+    .ws7-cliff-diorama {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 364 / 104;
+      min-height: 92px;
+      max-height: 150px;
+      border-radius: 11px;
+      overflow: hidden;
+      border: 2px solid #D9A441;
+      box-shadow:
+        inset 0 0 0 1px #5C301B,
+        0 5px 14px rgba(20, 12, 6, 0.44);
+      background: #007E8A;
+    }
+    @container ws7toy (max-width: 440px) {
+      .ws7-v14-console-plate-shell {
+        padding: 9px 10px;
+        border-radius: 12px;
+      }
+      .ws7-v14-console-scrim {
+        inset: 6px 7px;
+      }
+    }
+    @media (max-height: 700px) and (orientation: portrait) {
+      .ws7-v14-console-plate-shell {
+        padding: 8px 9px;
+      }
+      .ws7-cliff-diorama {
+        min-height: 76px;
+        max-height: 114px;
+      }
+    }

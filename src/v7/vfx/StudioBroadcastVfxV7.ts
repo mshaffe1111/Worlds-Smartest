@@ -305,7 +305,13 @@ interface PopupTextSegment {
 interface FloatingScorePop {
   x: number;
   y: number;
+  startX: number;
   startY: number;
+  arcCtrlX: number;
+  arcCtrlY: number;
+  targetX: number;
+  targetY: number;
+  corridorMode: boolean;
   risePx: number;
   halfW: number;
   headline: string;
@@ -433,6 +439,8 @@ function swapRemove<T>(arr: T[], index: number): void {
 export class StudioBroadcastVfxV7 {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D | null;
+  private readonly scorePopCanvas: HTMLCanvasElement | null;
+  private readonly scorePopCtx: CanvasRenderingContext2D | null;
   private readonly ownsCanvas: boolean;
   private readonly maxDpr: number;
   private readonly autoAnimate: boolean;
@@ -507,6 +515,23 @@ export class StudioBroadcastVfxV7 {
     this.ctx = this.canvas.getContext('2d', {
       alpha: true,
     });
+
+    // Dedicated upper-air score-pop flight corridor canvas (`zIndex: 94`) above `.ws7-question-stage` (88)
+    // and below `.ws7-top-bug-wrap` (96), while `#vfx-canvas` confetti/flashbulbs stay behind question text!
+    if (typeof document !== 'undefined') {
+      const popCanvas = document.createElement('canvas');
+      popCanvas.id = 'ws14-score-pop-canvas';
+      popCanvas.dataset.role = 'score-pop-corridor';
+      const mountParent =
+        this.canvas.parentElement ?? options.container ?? document.body;
+      mountParent.appendChild(popCanvas);
+      this.scorePopCanvas = popCanvas;
+      this.applyOverlayStylesTo(popCanvas, 94);
+      this.scorePopCtx = popCanvas.getContext('2d', { alpha: true });
+    } else {
+      this.scorePopCanvas = null;
+      this.scorePopCtx = null;
+    }
 
     this.resize();
     this.bindViewportListeners();
@@ -639,20 +664,18 @@ export class StudioBroadcastVfxV7 {
     const spec = SCORE_TONE_SPECS[tone] ?? SCORE_TONE_SPECS.GOLD;
     const vw = this.viewportW;
     const vh = this.viewportH;
+    const corridorMode = this.isQuestionOrRevealOpen();
+    const playerPod = this.getPlayerScorePodTarget();
 
     // Fallback to centered golden broadcast framing if coordinates are non-finite
-    let targetX = Number.isFinite(xPx) ? xPx : vw * 0.5;
-    let targetY = Number.isFinite(yPx) ? yPx : vh * 0.42;
-
-    // Clamp vertically below top scorebug and above bottom thumb-safe edge
-    const minY = Math.min(vh * 0.32, Math.max(82, vh * 0.14));
-    const maxY = Math.max(minY + 32, vh - Math.max(66, vh * 0.11));
-    targetY = clamp(targetY, minY, maxY);
+    let startX = Number.isFinite(xPx) ? xPx : vw * 0.5;
+    let startY = Number.isFinite(yPx) ? yPx : vh * 0.42;
 
     // Measure widths of both headline and subline (including peak 1.22x spring overshoot!)
     const { headlinePx, sublinePx } = this.computePopupFontSizes(
       cleanHeadline,
       cleanSubline,
+      corridorMode,
     );
     const springHeadroom = this.reducedMotion ? 1.04 : 1.22;
     const estHalfW =
@@ -664,23 +687,51 @@ export class StudioBroadcastVfxV7 {
       ) * springHeadroom;
     const edgePad = Math.max(16, vw * 0.035);
     if (estHalfW * 2 + edgePad * 2 >= vw) {
-      targetX = vw * 0.5;
+      startX = vw * 0.5;
     } else {
-      targetX = clamp(targetX, edgePad + estHalfW, vw - edgePad - estHalfW);
+      startX = clamp(startX, edgePad + estHalfW, vw - edgePad - estHalfW);
     }
 
-    // De-overlap against active score pops using exact horizontal & vertical bounding boxes
+    const corridorMaxBottom = this.getUpperCorridorCeilingPx();
+    const minY = corridorMode
+      ? Math.min(38, Math.max(32, playerPod.y))
+      : Math.min(vh * 0.32, Math.max(82, vh * 0.14));
+    const maxY = corridorMode
+      ? Math.max(
+          minY,
+          this.getCorridorSafeYMax(
+            headlinePx,
+            Boolean(cleanSubline),
+            sublinePx,
+            corridorMaxBottom,
+          ),
+        )
+      : Math.max(minY + 32, vh - Math.max(66, vh * 0.11));
+
+    startY = clamp(startY, minY, maxY);
+
+    // De-overlap against active score pops (horizontally in corridorMode so pops never stack vertically!)
+    let laneDx = 0;
     for (let attempt = 0; attempt < 5; attempt++) {
       let collided = false;
       for (const existing of this.scorePops) {
-        if (existing.age > existing.maxAge * 0.72) continue;
-        const dx = Math.abs(existing.x - targetX);
-        const dy = Math.abs(existing.y - targetY);
-        const minHorizGap = existing.halfW + estHalfW + 14;
-        if (dx < minHorizGap && dy < 74) {
+        if (existing.age > existing.maxAge * 0.78) continue;
+        const dx = Math.abs(existing.x - startX);
+        const dy = Math.abs(existing.y - startY);
+        const minHorizGap = corridorMode
+          ? Math.min(vw * 0.38, existing.halfW + estHalfW + 10)
+          : existing.halfW + estHalfW + 14;
+        if (dx < minHorizGap && dy < (corridorMode ? 44 : 74)) {
           collided = true;
-          const nextUp = targetY - 78;
-          targetY = nextUp >= minY ? nextUp : clamp(targetY + 78, minY, maxY);
+          if (corridorMode) {
+            const dir = existing.x <= vw * 0.5 ? 1 : -1;
+            laneDx = dir * Math.max(minHorizGap, vw * 0.28);
+            const minX = Math.min(vw * 0.4, edgePad + estHalfW * 0.72);
+            startX = clamp(existing.x + laneDx, minX, vw - minX);
+          } else {
+            const nextUp = startY - 78;
+            startY = nextUp >= minY ? nextUp : clamp(startY + 78, minY, maxY);
+          }
           break;
         }
       }
@@ -693,13 +744,31 @@ export class StudioBroadcastVfxV7 {
     }
 
     const risePx = this.reducedMotion
-      ? 24
-      : clamp(vh * 0.075, 44, 72);
+      ? (corridorMode ? 12 : 24)
+      : corridorMode
+        ? clamp(vh * 0.04, 18, 36)
+        : clamp(vh * 0.075, 44, 72);
+
+    const minTargetX = Math.min(vw * 0.4, edgePad + estHalfW * 0.72);
+    const targetX = corridorMode
+      ? clamp(playerPod.x + laneDx, minTargetX, vw - minTargetX)
+      : startX;
+    const targetY = corridorMode
+      ? clamp(playerPod.y + 8, minY, maxY)
+      : Math.max(minY, startY - risePx);
+    const arcCtrlX = (startX + targetX) * 0.5 + (targetX < startX ? -vw * 0.05 : vw * 0.05);
+    const arcCtrlY = Math.max(34, Math.min(startY, targetY) - clamp(vh * 0.02, 8, 16));
 
     const newPop: FloatingScorePop = {
-      x: targetX,
-      y: targetY,
-      startY: targetY,
+      x: startX,
+      y: startY,
+      startX,
+      startY,
+      arcCtrlX,
+      arcCtrlY,
+      targetX,
+      targetY,
+      corridorMode,
       risePx,
       halfW: estHalfW,
       headline: cleanHeadline,
@@ -730,8 +799,8 @@ export class StudioBroadcastVfxV7 {
           ? 8
           : 12;
     this.spawnOpticalSparkles(
-      targetX,
-      targetY,
+      startX,
+      startY,
       sparkleCount,
       spec.sparkleColors,
       tone === 'JACKPOT' ? 1.25 : 0.95,
@@ -745,8 +814,8 @@ export class StudioBroadcastVfxV7 {
     ) {
       this.sparkles.push({
         kind: 'RING',
-        x: targetX,
-        y: targetY,
+        x: startX,
+        y: startY,
         vx: 0,
         vy: 0,
         drag: 1,
@@ -1072,24 +1141,88 @@ export class StudioBroadcastVfxV7 {
     if (this.ctx) {
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     }
+
+    if (this.scorePopCanvas) {
+      if (this.scorePopCanvas.width !== targetW || this.scorePopCanvas.height !== targetH) {
+        this.scorePopCanvas.width = targetW;
+        this.scorePopCanvas.height = targetH;
+      }
+      if (this.scorePopCtx) {
+        this.scorePopCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      }
+    }
   }
 
   /**
    * Clears active floating text popups immediately (e.g. when a question card or
    * backstage modal opens) while keeping ambient celebration confetti, sparkles,
    * golden trails, and studio flashbulbs running cleanly underneath/around it.
+   * Pass `{ preserveScorePops: true }` to let upper-corridor score pops finish arcing
+   * into the top scoreboard pod across the reveal beat.
    */
-  public clearTransientPopups(): void {
-    if (this.disposed || this.scorePops.length === 0) return;
-    this.scorePops.length = 0;
+  public clearTransientPopups(options?: { readonly preserveScorePops?: boolean }): void {
+    if (this.disposed) return;
+    if (!options?.preserveScorePops) {
+      if (this.scorePops.length === 0) return;
+      this.scorePops.length = 0;
+    }
 
     if (!this.hasActiveEffects()) {
       this.stopLoop();
       this.clearCanvasSurface();
     } else {
-      // Repaint immediately so cleared text never lingers for even one frame over a modal
+      this.syncCanvasVisibility();
       this.renderFrame();
     }
+  }
+
+  /**
+   * Sweeping 1966 Finale Ceremony Studio Spotlights & Golden Shimmer.
+   */
+  public burstFinaleCeremonySpotlight(
+    durationMs = 2600,
+    reducedMotion?: boolean,
+  ): void {
+    if (this.disposed) return;
+    const isReduced = reducedMotion ?? this.reducedMotion;
+    const durSec = clamp(durationMs * 0.001, 0.8, 5.0);
+    const specs: ReadonlyArray<{
+      ax: number;
+      ay: number;
+      a0: number;
+      a1: number;
+      spread: number;
+      color: string;
+      core: string;
+    }> = [
+      { ax: 0.06, ay: 1.02, a0: -1.36, a1: -0.84, spread: 0.14, color: 'rgba(255, 213, 107, 0.38)', core: 'rgba(255, 248, 214, 0.48)' },
+      { ax: 0.94, ay: 1.02, a0: -1.78, a1: -2.30, spread: 0.14, color: 'rgba(255, 213, 107, 0.38)', core: 'rgba(255, 248, 214, 0.48)' },
+      { ax: 0.22, ay: 1.02, a0: -1.52, a1: -1.12, spread: 0.11, color: 'rgba(34, 199, 216, 0.28)', core: 'rgba(228, 254, 255, 0.38)' },
+      { ax: 0.78, ay: 1.02, a0: -1.62, a1: -2.02, spread: 0.11, color: 'rgba(255, 134, 82, 0.28)', core: 'rgba(255, 240, 214, 0.38)' },
+    ];
+    for (const s of specs) {
+      this.spotlightBeams.push({
+        anchorXFrac: s.ax,
+        anchorYFrac: s.ay,
+        startAngle: s.a0,
+        endAngle: isReduced ? (s.a0 + s.a1) * 0.5 : s.a1,
+        halfSpreadRad: s.spread,
+        lengthFrac: 1.24,
+        colorRgba: s.color,
+        coreRgba: s.core,
+        age: 0,
+        maxAge: durSec,
+      });
+    }
+    if (this.spotlightBeams.length > 10) {
+      this.spotlightBeams.splice(0, this.spotlightBeams.length - 10);
+    }
+    this.launchGoldenSparkleTrails({
+      count: isReduced ? 2 : 4,
+      durationMs: Math.round(durSec * 650),
+      palette: 'GOLD',
+    });
+    this.ensureLoopRunning();
   }
 
   /** Immediately clears all live particles, popups, flashes, and pending waves. */
@@ -1153,6 +1286,9 @@ export class StudioBroadcastVfxV7 {
     if (this.ownsCanvas && this.canvas.parentElement) {
       this.canvas.parentElement.removeChild(this.canvas);
     }
+    if (this.scorePopCanvas && this.scorePopCanvas.parentElement) {
+      this.scorePopCanvas.parentElement.removeChild(this.scorePopCanvas);
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -1160,7 +1296,11 @@ export class StudioBroadcastVfxV7 {
   // --------------------------------------------------------------------------
 
   private applyCanvasOverlayStyles(zIndex: number): void {
-    const s = this.canvas.style;
+    this.applyOverlayStylesTo(this.canvas, zIndex);
+  }
+
+  private applyOverlayStylesTo(el: HTMLCanvasElement, zIndex: number): void {
+    const s = el.style;
     s.display = 'none';
     s.position = 'fixed';
     s.top = '0';
@@ -1172,7 +1312,7 @@ export class StudioBroadcastVfxV7 {
     s.zIndex = String(zIndex);
     s.margin = '0';
     s.padding = '0';
-    this.canvas.setAttribute('aria-hidden', 'true');
+    el.setAttribute('aria-hidden', 'true');
   }
 
   private bindViewportListeners(): void {
@@ -1209,10 +1349,9 @@ export class StudioBroadcastVfxV7 {
     }
   }
 
-  private hasActiveEffects(): boolean {
+  private hasBackgroundEffects(): boolean {
     return (
       this.confetti.length > 0 ||
-      this.scorePops.length > 0 ||
       this.flashbulbs.length > 0 ||
       this.sparkles.length > 0 ||
       this.sparkleTrails.length > 0 ||
@@ -1221,11 +1360,26 @@ export class StudioBroadcastVfxV7 {
     );
   }
 
+  private hasActiveEffects(): boolean {
+    return this.hasBackgroundEffects() || this.scorePops.length > 0;
+  }
+
+  private syncCanvasVisibility(): void {
+    const bgVis = this.hasBackgroundEffects() ? 'block' : 'none';
+    if (this.canvas.style.display !== bgVis) {
+      this.canvas.style.display = bgVis;
+    }
+    if (this.scorePopCanvas) {
+      const popVis = this.scorePops.length > 0 ? 'block' : 'none';
+      if (this.scorePopCanvas.style.display !== popVis) {
+        this.scorePopCanvas.style.display = popVis;
+      }
+    }
+  }
+
   private ensureLoopRunning(): void {
     if (this.disposed) return;
-    if (this.canvas.style.display !== 'block') {
-      this.canvas.style.display = 'block';
-    }
+    this.syncCanvasVisibility();
     if (!this.autoAnimate) return;
     if (this.rafId !== null) return;
     this.lastRafMs = performance.now();
@@ -1239,6 +1393,9 @@ export class StudioBroadcastVfxV7 {
     }
     if (this.canvas.style.display !== 'none') {
       this.canvas.style.display = 'none';
+    }
+    if (this.scorePopCanvas && this.scorePopCanvas.style.display !== 'none') {
+      this.scorePopCanvas.style.display = 'none';
     }
   }
 
@@ -1255,10 +1412,11 @@ export class StudioBroadcastVfxV7 {
     this.recordFrameCostMs(performance.now() - frameStart);
 
     if (this.hasActiveEffects()) {
+      this.syncCanvasVisibility();
       this.rafId = window.requestAnimationFrame(this.onRafTick);
     } else {
       this.clearCanvasSurface();
-      this.canvas.style.display = 'none';
+      this.stopLoop();
     }
   };
 
@@ -1287,12 +1445,90 @@ export class StudioBroadcastVfxV7 {
   }
 
   private clearCanvasSurface(): void {
-    if (!this.ctx) return;
-    this.ctx.save();
-    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
-    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    this.ctx.restore();
-    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    if (this.ctx) {
+      this.ctx.save();
+      this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.ctx.restore();
+      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    }
+    if (this.scorePopCtx && this.scorePopCanvas) {
+      this.scorePopCtx.save();
+      this.scorePopCtx.setTransform(1, 0, 0, 1, 0, 0);
+      this.scorePopCtx.clearRect(0, 0, this.scorePopCanvas.width, this.scorePopCanvas.height);
+      this.scorePopCtx.restore();
+      this.scorePopCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    }
+  }
+
+  private isQuestionOrRevealOpen(): boolean {
+    if (typeof document === 'undefined') return false;
+    return Boolean(
+      document.querySelector(
+        '.ws7-question-stage:not(.ws7-hidden), [data-reveal-open="true"], .ws11-post-answer-drawer',
+      ),
+    );
+  }
+
+  private getUpperCorridorCeilingPx(): number {
+    const vh = this.viewportH;
+    let ceiling = vh * 0.21;
+    if (typeof document === 'undefined') return ceiling;
+    const ch = document.querySelector<HTMLElement>(
+      '.ws7-question-stage:not(.ws7-hidden) .ws7-question-chassis',
+    );
+    if (ch) {
+      const r = ch.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.top > 48) {
+        ceiling = Math.min(ceiling, Math.max(58, r.top - 4));
+      }
+    }
+    const drawers = document.querySelectorAll<HTMLElement>('.ws11-post-answer-drawer');
+    drawers.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0 && rect.top > 56) {
+        ceiling = Math.min(ceiling, rect.top - 6);
+      }
+    });
+    return Math.max(54, ceiling);
+  }
+
+  private getCorridorSafeYMax(
+    headlinePx: number,
+    hasSubline: boolean,
+    sublinePx: number,
+    corridorCeil: number,
+  ): number {
+    const vh = this.viewportH;
+    const springPeak = this.reducedMotion ? 1.06 : 1.25;
+    const subReach = hasSubline
+      ? headlinePx * 0.74 + sublinePx * 0.65 + 5
+      : headlinePx * 0.58 + 5;
+    return Math.max(
+      38,
+      Math.min(vh * 0.168, corridorCeil - Math.ceil(subReach * springPeak)),
+    );
+  }
+
+  private getPlayerScorePodTarget(): { x: number; y: number } {
+    const vw = this.viewportW;
+    const vh = this.viewportH;
+    if (typeof document !== 'undefined') {
+      const pod = document.querySelector<HTMLElement>('.ws7-solari-box[data-side="player"]');
+      if (pod) {
+        const rect = pod.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          return {
+            x: clamp(rect.left + rect.width * 0.56, 32, vw - 32),
+            y: clamp(rect.top + rect.height * 0.65, 22, Math.max(44, vh * 0.12)),
+          };
+        }
+      }
+    }
+    return {
+      x: vw * 0.28,
+      y: Math.max(28, vh * 0.065),
+    };
   }
 
   // --------------------------------------------------------------------------
@@ -1579,7 +1815,9 @@ export class StudioBroadcastVfxV7 {
       p.roll += p.vRoll * dt;
     }
 
-    // 3. Step kinetic floating score popups (preserves paint order)
+    // 3. Step kinetic floating score popups (preserves paint order + upper-corridor clamp)
+    const questionOpenNow = this.isQuestionOrRevealOpen();
+    const corridorCeil = questionOpenNow ? this.getUpperCorridorCeilingPx() : this.viewportH;
     for (let i = this.scorePops.length - 1; i >= 0; i--) {
       const pop = this.scorePops[i];
       pop.age += dt;
@@ -1587,8 +1825,41 @@ export class StudioBroadcastVfxV7 {
         this.scorePops.splice(i, 1);
         continue;
       }
+      if (questionOpenNow && !pop.corridorMode) {
+        pop.corridorMode = true;
+        pop.cachedViewportW = -1;
+        this.ensurePopupMetrics(pop);
+        const pod = this.getPlayerScorePodTarget();
+        const maxY = this.getCorridorSafeYMax(
+          pop.cachedHeadlinePx,
+          Boolean(pop.subline),
+          pop.cachedSublinePx,
+          corridorCeil,
+        );
+        const minY = Math.min(maxY, Math.max(38, pod.y + 8));
+        pop.startX = pop.x;
+        pop.startY = clamp(pop.y, minY, maxY);
+        pop.targetX = clamp(pod.x, 24 + pop.halfW, this.viewportW - 24 - pop.halfW);
+        pop.targetY = clamp(pod.y + 10, minY, maxY);
+        pop.arcCtrlX = (pop.startX + pop.targetX) * 0.5;
+        pop.arcCtrlY = Math.max(36, Math.min(pop.startY, pop.targetY) - 14);
+      }
       const progress = clamp(pop.age / pop.maxAge, 0, 1);
-      pop.y = pop.startY - pop.risePx * easeOutCubic(progress);
+      if (pop.corridorMode) {
+        const u = this.reducedMotion ? easeOutCubic(progress) * 0.25 : easeOutCubic(progress);
+        const inv = 1 - u;
+        pop.x = inv * inv * pop.startX + 2 * inv * u * pop.arcCtrlX + u * u * pop.targetX;
+        pop.y = inv * inv * pop.startY + 2 * inv * u * pop.arcCtrlY + u * u * pop.targetY;
+        const maxSafeCenterY = this.getCorridorSafeYMax(
+          pop.cachedHeadlinePx,
+          Boolean(pop.subline),
+          pop.cachedSublinePx,
+          corridorCeil,
+        );
+        pop.y = Math.min(pop.y, maxSafeCenterY);
+      } else {
+        pop.y = pop.startY - pop.risePx * easeOutCubic(progress);
+      }
       pop.starburstAngle += pop.starburstSpin * dt;
     }
 
@@ -1772,9 +2043,9 @@ export class StudioBroadcastVfxV7 {
       this.renderSparklesLayer(ctx);
     }
 
-    // Layer 5: Bold Extruded Caprasimo / Michroma Kinetic Score Popups (topmost)
+    // Layer 5: Bold Extruded Caprasimo / Michroma Kinetic Score Popups on dedicated upper-corridor canvas (`zIndex: 94`)
     if (this.scorePops.length > 0) {
-      this.renderScorePopsLayer(ctx);
+      this.renderScorePopsLayer(this.scorePopCtx ?? ctx);
     }
   }
 
@@ -2184,10 +2455,17 @@ export class StudioBroadcastVfxV7 {
   private computePopupFontSizes(
     headline: string,
     subline: string,
+    corridorMode = false,
   ): { headlinePx: number; sublinePx: number } {
     const baseScale = clamp(Math.min(this.viewportW, this.viewportH * 1.05) / 420, 0.84, 1.36);
-    let headlinePx = Math.round(38 * baseScale);
-    let sublinePx = Math.max(13, Math.round(13.5 * baseScale));
+    let headlinePx = corridorMode
+      ? this.viewportW <= 560
+        ? clamp(Math.round(this.viewportH * 0.024), 17, 21)
+        : clamp(Math.round(this.viewportH * 0.03), 18, 25)
+      : Math.round(38 * baseScale);
+    let sublinePx = corridorMode
+      ? Math.max(13, Math.round(headlinePx * 0.48))
+      : Math.max(13, Math.round(13.5 * baseScale));
     // Reserve headroom for the 1.22x spring overshoot peak + bold 3D outline extrusion
     const springFactor = this.reducedMotion ? 1.05 : 1.23;
     const maxAllowedW = Math.max(170, (this.viewportW - 44) / springFactor);
@@ -2262,6 +2540,7 @@ export class StudioBroadcastVfxV7 {
     const { headlinePx, sublinePx } = this.computePopupFontSizes(
       pop.headline,
       pop.subline,
+      pop.corridorMode,
     );
     pop.cachedViewportW = this.viewportW;
     pop.cachedHeadlinePx = headlinePx;
@@ -2291,6 +2570,8 @@ export class StudioBroadcastVfxV7 {
 
   private renderScorePopsLayer(ctx: CanvasRenderingContext2D): void {
     const fastMobileGlow = this.isCompactMobilePortrait() || this.mobileBudgetThrottled;
+    const questionOpenNow = this.isQuestionOrRevealOpen();
+    const corridorCeil = questionOpenNow ? this.getUpperCorridorCeilingPx() : this.viewportH;
     ctx.save();
 
     for (const pop of this.scorePops) {
@@ -2330,9 +2611,22 @@ export class StudioBroadcastVfxV7 {
       const segWidths = pop.cachedSegWidths;
       const totalHeadW = pop.cachedTotalHeadW;
 
+      const drawY =
+        questionOpenNow || pop.corridorMode
+          ? Math.min(
+              pop.y,
+              this.getCorridorSafeYMax(
+                headlinePx,
+                Boolean(pop.subline),
+                sublinePx,
+                corridorCeil,
+              ),
+            )
+          : pop.y;
+
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.translate(pop.x, pop.y);
+      ctx.translate(pop.x, drawY);
       ctx.rotate(rotRad);
       ctx.scale(scale, scale);
 
@@ -2468,10 +2762,20 @@ export class StudioBroadcastVfxV7 {
 
     const burstAlpha = (1 - burstU) * (1 - burstU) * 0.92;
     const expand = 0.45 + 0.72 * easeOutQuart(burstU);
-    const outerLen = headlinePx * (pop.tone === 'JACKPOT' ? 2.45 : 1.9) * expand;
+    const outerLen =
+      headlinePx *
+      (pop.tone === 'JACKPOT'
+        ? pop.corridorMode
+          ? 1.55
+          : 2.45
+        : pop.corridorMode
+          ? 1.3
+          : 1.9) *
+      expand;
     const innerR = headlinePx * 0.28 * expand;
 
     ctx.save();
+    if (pop.corridorMode) ctx.scale(1, 0.56);
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = burstAlpha;
 

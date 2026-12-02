@@ -18,7 +18,6 @@ import {
   isTwoPaddleCardStyleV7,
   type AntiWallMercyProfileV9,
   type BoardIdV7,
-  type BoardLoadSpec,
   type BoardPlayModeV9,
   type BoardTileNodeV7,
   type BoardTwistIdV7,
@@ -26,7 +25,6 @@ import {
   type BroadcastActNumberV7,
   type BroadcastBoothConfigV9,
   type BroadcastSettingsV7,
-  type CampaignSaveStateV7,
   type CategoryIdV7,
   type ClassicTvTileTwistV9,
   type ClueRecordV7,
@@ -93,7 +91,6 @@ import {
   TROPHY_CATALOG_V7,
   evaluatePreTurnRelicHooksV7,
   evaluateTurnEconomyV7,
-  executeLiveScoreBurnBuyV7,
 } from './campaign/CastAndRelicsCatalogV7';
 import {
   CampaignDirectorV7,
@@ -131,7 +128,6 @@ import {
   recordClueAttemptStatV8,
   recordFinalWagerStatV8,
   recordGremlinSurvivedStatV8,
-  recordLifelineUsedStatV8,
   recordMatchCompletedStatV8,
   recordVaultCrackedStatV8,
 } from './campaign/CareerStatsLedgerV8';
@@ -167,7 +163,7 @@ import {
   TvTwistTheaterV7,
   type BigWheelSpinResultV7,
 } from './ui/TvTwistTheaterV7';
-import { StudioBroadcastVfxV7 } from './vfx/StudioBroadcastVfxV7';
+import { StudioBroadcastVfxV7, type ScorePopToneV7 } from './vfx/StudioBroadcastVfxV7';
 import { ReactionPipMonitorV8 } from './ui/ReactionPipMonitorV8';
 import {
   StudioReboundPotControllerV8,
@@ -215,7 +211,6 @@ import { openCareerStatsDashboardModalV8 } from './ui/CareerStatsDashboardV8';
 import {
   getQuestionPlainMicroTipV8,
   maybeOpenFirstTimeCoachV8,
-  normalizeQuestionTimerModeV8,
   openStudioCoachOnDemandV8,
   resolveBoardModeGuideKeyV8,
   resolveQuestionGuideKeyV8,
@@ -613,6 +608,8 @@ export class ShowtimeAppV7 {
           sharedEnvMap: this.engine.sharedEnvMap,
           initialTrophyId,
           unlocked,
+          reducedMotion: this.campaign.getState().settings.reducedMotion,
+          finaleShowcase: this.phase === 'CEREMONY' || this.activeBlueprint.isFinale,
         });
         vr.start();
         this.activeVaultRenderer = vr;
@@ -853,9 +850,15 @@ export class ShowtimeAppV7 {
         void this.unlockAudioAndSyncHub();
         this.audio.playUiTap();
       },
-      onCurtainOpenSfx: () => {
+      onCurtainOpenSfx: (curtainNum) => {
         void this.unlockAudioAndSyncHub();
         this.audio.playMysteryCurtainSpin();
+        this.stageWorld?.triggerRightCurtainReveal?.({
+          chosenBay: curtainNum - 1,
+          peekMs: 350,
+          durationMs: 1400,
+          skip: this.campaign.getState().settings.reducedMotion,
+        });
       },
       onBargainBellSfx: () => {
         void this.unlockAudioAndSyncHub();
@@ -894,6 +897,11 @@ export class ShowtimeAppV7 {
         if (zone) {
           this.announcer.dismissImmediate();
           this.pipMonitor.hide();
+          if (overlayMode === 'CURTAINS') {
+            this.stageWorld?.resetRightCurtain?.();
+          }
+        } else {
+          this.stageWorld?.resetRightCurtain?.();
         }
         if (spinWheelBoost) {
           this.engine.spinLeftWingWheel(11.0);
@@ -1173,8 +1181,8 @@ export class ShowtimeAppV7 {
     this.audio.playStudioGremlinZonk();
   }
 
-  private playLifelineSfx(kind: 'FIFTY_FIFTY' | 'AUDIENCE_POLL'): void {
-    this.audio.playLifelineCue(kind);
+  private get stageWorld() {
+    return this.engine.getActiveStageWorld();
   }
 
   private getTileScreenCoordinates(tileIdx: number): { xPx: number; yPx: number } {
@@ -1287,20 +1295,12 @@ export class ShowtimeAppV7 {
 
       // All Stage / Board / Question / Ceremony QA Views mount the live 3D Stage & Tote Board FIRST!
       const rawStageParam = params.get('stage');
-      const shortStageAliases: Record<string, StageWorldIdV7> = {
-        STAGE_01: 'STAGE_01_IBC_DAYTIME_FUNK',
-        STAGE_02: 'STAGE_02_IBC_PRIMETIME_JUBILEE',
-        STAGE_03: 'STAGE_03_1926_VAUDEVILLE_PIT',
-        STAGE_04: 'STAGE_04_1958_ISOLATION_VAULT',
-        STAGE_05: 'STAGE_05_1984_LARSON_CRT_LAB',
-        STAGE_06: 'STAGE_06_ATLANTIC_CITY_PIER',
-        STAGE_07: 'STAGE_07_1969_MONTE_CARLO_CASINO',
-        STAGE_08: 'STAGE_08_WORLDS_FAIR_GEODESIC',
-        STAGE_09: 'STAGE_09_CHANNEL_83_UHF_BARGE',
-        STAGE_10: 'STAGE_10_SOVEREIGN_SANCTUM',
-      };
       const resolvedStageCandidate = rawStageParam
-        ? shortStageAliases[rawStageParam] ?? (rawStageParam as StageWorldIdV7)
+        ? (rawStageParam in STAGE_WORLD_SPECS_V7
+            ? (rawStageParam as StageWorldIdV7)
+            : (Object.keys(STAGE_WORLD_SPECS_V7) as StageWorldIdV7[]).find((k) =>
+                k.startsWith(`${rawStageParam}_`),
+              )) ?? null
         : null;
       const stg: StageWorldIdV7 =
         resolvedStageCandidate && STAGE_WORLD_SPECS_V7[resolvedStageCandidate]
@@ -1311,21 +1311,10 @@ export class ShowtimeAppV7 {
         rawBoardParam && BOARD_SPECS_V7[rawBoardParam]
           ? rawBoardParam
           : BOARD_SPECS_V7[this.activeBlueprint.boardId]?.id ?? 'BOARD_01_FUNK_CROSSFADER';
-      const stageDefaultRivals: Record<StageWorldIdV7, RivalIdV7> = {
-        STAGE_01_IBC_DAYTIME_FUNK: 'CARMEN_DELGADO',
-        STAGE_02_IBC_PRIMETIME_JUBILEE: 'TOBY_OKAFOR',
-        STAGE_03_1926_VAUDEVILLE_PIT: 'GIGI_ST_CLAIR',
-        STAGE_04_1958_ISOLATION_VAULT: 'INEZ_CALLAHAN',
-        STAGE_05_1984_LARSON_CRT_LAB: 'BUZZ_HALVORSEN',
-        STAGE_06_ATLANTIC_CITY_PIER: 'MILES_ELLINGTON',
-        STAGE_07_1969_MONTE_CARLO_CASINO: 'REX_CALLOWAY',
-        STAGE_08_WORLDS_FAIR_GEODESIC: 'CLARA_VON_BERG',
-        STAGE_09_CHANNEL_83_UHF_BARGE: 'SEO_YUN_KANG',
-        STAGE_10_SOVEREIGN_SANCTUM: 'VICTOR_LAZAR',
-      };
+      const stageIdx = (Object.keys(STAGE_WORLD_SPECS_V7) as StageWorldIdV7[]).indexOf(stg);
       const rivalParam: RivalIdV7 =
         (params.get('rival') as RivalIdV7 | null) ??
-        (rawStageParam ? stageDefaultRivals[stg] : undefined) ??
+        (rawStageParam && stageIdx >= 0 ? ALL_RIVAL_IDS_V7[stageIdx] : undefined) ??
         this.activeBlueprint.rivalId;
       const modeOverride = params.get('mode') as BoardPlayModeV9 | null;
       const topoOverride =
@@ -1495,6 +1484,21 @@ export class ShowtimeAppV7 {
       }
       if (qaView === 'MYSTERY_CURTAIN') {
         void this.twistTheater.playMysteryCurtainDoorPick();
+        return true;
+      }
+      if (qaView === 'GREMLIN_SKIT') {
+        this.inQaQueryPreviewMode = true;
+        const rawSkit = params.get('skit')?.trim().toUpperCase() as GremlinSkitIdV8 | undefined;
+        const skitId: GremlinSkitIdV8 =
+          rawSkit && ALL_GREMLIN_SKIT_IDS_V8.includes(rawSkit) ? rawSkit : 'TNT_PLUNGER';
+        void this.playGremlinCartoonShowpiece({
+          isPlayerVictim: true,
+          victimName: 'YOU',
+          scoreBefore: 1650,
+          cashLost: 660,
+          skitIdOverride: skitId,
+          previewOnly: true,
+        });
         return true;
       }
       if (qaView === 'PYL_BOARD') {
@@ -1675,6 +1679,9 @@ export class ShowtimeAppV7 {
         });
         const nextQaBp = this.campaign.getCurrentEpisodeBlueprint();
         const nextQaRival = CAST_PROFILES_V7[nextQaBp.rivalId]?.name ?? 'Dotty Vance';
+        this.vfx.burstFinaleCeremonySpotlight(2600, saveRef.settings.reducedMotion);
+        this.stageWorld?.triggerFinaleSpotlightSweep?.(true);
+        this.activeVaultRenderer?.setFinaleShowcaseBoost(true);
         void this.ui
           .playDualPurseCeremony(this.activeBlueprint, 2450, 1600, summary, {
             returningChampStreak: 3,
@@ -1695,6 +1702,8 @@ export class ShowtimeAppV7 {
             ],
           })
           .then((choice) => {
+            this.stageWorld?.triggerFinaleSpotlightSweep?.(false);
+            this.activeVaultRenderer?.setFinaleShowcaseBoost(false);
             this.campaign.saveToStorage();
             this.persistShowrunnerMeta();
             if (choice === 'SAVE_AND_EXIT') {
@@ -1741,6 +1750,7 @@ export class ShowtimeAppV7 {
     this.vfx.setReducedMotion(settings.reducedMotion);
     this.pipMonitor.setReducedMotion(settings.reducedMotion);
     this.reboundPot.setReducedMotion(settings.reducedMotion);
+    this.activeVaultRenderer?.setReducedMotion(settings.reducedMotion);
     if (typeof settings.autoPlayShowIntro === 'boolean') {
       setAutoPlayShowIntroEnabledV8(settings.autoPlayShowIntro);
     }
@@ -2018,6 +2028,9 @@ export class ShowtimeAppV7 {
       .forEach((el) => el.remove());
     this.engine.setCardApertureOpen(false);
     this.engine.triggerRowCGlint(false);
+    this.stageWorld?.resetRightCurtain?.();
+    this.stageWorld?.triggerFinaleSpotlightSweep?.(false);
+    this.activeVaultRenderer?.setFinaleShowcaseBoost(false);
     this.focusCameraOnTile(null, 0);
     this.audio.setClueSanctuaryActive(false);
     this.audio.setHighStakesClueActive(false);
@@ -2394,63 +2407,90 @@ export class ShowtimeAppV7 {
       description: `${t.subtitle} — ${t.unlockRuleText}`,
       unlocked: unlockedSet.has(t.trophyId),
     }));
-    await openShowroomModalV9({
-      root: this.uiRoot,
-      initialTab,
-      currentEpisode: curEp,
-      trophyEntries,
-      onOpenTrophyVault: () => this.openTrophyVaultFromShowroom(),
-      onCosmeticEquipped: (_kind, _itemId) => {
-        this.audio.playTrophyUnlockChime();
-        this.setStudioSignAndCrowd('APPLAUSE', 'OVATION', 2000);
-        this.syncTopBroadcastBug();
-        if (this.phase === 'HUB') {
-          this.mountStageAndBoardForBlueprint(
-            this.activeBlueprint,
-            undefined,
-            undefined,
-            'RIGHT_SHOWCASE',
+    this.stageWorld?.resetRightCurtain?.();
+    const onShowroomCurtainTap = (ev: Event): void => {
+      const targetEl = ev.target as HTMLElement | null;
+      const bayBtn = targetEl?.closest<HTMLElement>('.ws12-velvet-curtain-btn');
+      if (bayBtn && bayBtn.dataset.revealing === 'true') {
+        const bayIdx = Math.max(0, Math.min(2, Number(bayBtn.dataset.bay || '1') - 1));
+        this.stageWorld?.triggerRightCurtainReveal?.({
+          chosenBay: bayIdx,
+          peekMs: 350,
+          durationMs: 1400,
+          skip: this.campaign.getState().settings.reducedMotion,
+        });
+        return;
+      }
+      if (targetEl?.closest('.ws9-curtain-section[data-theater-active="true"]')) {
+        this.stageWorld?.skipRightCurtainReveal?.();
+      } else if (targetEl?.closest('.ws9-curtain-section .ws9-btn-gold')) {
+        this.stageWorld?.resetRightCurtain?.();
+      }
+    };
+    this.uiRoot.addEventListener('click', onShowroomCurtainTap);
+    try {
+      await openShowroomModalV9({
+        root: this.uiRoot,
+        initialTab,
+        currentEpisode: curEp,
+        trophyEntries,
+        onOpenTrophyVault: () => this.openTrophyVaultFromShowroom(),
+        onCosmeticEquipped: (_kind, _itemId) => {
+          this.audio.playTrophyUnlockChime();
+          this.setStudioSignAndCrowd('APPLAUSE', 'OVATION', 2000);
+          this.syncTopBroadcastBug();
+          if (this.phase === 'HUB') {
+            this.mountStageAndBoardForBlueprint(
+              this.activeBlueprint,
+              undefined,
+              undefined,
+              'RIGHT_SHOWCASE',
+            );
+            this.engine.boardMount.visible = true;
+            this.engine.setStudioCameraZone('RIGHT_SHOWCASE', true);
+            this.engine.renderFrameNow(1 / 60);
+          }
+        },
+        onPreviewBuzzerChime: (chimeId) => {
+          void this.unlockAudioAndSyncHub();
+          this.audio.playEquippedBuzzerChime(chimeId, false);
+        },
+        onPlayTapSfx: () => {
+          void this.unlockAudioAndSyncHub();
+          this.audio.playUiTap();
+        },
+        onPlayCurtainResultSfx: (outcome) => {
+          this.stageWorld?.skipRightCurtainReveal?.();
+          this.audio.playAnswerReveal(outcome !== 'ZONK', outcome === 'ZONK');
+          void this.audio.voices.playPoolVoice(
+            outcome === 'ZONK' ? 'POOL_CURTAIN_ZONK' : 'POOL_CURTAIN_GRAND',
+            { minCooldownMs: 1200 },
           );
-          this.engine.boardMount.visible = true;
-          this.engine.setStudioCameraZone('RIGHT_SHOWCASE', true);
-          this.engine.renderFrameNow(1 / 60);
-        }
-      },
-      onPreviewBuzzerChime: (chimeId) => {
-        void this.unlockAudioAndSyncHub();
-        this.audio.playEquippedBuzzerChime(chimeId, false);
-      },
-      onPlayTapSfx: () => {
-        void this.unlockAudioAndSyncHub();
-        this.audio.playUiTap();
-      },
-      onPlayCurtainResultSfx: (outcome) => {
-        this.audio.playAnswerReveal(outcome !== 'ZONK', outcome === 'ZONK');
-        void this.audio.voices.playPoolVoice(
-          outcome === 'ZONK' ? 'POOL_CURTAIN_ZONK' : 'POOL_CURTAIN_GRAND',
-          { minCooldownMs: 1200 },
-        );
-      },
-      onTriggerSignAndCrowd: (sign, mood) => {
-        this.setStudioSignAndCrowd(sign, mood, 2200);
-      },
-      onPegNote: (idx, isDefl) => {
-        this.audio.playPlinkoPegNote(idx, isDefl);
-      },
-      onPlinkoBucketSfx: (isJackpot) => {
-        this.audio.playPlinkoBucketResult(isJackpot);
-      },
-      onPlinkoOpenStateChange: (plinkoOpen) => {
-        if (this.disposed) return;
-        if (plinkoOpen) {
-          this.engine.setStudioCameraZone('LEFT_APPARATUS', true);
-          this.engine.setActiveWingOverlayMode('PLINKO');
-        } else {
-          this.engine.setStudioCameraZone('RIGHT_SHOWCASE', true);
-          this.engine.setActiveWingOverlayMode('SHOWROOM');
-        }
-      },
-    });
+        },
+        onTriggerSignAndCrowd: (sign, mood) => {
+          this.setStudioSignAndCrowd(sign, mood, 2200);
+        },
+        onPegNote: (idx, isDefl) => {
+          this.audio.playPlinkoPegNote(idx, isDefl);
+        },
+        onPlinkoBucketSfx: (isJackpot) => {
+          this.audio.playPlinkoBucketResult(isJackpot);
+        },
+        onPlinkoOpenStateChange: (plinkoOpen) => {
+          if (this.disposed) return;
+          if (plinkoOpen) {
+            this.engine.setStudioCameraZone('LEFT_APPARATUS', true);
+            this.engine.setActiveWingOverlayMode('PLINKO');
+          } else {
+            this.engine.setStudioCameraZone('RIGHT_SHOWCASE', true);
+            this.engine.setActiveWingOverlayMode('SHOWROOM');
+          }
+        },
+      });
+    } finally {
+      this.uiRoot.removeEventListener('click', onShowroomCurtainTap);
+      this.stageWorld?.resetRightCurtain?.();
+    }
     if (!this.disposed) {
       this.audio.setShowroomLoungeActive(false);
       this.engine.setActiveWingOverlayMode('NONE');
@@ -3491,7 +3531,7 @@ export class ShowtimeAppV7 {
           ? (this.activeCouchDirector?.spec.podium1.name ?? 'PODIUM 1')
           : resolveContestantProfileV12().displayName,
         challengerCastId: isCouchMode ? this.activeCouchDirector?.spec.podium1.avatarId : undefined,
-        durationMs: this.turboModeEnabled ? 2800 : this.isQuickPlay ? 5200 : undefined,
+        durationMs: this.turboModeEnabled ? 2800 : this.isQuickPlay ? 3600 : undefined,
         reducedMotion: save.settings.reducedMotion,
         onPlayIntroFanfare: () => this.audio.playBroadcastShowIntroFanfare(),
         onPlayIntroVoice: () => {
@@ -4174,6 +4214,115 @@ export class ShowtimeAppV7 {
     this.ui.syncLifelineButtons(fiftyAvail, pollAvail, swapAvail);
   }
 
+  private formatShowcaseDisplayClue(clue: ClueRecordV7, toyId: ToyIdV7): ClueRecordV7 {
+    if (toyId === 'TOY_07_MAIL_SORTER' && clue.sorter) {
+      return {
+        ...clue,
+        stem: `Studio Mailroom Sort — Route each slip into “${clue.sorter.chuteALabel}” or “${clue.sorter.chuteBLabel}.”`,
+      };
+    }
+    if (toyId === 'TOY_08_CHRONOLOGY_RAIL' && clue.chronology) {
+      return {
+        ...clue,
+        stem: `Time-Line Showcase — Place these ${clue.chronology.events.length} milestones in order from earliest to latest.`,
+      };
+    }
+    if (toyId === 'TOY_14_FOUR_SHUTTER_REEL') {
+      return {
+        ...clue,
+        stem: 'Progressive Shutter Wall — Solve in fewer clues for up to 2.0× cash!',
+      };
+    }
+    if (toyId === 'TOY_09_SWITCHBOARD_PATCHBAY') {
+      const cleaned = clue.patchbay
+        ? clue.stem.replace(/\s*[—–-]\s*which fourth\b[^?]*\?\s*$/i, '!').trim()
+        : '';
+      return {
+        ...clue,
+        stem:
+          cleaned ||
+          'Studio Control Patchbay — Match each Left Line to its rightful Studio Jack!',
+      };
+    }
+    if (toyId === 'TOY_04_BALANCE_SCALE' && !clue.balance) {
+      return {
+        ...clue,
+        stem: `${clue.stem.trim()} Pair the True Answer (60 G) + Counterweight (40 G) to balance 100 G!`,
+      };
+    }
+    if (toyId === 'TOY_12_CONSPIRACY_LASSO' && !clue.lasso) {
+      return {
+        ...clue,
+        stem: 'Studio Corkboard — Pin red yarn across the 3 connected Studio Cards!',
+      };
+    }
+    return clue;
+  }
+
+  private mountTurnContraption(
+    toyMountEl: HTMLElement,
+    clue: ClueRecordV7,
+    toyId: ToyIdV7,
+    ctx: Parameters<typeof mountTactileContraptionV7>[3],
+  ): MountedTactileContraptionV7 {
+    return toyId === 'TOY_14_FOUR_SHUTTER_REEL'
+      ? mountFourShutterLadderDeluxeV8(
+          toyMountEl,
+          clue,
+          (res) => void this.resolvePlayerTurn(res),
+          ctx,
+        )
+      : mountTactileContraptionV7(
+          toyMountEl,
+          clue,
+          toyId,
+          ctx,
+          (res) => void this.resolvePlayerTurn(res),
+        );
+  }
+
+  private async runBargainCurtainFlow(
+    opts: Omit<
+      Parameters<typeof runCurtainCallBargainShowpieceV8>[1],
+      'onBellSfx' | 'onBuySfx' | 'onNoSaleSfx'
+    >,
+  ) {
+    this.instantBargainOfferedInMatch = true;
+    this.ui.clearTransientPreBargainToast();
+    this.announcer.dismissImmediate();
+    this.pipMonitor.hide();
+    void this.audio.voices.playPoolVoice('POOL_BARGAIN_OPEN');
+    this.engine.setStudioCameraZone('RIGHT_SHOWCASE');
+    this.engine.setActiveWingOverlayMode('BARGAIN');
+    this.stageWorld?.resetRightCurtain?.();
+    const res = await runCurtainCallBargainShowpieceV8(this.uiRoot, {
+      ...opts,
+      onBellSfx: () => {
+        this.audio.showpieceFoley.playCurtainCallBargainBell();
+        this.stageWorld?.triggerRightCurtainReveal?.({
+          chosenBay: 1,
+          peekMs: 350,
+          durationMs: 1400,
+          skip: Boolean(opts.reducedMotion),
+        });
+      },
+      onBuySfx: () => {
+        this.stageWorld?.skipRightCurtainReveal?.();
+        this.audio.showpieceFoley.playBargainSoldKaChing();
+        void this.audio.voices.playPoolVoice('POOL_BARGAIN_SOLD');
+      },
+      onNoSaleSfx: () => {
+        this.stageWorld?.skipRightCurtainReveal?.();
+        this.audio.showpieceFoley.playBargainNoSalePass();
+        void this.audio.voices.playPoolVoice('POOL_BARGAIN_NOSALE');
+      },
+    });
+    this.stageWorld?.resetRightCurtain?.();
+    this.engine.setActiveWingOverlayMode('NONE');
+    this.engine.setStudioCameraZone('CENTER_TOTE');
+    return res;
+  }
+
   private handleUseFreeSwapLifeline(): void {
     if (
       this.phase !== 'QUESTION_OPEN' ||
@@ -4239,45 +4388,7 @@ export class ShowtimeAppV7 {
     this.lastTickedWholeSec = 99;
     this.clueOpenedAtMs = performance.now();
 
-    let displayClue: ClueRecordV7 = swapDraw.clue;
-    if (swapDraw.selectedToy === 'TOY_07_MAIL_SORTER' && swapDraw.clue.sorter) {
-      displayClue = {
-        ...swapDraw.clue,
-        stem: `Studio Mailroom Sort — Route each slip into “${swapDraw.clue.sorter.chuteALabel}” or “${swapDraw.clue.sorter.chuteBLabel}.”`,
-      };
-    } else if (swapDraw.selectedToy === 'TOY_08_CHRONOLOGY_RAIL' && swapDraw.clue.chronology) {
-      displayClue = {
-        ...swapDraw.clue,
-        stem: `Time-Line Showcase — Place these ${swapDraw.clue.chronology.events.length} milestones in order from earliest to latest.`,
-      };
-    } else if (swapDraw.selectedToy === 'TOY_14_FOUR_SHUTTER_REEL') {
-      displayClue = {
-        ...swapDraw.clue,
-        stem: 'Progressive Shutter Wall — Solve in fewer clues for up to 2.0× cash!',
-      };
-    } else if (swapDraw.selectedToy === 'TOY_09_SWITCHBOARD_PATCHBAY') {
-      const cleanedPatchStem = swapDraw.clue.patchbay
-        ? swapDraw.clue.stem
-            .replace(/\s*[—–-]\s*which fourth\b[^?]*\?\s*$/i, '!')
-            .trim()
-        : '';
-      displayClue = {
-        ...swapDraw.clue,
-        stem:
-          cleanedPatchStem ||
-          'Studio Control Patchbay — Match each Left Line to its rightful Studio Jack!',
-      };
-    } else if (swapDraw.selectedToy === 'TOY_04_BALANCE_SCALE' && !swapDraw.clue.balance) {
-      displayClue = {
-        ...swapDraw.clue,
-        stem: `${swapDraw.clue.stem.trim()} Pair the True Answer (60 G) + Counterweight (40 G) to balance 100 G!`,
-      };
-    } else if (swapDraw.selectedToy === 'TOY_12_CONSPIRACY_LASSO' && !swapDraw.clue.lasso) {
-      displayClue = {
-        ...swapDraw.clue,
-        stem: 'Studio Corkboard — Pin red yarn across the 3 connected Studio Cards!',
-      };
-    }
+    const displayClue = this.formatShowcaseDisplayClue(swapDraw.clue, swapDraw.selectedToy);
 
     this.disposeActiveContraption();
     const allowFiftyFiftyOnCard = !isTwoPaddleCardStyleV7(this.activeCardStyleInTurn);
@@ -4356,22 +4467,35 @@ export class ShowtimeAppV7 {
         this.audio.playAnswerReveal(isCorrect, false);
       },
     };
-    this.activeContraption =
-      swapDraw.selectedToy === 'TOY_14_FOUR_SHUTTER_REEL'
-        ? mountFourShutterLadderDeluxeV8(
-            toyMountEl,
-            swapDraw.clue,
-            (resolution) => void this.resolvePlayerTurn(resolution),
-            contraptionCtx,
-          )
-        : mountTactileContraptionV7(
-            toyMountEl,
-            swapDraw.clue,
-            swapDraw.selectedToy,
-            contraptionCtx,
-            (resolution) => void this.resolvePlayerTurn(resolution),
-          );
+    this.activeContraption = this.mountTurnContraption(
+      toyMountEl,
+      swapDraw.clue,
+      swapDraw.selectedToy,
+      contraptionCtx,
+    );
     this.ui.showLiveToast('FREE SWAP USED — FRESH STUDIO QUESTION DEALT!', 'emerald', 2000);
+  }
+
+  private buildQuestionCoachOpts(reducedMotion: boolean) {
+    return {
+      reducedMotion,
+      onPauseClock: () => {
+        this.coachModalOpen = true;
+      },
+      onResumeClock: () => {
+        this.coachModalOpen = false;
+        const resumeMs = performance.now();
+        this.clueOpenedAtMs = resumeMs;
+        this.lastCanvasTileTapMs = resumeMs;
+        this.lastQuestionPointerDownMs = -9999;
+        this.ui.rearmQuestionInputWindow(320);
+        this.activeContraption?.rearmInputWindow?.(320);
+      },
+      onTapSfx: () => this.audio.playUiTap(),
+      onMuteAutoTipsChange: (muted: boolean) => {
+        this.campaign.updateSettings({ muteAutoQuestionTips: muted });
+      },
+    };
   }
 
   private async maybeShowFirstTimeQuestionCoach(
@@ -4383,23 +4507,7 @@ export class ShowtimeAppV7 {
     const guideKey = resolveQuestionGuideKeyV8(toyId, cardStyle);
     await maybeOpenFirstTimeCoachV8(this.uiRoot, guideKey, {
       muteGlobalSetting: Boolean(save.settings.muteAutoQuestionTips),
-      reducedMotion: save.settings.reducedMotion,
-      onPauseClock: () => {
-        this.coachModalOpen = true;
-      },
-      onResumeClock: () => {
-        this.coachModalOpen = false;
-        const resumeMs = performance.now();
-        this.clueOpenedAtMs = resumeMs;
-        this.lastCanvasTileTapMs = resumeMs;
-        this.lastQuestionPointerDownMs = -9999;
-        this.ui.rearmQuestionInputWindow(320);
-        this.activeContraption?.rearmInputWindow?.(320);
-      },
-      onTapSfx: () => this.audio.playUiTap(),
-      onMuteAutoTipsChange: (muted) => {
-        this.campaign.updateSettings({ muteAutoQuestionTips: muted });
-      },
+      ...this.buildQuestionCoachOpts(save.settings.reducedMotion),
     });
   }
 
@@ -4407,25 +4515,11 @@ export class ShowtimeAppV7 {
     const save = this.campaign.getState();
     const guideKey = resolveQuestionGuideKeyV8(this.activeToyId, this.activeCardStyleInTurn);
     this.audio.playUiTap();
-    await openStudioCoachOnDemandV8(this.uiRoot, guideKey, {
-      reducedMotion: save.settings.reducedMotion,
-      onPauseClock: () => {
-        this.coachModalOpen = true;
-      },
-      onResumeClock: () => {
-        this.coachModalOpen = false;
-        const resumeMs = performance.now();
-        this.clueOpenedAtMs = resumeMs;
-        this.lastCanvasTileTapMs = resumeMs;
-        this.lastQuestionPointerDownMs = -9999;
-        this.ui.rearmQuestionInputWindow(320);
-        this.activeContraption?.rearmInputWindow?.(320);
-      },
-      onTapSfx: () => this.audio.playUiTap(),
-      onMuteAutoTipsChange: (muted) => {
-        this.campaign.updateSettings({ muteAutoQuestionTips: muted });
-      },
-    });
+    await openStudioCoachOnDemandV8(
+      this.uiRoot,
+      guideKey,
+      this.buildQuestionCoachOpts(save.settings.reducedMotion),
+    );
   }
 
   private openCareerStatsDashboard(): void {
@@ -4613,14 +4707,23 @@ export class ShowtimeAppV7 {
     readonly victimName: string;
     readonly scoreBefore: number;
     readonly cashLost: number;
+    readonly skitIdOverride?: GremlinSkitIdV8;
+    readonly previewOnly?: boolean;
   }): Promise<void> {
     const skitId: GremlinSkitIdV8 =
-      ALL_GREMLIN_SKIT_IDS_V8[this.gremlinSkitCursor % ALL_GREMLIN_SKIT_IDS_V8.length];
-    this.gremlinSkitCursor += 1;
-    const newCount = opts.isPlayerVictim
-      ? ++this.gremlinHitCountPlayerInMatch
-      : ++this.gremlinHitCountRivalInMatch;
+      opts.skitIdOverride && ALL_GREMLIN_SKIT_IDS_V8.includes(opts.skitIdOverride)
+        ? opts.skitIdOverride
+        : ALL_GREMLIN_SKIT_IDS_V8[this.gremlinSkitCursor % ALL_GREMLIN_SKIT_IDS_V8.length];
+    if (!opts.previewOnly) {
+      this.gremlinSkitCursor += 1;
+    }
+    const newCount = opts.previewOnly
+      ? 1
+      : opts.isPlayerVictim
+        ? ++this.gremlinHitCountPlayerInMatch
+        : ++this.gremlinHitCountRivalInMatch;
     const save = this.campaign.getState();
+    this.board.triggerGremlinBoardPopup(skitId, save.settings.reducedMotion);
     this.audio.showpieceFoley.playGremlinSkitChoreography(skitId, save.settings.reducedMotion);
     await playGremlinCartoonSkitV8(this.uiRoot, {
       skitId,
@@ -5298,6 +5401,9 @@ export class ShowtimeAppV7 {
           : undefined;
 
       this.setStudioSignAndCrowd('JACKPOT', 'GASP', 2400);
+      if (!save.settings.reducedMotion) {
+        this.focusCameraOnTile(tileIndex, 0.065);
+      }
       const bluffOutcome = await openVipBluffModalV9({
         root: this.uiRoot,
         scenario,
@@ -5552,45 +5658,7 @@ export class ShowtimeAppV7 {
     this.audio.setClueSanctuaryActive(true);
     this.ui.showTopBroadcastBug(true, this.boothTellActive);
 
-    let displayClue: ClueRecordV7 = draw.clue;
-    if (draw.selectedToy === 'TOY_07_MAIL_SORTER' && draw.clue.sorter) {
-      displayClue = {
-        ...draw.clue,
-        stem: `Studio Mailroom Sort — Route each slip into “${draw.clue.sorter.chuteALabel}” or “${draw.clue.sorter.chuteBLabel}.”`,
-      };
-    } else if (draw.selectedToy === 'TOY_08_CHRONOLOGY_RAIL' && draw.clue.chronology) {
-      displayClue = {
-        ...draw.clue,
-        stem: `Time-Line Showcase — Place these ${draw.clue.chronology.events.length} milestones in order from earliest to latest.`,
-      };
-    } else if (draw.selectedToy === 'TOY_14_FOUR_SHUTTER_REEL') {
-      displayClue = {
-        ...draw.clue,
-        stem: 'Progressive Shutter Wall — Solve in fewer clues for up to 2.0× cash!',
-      };
-    } else if (draw.selectedToy === 'TOY_09_SWITCHBOARD_PATCHBAY') {
-      const cleanedPatchStem = draw.clue.patchbay
-        ? draw.clue.stem
-            .replace(/\s*[—–-]\s*which fourth\b[^?]*\?\s*$/i, '!')
-            .trim()
-        : '';
-      displayClue = {
-        ...draw.clue,
-        stem:
-          cleanedPatchStem ||
-          'Studio Control Patchbay — Match each Left Line to its rightful Studio Jack!',
-      };
-    } else if (draw.selectedToy === 'TOY_04_BALANCE_SCALE' && !draw.clue.balance) {
-      displayClue = {
-        ...draw.clue,
-        stem: `${draw.clue.stem.trim()} Pair the True Answer (60 G) + Counterweight (40 G) to balance 100 G!`,
-      };
-    } else if (draw.selectedToy === 'TOY_12_CONSPIRACY_LASSO' && !draw.clue.lasso) {
-      displayClue = {
-        ...draw.clue,
-        stem: 'Studio Corkboard — Pin red yarn across the 3 connected Studio Cards!',
-      };
-    }
+    const displayClue = this.formatShowcaseDisplayClue(draw.clue, draw.selectedToy);
 
     // Exact 1:1 Question Header Stakes & Multiplier Preview (matches `resolvePlayerTurn` 100%!)
     const openTwistBreakdown = twists?.evaluateTileModifiers(
@@ -5855,25 +5923,12 @@ export class ShowtimeAppV7 {
         this.audio.playAnswerReveal(isCorrect, false);
       },
     };
-    this.activeContraption =
-      draw.selectedToy === 'TOY_14_FOUR_SHUTTER_REEL'
-        ? mountFourShutterLadderDeluxeV8(
-            toyMountEl,
-            draw.clue,
-            (resolution) => {
-              void this.resolvePlayerTurn(resolution);
-            },
-            contraptionCtx,
-          )
-        : mountTactileContraptionV7(
-            toyMountEl,
-            draw.clue,
-            draw.selectedToy,
-            contraptionCtx,
-            (resolution) => {
-              void this.resolvePlayerTurn(resolution);
-            },
-          );
+    this.activeContraption = this.mountTurnContraption(
+      toyMountEl,
+      draw.clue,
+      draw.selectedToy,
+      contraptionCtx,
+    );
 
     // Strict 1st-occurrence-ONLY Studio Coach Cue Card (pauses clock while reading; never nags twice!)
     await this.maybeShowFirstTimeQuestionCoach(draw.selectedToy, effectiveCardStyle);
@@ -6338,6 +6393,9 @@ export class ShowtimeAppV7 {
       // Pulse 3D Scrabble Circuit Connector Bars + Kinetic 1966 Floating Score Popup!
       if (chainEval.clusterSize >= 2) {
         this.board.pulseScrabbleChainCluster(chainEval.clusterIndices, activeClaimOwner, 2.2);
+        if (chainEval.clusterSize >= 4 && !save.settings.reducedMotion) {
+          this.focusCameraOnTile(tileIdx, 0.07);
+        }
         this.vfx.burstLivingColorConfetti(
           chainEval.clusterSize >= 4 ? 'JACKPOT' : 'MEDIUM',
           tileScreenPt,
@@ -6561,7 +6619,7 @@ export class ShowtimeAppV7 {
           ? `-$${Math.abs(extraDelta).toLocaleString()}`
           : undefined;
 
-    this.vfx.clearTransientPopups();
+    this.vfx.clearTransientPopups({ preserveScorePops: true });
     if (triggeredPopularMythKlaxon) {
       await flashPopularMythKlaxonV8(this.uiRoot, {
         chosenTrapText: resolution.chosenSummary || 'Popular Dinner-Table Myth',
@@ -6759,14 +6817,7 @@ export class ShowtimeAppV7 {
         this.turnNumber === Math.max(2, Math.floor(this.totalTurnsInCurrentMatch / 2)) &&
         couchOfferBundle !== null
       ) {
-        this.instantBargainOfferedInMatch = true;
-        this.ui.clearTransientPreBargainToast();
-        this.announcer.dismissImmediate();
-        this.pipMonitor.hide();
-        void this.audio.voices.playPoolVoice('POOL_BARGAIN_OPEN');
-        this.engine.setStudioCameraZone('RIGHT_SHOWCASE');
-        this.engine.setActiveWingOverlayMode('BARGAIN');
-        const bargainChoice = await runCurtainCallBargainShowpieceV8(this.uiRoot, {
+        const bargainChoice = await this.runBargainCurtainFlow({
           playerCash: activeCouchCash,
           rivalCash: oppCouchCash,
           rivalScore: oppCouchCash,
@@ -6782,18 +6833,7 @@ export class ShowtimeAppV7 {
           livePerkLabel: couchOfferBundle.heroOffer.title,
           livePerkDetail: couchOfferBundle.heroOffer.subtitle,
           reducedMotion: save.settings.reducedMotion,
-          onBellSfx: () => this.audio.showpieceFoley.playCurtainCallBargainBell(),
-          onBuySfx: () => {
-            this.audio.showpieceFoley.playBargainSoldKaChing();
-            void this.audio.voices.playPoolVoice('POOL_BARGAIN_SOLD');
-          },
-          onNoSaleSfx: () => {
-            this.audio.showpieceFoley.playBargainNoSalePass();
-            void this.audio.voices.playPoolVoice('POOL_BARGAIN_NOSALE');
-          },
         });
-        this.engine.setActiveWingOverlayMode('NONE');
-        this.engine.setStudioCameraZone('CENTER_TOTE');
         if (this.disposed || gen !== this.matchGenerationId) return;
         if (bargainChoice.accepted && bargainChoice.chosenItem) {
           const cost = bargainChoice.chosenItem.costLiveCash;
@@ -6966,14 +7006,7 @@ export class ShowtimeAppV7 {
         : null;
 
     if (soloOfferBundle !== null) {
-      this.instantBargainOfferedInMatch = true;
-      this.ui.clearTransientPreBargainToast();
-      this.announcer.dismissImmediate();
-      this.pipMonitor.hide();
-      void this.audio.voices.playPoolVoice('POOL_BARGAIN_OPEN');
-      this.engine.setStudioCameraZone('RIGHT_SHOWCASE');
-      this.engine.setActiveWingOverlayMode('BARGAIN');
-      const bargainChoice = await runCurtainCallBargainShowpieceV8(this.uiRoot, {
+      const bargainChoice = await this.runBargainCurtainFlow({
         playerCash: this.playerMatchScore,
         rivalCash: this.rivalMatchScore,
         rivalScore: this.rivalMatchScore,
@@ -6994,18 +7027,7 @@ export class ShowtimeAppV7 {
         livePerkLabel: soloOfferBundle.heroOffer.title,
         livePerkDetail: soloOfferBundle.heroOffer.subtitle,
         reducedMotion: curSaveForBargain.settings.reducedMotion,
-        onBellSfx: () => this.audio.showpieceFoley.playCurtainCallBargainBell(),
-        onBuySfx: () => {
-          this.audio.showpieceFoley.playBargainSoldKaChing();
-          void this.audio.voices.playPoolVoice('POOL_BARGAIN_SOLD');
-        },
-        onNoSaleSfx: () => {
-          this.audio.showpieceFoley.playBargainNoSalePass();
-          void this.audio.voices.playPoolVoice('POOL_BARGAIN_NOSALE');
-        },
       });
-      this.engine.setActiveWingOverlayMode('NONE');
-      this.engine.setStudioCameraZone('CENTER_TOTE');
       if (this.disposed || gen !== this.matchGenerationId) return;
 
       if (bargainChoice.accepted && bargainChoice.chosenItem) {
@@ -7784,6 +7806,9 @@ export class ShowtimeAppV7 {
 
       if (rivalChain.clusterSize >= 2) {
         this.board.pulseScrabbleChainCluster(rivalChain.clusterIndices, 'RIVAL', 2.0);
+        if (rivalChain.clusterSize >= 4 && !this.campaign.getState().settings.reducedMotion) {
+          this.focusCameraOnTile(targetTile.index, 0.065);
+        }
         const rivalTilePt = this.getTileScreenCoordinates(targetTile.index);
         this.vfx.spawnFloatingScorePop(
           rivalTilePt.xPx,
@@ -8187,6 +8212,9 @@ export class ShowtimeAppV7 {
         : undefined;
 
     this.phase = 'REBOUND_STEAL_PROMPT';
+    if (!this.campaign.getState().settings.reducedMotion) {
+      this.focusCameraOnTile(tileIdx, 0.062);
+    }
     const decision = await this.ui.showReboundStealPrompt({
       rivalName: rivalProfile.name,
       categoryLabel: getFriendlyCategoryLabelV7(tile.category),
@@ -8267,6 +8295,9 @@ export class ShowtimeAppV7 {
     this.clueOpenedAtMs = performance.now();
 
     this.engine.setCardApertureOpen(true);
+    if (!save.settings.reducedMotion) {
+      this.focusCameraOnTile(tileIdx, 0.065);
+    }
     this.audio.setHighStakesClueActive(true);
     this.audio.setClueSanctuaryActive(true);
     this.disposeActiveContraption();
@@ -8385,6 +8416,9 @@ export class ShowtimeAppV7 {
 
       if (stealChain.clusterSize >= 2) {
         this.board.pulseScrabbleChainCluster(stealChain.clusterIndices, 'PLAYER', 2.2);
+      }
+      if (!save.settings.reducedMotion) {
+        this.focusCameraOnTile(tileIdx, stealChain.clusterSize >= 4 ? 0.072 : 0.062);
       }
       const pt = this.getTileScreenCoordinates(tileIdx);
       this.vfx.spawnFloatingScorePop(
@@ -8570,6 +8604,10 @@ export class ShowtimeAppV7 {
     this.clearBoothCheatTell();
     this.ui.setSabotageWarningActive(false);
     this.focusCameraOnTile(null, 0);
+    const ceremonyReduced = this.campaign.getState().settings.reducedMotion;
+    this.vfx.burstFinaleCeremonySpotlight(2600, ceremonyReduced);
+    this.stageWorld?.triggerFinaleSpotlightSweep?.(true);
+    this.activeVaultRenderer?.setFinaleShowcaseBoost(true);
     this.audio.setTrapdoorBlitzActive(false);
     this.audio.setBellamySpiteChop(false);
     this.audio.setCensorMicHold(false, 0);
@@ -8952,6 +8990,8 @@ export class ShowtimeAppV7 {
           : undefined,
       },
     );
+    this.stageWorld?.triggerFinaleSpotlightSweep?.(false);
+    this.activeVaultRenderer?.setFinaleShowcaseBoost(false);
     if (this.disposed || gen !== this.matchGenerationId) return;
 
     // Flush any Waiver Perks, Prop Shop equips, or Buyout Spokes adjusted during Ceremony!
@@ -9767,12 +9807,42 @@ export class ShowtimeAppV7 {
         this.engine.renderFrameNow(1 / 60);
       },
       getStudioCameraZone: () => this.engine.getStudioCameraZone(),
+      playGremlinSkitPreview: (skitId?: GremlinSkitIdV8) => {
+        const resolvedSkit: GremlinSkitIdV8 =
+          skitId && ALL_GREMLIN_SKIT_IDS_V8.includes(skitId) ? skitId : 'TNT_PLUNGER';
+        return this.playGremlinCartoonShowpiece({
+          isPlayerVictim: true,
+          victimName: 'YOU',
+          scoreBefore: 1650,
+          cashLost: 660,
+          skitIdOverride: resolvedSkit,
+          previewOnly: true,
+        });
+      },
+      triggerRightCurtainReveal: (opts?: {
+        chosenBay?: number;
+        peekMs?: number;
+        durationMs?: number;
+        skip?: boolean;
+      }) => this.stageWorld?.triggerRightCurtainReveal?.(opts),
+      skipRightCurtainReveal: () =>
+        this.stageWorld?.skipRightCurtainReveal?.(),
+      resetRightCurtain: () => this.stageWorld?.resetRightCurtain?.(),
+      spawnFloatingScorePop: (
+        xPx: number,
+        yPx: number,
+        headline: string,
+        subline = '',
+        tone: ScorePopToneV7 = 'GOLD',
+      ) => this.vfx.spawnFloatingScorePop(xPx, yPx, headline, subline, tone),
       getStandeeDiagnostics: () => this.engine.getStandeeDiagnosticsV11(),
-      setPreviewScores: (playerCash: number, rivalCash = 0) => {
+      setPreviewScores: (playerCash: number, rivalCash = 0, animate = false) => {
         this.playerMatchScore = Math.max(0, Math.round(playerCash));
         this.rivalMatchScore = Math.max(0, Math.round(rivalCash));
         this.syncTopBroadcastBug();
-        this.ui.setTopScoresImmediate(this.playerMatchScore, this.rivalMatchScore);
+        if (!animate) {
+          this.ui.setTopScoresImmediate(this.playerMatchScore, this.rivalMatchScore);
+        }
         this.engine.renderFrameNow(1 / 60);
       },
       evalScrabbleChain: (tileIndex: number, owner: ChainOwnerV13 = 'PLAYER') =>
@@ -10125,15 +10195,16 @@ export class ShowtimeAppV7 {
             ),
         };
 
+        const signKeys: readonly StudioSignKey[] = [
+          'ON_THE_AIR',
+          'APPLAUSE',
+          'LAUGH',
+          'JACKPOT',
+          'MARQUEE_TITLE',
+        ];
         const found3dSigns: Partial<Record<StudioSignKey, THREE.Object3D>> = {};
         if (reactiveSignsMap) {
-          for (const key of [
-            'ON_THE_AIR',
-            'APPLAUSE',
-            'LAUGH',
-            'JACKPOT',
-            'MARQUEE_TITLE',
-          ] as const) {
+          for (const key of signKeys) {
             const candidate = reactiveSignsMap[key];
             if (candidate) found3dSigns[key] = candidate;
           }
@@ -10141,13 +10212,7 @@ export class ShowtimeAppV7 {
 
         if (scene) {
           scene.traverse((obj) => {
-            for (const key of [
-              'ON_THE_AIR',
-              'APPLAUSE',
-              'LAUGH',
-              'JACKPOT',
-              'MARQUEE_TITLE',
-            ] as const) {
+            for (const key of signKeys) {
               if (!found3dSigns[key] && signMatchers[key](obj)) {
                 found3dSigns[key] = obj;
               }
@@ -10172,24 +10237,11 @@ export class ShowtimeAppV7 {
           }
         }
 
-        const domSignSelectors: Record<StudioSignKey, string> = {
-          ON_THE_AIR:
-            '[data-studio-sign="ON_THE_AIR"], [data-sign-id="ON_THE_AIR"], [data-reactive-sign="ON_THE_AIR"], .ws7-studio-sign-on-the-air, .ws9-studio-sign-on-the-air, #ws7-sign-on-the-air',
-          APPLAUSE:
-            '[data-studio-sign="APPLAUSE"], [data-sign-id="APPLAUSE"], [data-reactive-sign="APPLAUSE"], .ws7-studio-sign-applause, .ws9-studio-sign-applause, #ws7-sign-applause',
-          LAUGH:
-            '[data-studio-sign="LAUGH"], [data-sign-id="LAUGH"], [data-reactive-sign="LAUGH"], .ws7-studio-sign-laugh, .ws9-studio-sign-laugh, #ws7-sign-laugh',
-          JACKPOT:
-            '[data-studio-sign="JACKPOT"], [data-sign-id="JACKPOT"], [data-reactive-sign="JACKPOT"], .ws7-studio-sign-jackpot, .ws9-studio-sign-jackpot, #ws7-sign-jackpot',
-          MARQUEE_TITLE:
-            '[data-studio-sign="MARQUEE_TITLE"], [data-sign-id="MARQUEE_TITLE"], [data-reactive-sign="MARQUEE_TITLE"], .ws7-studio-sign-marquee-title, .ws9-studio-sign-marquee-title, #ws7-sign-marquee-title',
-        };
-
         const resolveDomSign = (key: StudioSignKey): StudioSignDiag | null => {
           if (typeof document === 'undefined') return null;
-          const els = Array.from(
-            document.querySelectorAll<HTMLElement>(domSignSelectors[key]),
-          );
+          const slug = key.toLowerCase().replace(/_/g, '-');
+          const sel = `[data-studio-sign="${key}"],[data-sign-id="${key}"],[data-reactive-sign="${key}"],.ws7-studio-sign-${slug},.ws9-studio-sign-${slug},#ws7-sign-${slug}`;
+          const els = Array.from(document.querySelectorAll<HTMLElement>(sel));
           for (const el of els) {
             const style = window.getComputedStyle(el);
             if (
@@ -10220,13 +10272,7 @@ export class ShowtimeAppV7 {
         };
 
         const studioSigns = {} as Record<StudioSignKey, StudioSignDiag>;
-        for (const key of [
-          'ON_THE_AIR',
-          'APPLAUSE',
-          'LAUGH',
-          'JACKPOT',
-          'MARQUEE_TITLE',
-        ] as const) {
+        for (const key of signKeys) {
           const obj3d = found3dSigns[key];
           if (obj3d) {
             const effVisible = isEffectivelyVisible(obj3d);
